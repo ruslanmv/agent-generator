@@ -19,7 +19,7 @@ This is initially an **owner-only preview**, not an anonymous multi-user service
 Open the direct `*.hf.space` URL (the embedded app provides a link).
 The authenticated application stays unframed for cookie and clickjacking protection.
 
-## Required Space configuration (before merging)
+## Required Space configuration
 
 In Space Settings → Variables and secrets, add these **runtime secrets**:
 
@@ -28,8 +28,16 @@ In Space Settings → Variables and secrets, add these **runtime secrets**:
 - `AG_JWT_SECRET`: generate with `python -c "import secrets; print(secrets.token_hex(32))"`.
 - `AG_SECRETS_KEY`: generate with `python -c "import os,base64; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`.
 
-Add the **variable** `AG_PUBLIC_URL` with the direct HTTPS Space URL,
-for example `https://ruslanmv-agent-generator.hf.space`.
+The public HTTPS URL is discovered from Hugging Face's runtime `HF_SPACE_HOST`
+(or `SPACE_HOST` on older deployments). An explicit **variable** `AG_PUBLIC_URL`
+overrides discovery, for example `https://ruslanmv-agent-generator.hf.space`.
+Do not set the Hugging Face reserved host variables yourself.
+
+If required secrets are missing or invalid, the container serves a read-only
+**Setup required** page. No platform API, database or execution worker starts.
+`/livez` reports the setup process is alive; `/readyz`, `/healthz` and platform
+API requests return HTTP 503. Add the secrets in Space Settings and restart to
+activate the authenticated platform. Never submit credentials to the setup page.
 
 Do not put secrets in Git or Docker build arguments. Keep the Space private while testing.
 The bootstrap creates the owner before serving requests; signup and owner deletion are
@@ -49,7 +57,8 @@ make hf-build
 make hf-test
 ```
 
-The smoke test checks the actual container's readiness, session, capabilities, SPA,
+The smoke test checks the unconfigured setup page and blocked APIs, then the
+configured container's readiness, auto-discovered URL, session, capabilities, SPA,
 owner login, registration denial and access controls. It does not exercise live inference.
 The deployment workflow stages committed source only, builds and tests the same Dockerfile,
 then pushes to the Space. The old `hf/space_app` and `hf/requirements.txt` are legacy

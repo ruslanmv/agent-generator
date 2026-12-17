@@ -6,9 +6,31 @@ name="agent-generator-hf-smoke-$$"
 password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
 jwt="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
 key="$(python3 -c 'import os,base64; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
-trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+setup_name="$name-setup"
+trap 'docker rm -f "$name" "$setup_name" >/dev/null 2>&1 || true' EXIT
+
+# A fresh or duplicated Space must not crash or expose the platform before setup.
+docker run -d --name "$setup_name" -p 127.0.0.1::7860 \
+  -e HF_SPACE_HOST=example-agent-generator.hf.space "$image" >/dev/null
+setup_port="$(docker port "$setup_name" 7860/tcp | head -n1 | awk -F: '{print $NF}')"
+setup_base="http://127.0.0.1:$setup_port"
+for i in $(seq 1 60); do
+  if curl -fsS "$setup_base/livez" >/dev/null 2>&1; then break; fi
+  sleep 2
+done
+if ! curl -fsS "$setup_base/" | grep -q 'Setup required'; then
+  docker logs "$setup_name"
+  exit 1
+fi
+for endpoint in /readyz /healthz /api/v1/auth/session /api/v1/capabilities /api/v1/agents /api/openapi.json; do
+  test "$(curl -sS -o /dev/null -w '%{http_code}' "$setup_base$endpoint")" = 503
+done
+test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$setup_base/api/v1/auth/register")" = 503
+docker rm -f "$setup_name" >/dev/null
+echo "PASS: unconfigured Space is live but not ready; platform routes unavailable"
+
 docker run -d --name "$name" -p 127.0.0.1::7860 \
-  -e AG_PUBLIC_URL=https://localhost:7860 \
+  -e HF_SPACE_HOST=example-agent-generator.hf.space \
   -e AG_HF_ADMIN_EMAIL=owner@example.com -e "AG_HF_ADMIN_PASSWORD=$password" \
   -e "AG_JWT_SECRET=$jwt" -e "AG_SECRETS_KEY=$key" "$image" >/dev/null
 port="$(docker port "$name" 7860/tcp | head -n1 | awk -F: '{print $NF}')"
@@ -40,7 +62,9 @@ def expect_denial(path, status, **kw):
 
 body, headers = request("/")
 assert b"<html" in body.lower() and headers.get("X-Frame-Options") == "DENY"
-assert b"Open Agent Generator" in request("/", headers={"Sec-Fetch-Dest": "iframe"})[0]
+frame = request("/", headers={"Sec-Fetch-Dest": "iframe"})[0]
+assert b"Open Agent Generator" in frame
+assert b"https://example-agent-generator.hf.space" in frame
 session = get("/api/v1/auth/session")
 assert session["auth_mode"] == "password" and not session["authenticated"] and not session["signup_allowed"], session
 caps = get("/api/v1/capabilities")
