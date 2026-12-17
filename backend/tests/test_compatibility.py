@@ -25,27 +25,21 @@ def test_framework_row_is_always_ok() -> None:
 
 
 def test_strands_blocks_azure() -> None:
-    rows = compatibility_for(
-        WizardCompatibilityState(framework="strands", hyperscaler="azure")
-    )
+    rows = compatibility_for(WizardCompatibilityState(framework="strands", hyperscaler="azure"))
     [hyp] = _by(rows, "Hyperscaler")
     assert hyp.severity == "warn"
     assert hyp.sub == "via adapter"
 
 
 def test_wxo_native_only_on_ibm() -> None:
-    rows = compatibility_for(
-        WizardCompatibilityState(framework="wxo", hyperscaler="ibm")
-    )
+    rows = compatibility_for(WizardCompatibilityState(framework="wxo", hyperscaler="ibm"))
     [hyp] = _by(rows, "Hyperscaler")
     assert hyp.severity == "ok"
     assert hyp.sub == "native"
 
 
 def test_react_only_pattern_unsupported_on_strands() -> None:
-    rows = compatibility_for(
-        WizardCompatibilityState(framework="strands", pattern="react")
-    )
+    rows = compatibility_for(WizardCompatibilityState(framework="strands", pattern="react"))
     [pat] = _by(rows, "Orchestration")
     assert pat.severity == "err"
     assert pat.sub == "unsupported"
@@ -67,12 +61,10 @@ def test_langgraph_exports_all_targets() -> None:
 @pytest.mark.asyncio
 async def test_catalogue_endpoint() -> None:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as client:
-        r = await client.get("/api/compatibility/catalogue")
+        r = await client.get("/api/v1/compatibility/catalogue")
     assert r.status_code == 200
     body = r.json()
-    assert {h["id"] for h in body["hyperscalers"]} == {
-        "azure", "aws", "gcp", "ibm", "on_prem"
-    }
+    assert {h["id"] for h in body["hyperscalers"]} == {"azure", "aws", "gcp", "ibm", "on_prem"}
     assert len(body["frameworks"]) == 8
     assert len(body["orchestration_patterns"]) == 2
     assert len(body["models"]) == 7
@@ -82,7 +74,7 @@ async def test_catalogue_endpoint() -> None:
 async def test_diagnose_endpoint() -> None:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as client:
         r = await client.post(
-            "/api/compatibility/diagnose",
+            "/api/v1/compatibility/diagnose",
             json={
                 "framework": "langgraph",
                 "hyperscaler": "azure",

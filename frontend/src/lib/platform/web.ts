@@ -61,7 +61,6 @@ const kv: KvAdapter = {
 const secureStore: SecureStoreAdapter = {
   async get(k)      {
     if (import.meta.env.DEV && k.startsWith('secret.')) {
-      // eslint-disable-next-line no-console
       console.warn('[platform/web] secureStore.get for "%s" — falling back to localStorage. This is NOT secure on web; only paired tokens for the admin should land here.', k);
     }
     return localStorage.getItem(k);

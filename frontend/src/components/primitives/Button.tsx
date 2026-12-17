@@ -34,6 +34,7 @@ export function Button({
   return (
     <button
       {...rest}
+      type={rest.type ?? 'button'}
       style={{
         display: 'inline-flex',
         alignItems: 'center',

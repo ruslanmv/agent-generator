@@ -11,7 +11,11 @@ module.exports = {
   plugins: ['react-refresh'],
   settings: { react: { version: '18.3' } },
   rules: {
-    'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+    // Context hooks live next to their provider; that file reloads fully on edit, which is fine.
+    'react-refresh/only-export-components': [
+      'warn',
+      { allowConstantExport: true, allowExportNames: ['useSession', 'useCapabilities', 'usePrefs', 'useToast'] },
+    ],
     '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
   },
   ignorePatterns: ['dist', 'node_modules'],

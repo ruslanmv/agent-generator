@@ -1,13 +1,11 @@
-"""Declarative base + naming convention.
+"""Declarative base, naming convention and timestamp helpers.
 
-The naming convention is borrowed from Alembic's recommended preset so
-auto-generated migrations produce stable index/constraint names.
+All timestamps are stored as naive UTC so SQLite and PostgreSQL behave the same.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any
+from datetime import UTC, datetime
 
 from sqlalchemy import MetaData, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -21,22 +19,28 @@ NAMING_CONVENTION: dict[str, str] = {
 }
 
 
+def utcnow() -> datetime:
+    """Current time as naive UTC (the storage convention for every timestamp)."""
+    return datetime.now(tz=UTC).replace(tzinfo=None)
+
+
+def iso(value: datetime | None) -> str | None:
+    """Serialise a stored timestamp as ISO-8601 with an explicit UTC marker."""
+    if value is None:
+        return None
+    return value.replace(tzinfo=None).isoformat(timespec="seconds") + "Z"
+
+
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
 class TimestampMixin:
-    """Auto-managed `created_at` / `updated_at`."""
+    """Auto-managed ``created_at`` / ``updated_at``."""
 
     created_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(),
-        nullable=False,
+        default=utcnow, server_default=func.now(), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(),
-        onupdate=func.now(),
-        nullable=False,
+        default=utcnow, server_default=func.now(), onupdate=utcnow, nullable=False
     )
-
-    def __init_subclass__(cls, **kw: Any) -> None:  # noqa: ANN401 — passthrough
-        super().__init_subclass__(**kw)

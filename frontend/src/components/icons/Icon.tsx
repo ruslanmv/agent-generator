@@ -9,7 +9,9 @@ export type IconName =
   | 'flow' | 'spark' | 'cube' | 'wand' | 'cog'
   | 'folder' | 'doc' | 'download' | 'search' | 'bell'
   | 'kebab' | 'menu' | 'chev-d' | 'chev-r'
-  | 'agent' | 'tool' | 'llm' | 'link' | 'send' | 'history' | 'star';
+  | 'agent' | 'tool' | 'llm' | 'link' | 'send' | 'history' | 'star'
+  | 'trash' | 'edit' | 'copy' | 'refresh' | 'external' | 'warning' | 'info'
+  | 'upload' | 'stop' | 'user' | 'lock' | 'eye' | 'chat' | 'book' | 'activity' | 'code';
 
 interface IconProps {
   name: IconName;
@@ -70,5 +72,21 @@ export function Icon({ name, size = 16, stroke = 'currentColor', style, classNam
     case 'send':     return <svg {...common}><path d="m13 3-10 5 4 1.5L9 13l4-10zM7 9.5 13 3" /></svg>;
     case 'history':  return <svg {...common}><path d="M2 8a6 6 0 1 0 1.8-4.3M2 2v3h3M8 5v3l2 2" /></svg>;
     case 'star':     return <svg {...common}><path d="M8 2.5 9.7 6l3.8.5-2.7 2.6.6 3.8L8 11.1 4.6 13l.6-3.8L2.5 6.5 6.3 6 8 2.5z" /></svg>;
+    case 'trash':    return <svg {...common}><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v4M9 7v4" /></svg>;
+    case 'edit':     return <svg {...common}><path d="M3 13l.6-2.6L10.5 3.5l2 2-6.9 6.9L3 13zM9.3 4.7l2 2" /></svg>;
+    case 'copy':     return <svg {...common}><rect x="5.5" y="5.5" width="7.5" height="7.5" /><path d="M3 10.5V3h7.5" /></svg>;
+    case 'refresh':  return <svg {...common}><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" /></svg>;
+    case 'external': return <svg {...common}><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5" /></svg>;
+    case 'warning':  return <svg {...common}><path d="M8 2.5 14 13H2L8 2.5zM8 6.5v3M8 11.3v.2" /></svg>;
+    case 'info':     return <svg {...common}><circle cx="8" cy="8" r="5.5" /><path d="M8 7.3V11M8 5v.2" /></svg>;
+    case 'upload':   return <svg {...common}><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10" /></svg>;
+    case 'stop':     return <svg {...common}><rect x="4" y="4" width="8" height="8" fill={stroke} /></svg>;
+    case 'user':     return <svg {...common}><circle cx="8" cy="5.5" r="2.5" /><path d="M3 13.5c.6-2.4 2.6-4 5-4s4.4 1.6 5 4" /></svg>;
+    case 'lock':     return <svg {...common}><rect x="3.5" y="7" width="9" height="6.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>;
+    case 'eye':      return <svg {...common}><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg>;
+    case 'chat':     return <svg {...common}><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2v-7z" /></svg>;
+    case 'book':     return <svg {...common}><path d="M2.5 3h4A1.5 1.5 0 0 1 8 4.5V13a1.5 1.5 0 0 0-1.5-1.5h-4V3zM13.5 3h-4A1.5 1.5 0 0 0 8 4.5V13a1.5 1.5 0 0 1 1.5-1.5h4V3z" /></svg>;
+    case 'activity': return <svg {...common}><path d="M1.5 8h3l2-4.5 3 9 2-4.5h3" /></svg>;
+    case 'code':     return <svg {...common}><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5" /></svg>;
   }
 }

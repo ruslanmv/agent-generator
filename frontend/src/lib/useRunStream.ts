@@ -1,80 +1,90 @@
-// Subscribe to `/ws/runs/{id}` and accumulate events.
+// Follow a run's events live.
 //
-// Used by the Test (Chat) surface and the Trace console. The hook
-// handles auth-token-in-query, replay-from-seq, reconnection on
-// disconnect, and provides a `send(prompt)` helper for the chat path.
+// Reads the server-sent event stream; if the connection drops it reconnects from the last
+// event it received (`after=<seq>`), so nothing is missed or shown twice. The stream ends
+// with an `end` message once the run has finished.
 
 import { useEffect, useRef, useState } from 'react';
-import { api, getAccessToken, wsUrl } from './api';
+import { ApiError, readEventStream } from '@/api/client';
+import { runs } from '@/api/endpoints';
+import type { RunEvent, RunStatus } from '@/api/types';
 
-export type RunEventKind = 'log' | 'trace' | 'tool' | 'result' | 'error' | 'status';
-
-export interface RunEvent {
-  seq: number;
-  kind: RunEventKind;
-  payload: Record<string, unknown>;
-  created_at: string;
-}
-
-export interface UseRunStreamResult {
+export interface RunStream {
   events: RunEvent[];
-  status: 'idle' | 'connecting' | 'open' | 'closed' | 'error';
-  /** Send another prompt against the same project. Starts a new run. */
-  send: (prompt: string) => Promise<string | null>;
+  status: RunStatus | null;
+  done: boolean;
+  /** Set while reconnecting after a dropped connection, or when the run is gone. */
+  error: Error | null;
 }
 
-export function useRunStream(
-  runId: string | null,
-  options: { projectId?: string } = {},
-): UseRunStreamResult {
+const sleep = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+
+export function useRunStream(runId: string | null): RunStream {
   const [events, setEvents] = useState<RunEvent[]>([]);
-  const [status, setStatus] = useState<UseRunStreamResult['status']>('idle');
-  const wsRef = useRef<WebSocket | null>(null);
-  const seenRef = useRef<number>(-1);
+  const [status, setStatus] = useState<RunStatus | null>(null);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const doneRef = useRef(false);
 
   useEffect(() => {
-    if (!runId) return;
-    setStatus('connecting');
     setEvents([]);
-    seenRef.current = -1;
+    setStatus(null);
+    setDone(false);
+    setError(null);
+    doneRef.current = false;
+    if (!runId) return;
 
-    const token = getAccessToken();
-    const url = wsUrl(
-      `/ws/runs/${encodeURIComponent(runId)}?after=-1${
-        token ? `&token=${encodeURIComponent(token)}` : ''
-      }`,
-    );
-    const ws = new WebSocket(url);
-    wsRef.current = ws;
+    const controller = new AbortController();
+    let last = 0;
 
-    ws.onopen = () => setStatus('open');
-    ws.onerror = () => setStatus('error');
-    ws.onclose = () => setStatus('closed');
-    ws.onmessage = (msg) => {
-      try {
-        const event = JSON.parse(msg.data as string) as RunEvent;
-        if (event.seq <= seenRef.current) return;
-        seenRef.current = event.seq;
-        setEvents((prev) => [...prev, event]);
-      } catch {
-        // ignore malformed frames
+    (async () => {
+      for (let attempt = 0; !controller.signal.aborted && !doneRef.current; attempt += 1) {
+        try {
+          await readEventStream(
+            runs.streamPath(runId),
+            (message) => {
+              if (message.event === 'end') {
+                doneRef.current = true;
+                setDone(true);
+                const final = message.data.status;
+                if (typeof final === 'string' && final !== 'deleted') setStatus(final as RunStatus);
+                return;
+              }
+              const seq = message.id ?? Number(message.data.seq);
+              if (!Number.isFinite(seq) || seq <= last) return;
+              last = seq;
+              const { seq: _seq, at, ...data } = message.data;
+              void _seq;
+              const event: RunEvent = { seq, type: message.event, at: String(at ?? ''), data };
+              setEvents((previous) => [...previous, event]);
+              if (message.event === 'status' && typeof data.status === 'string') setStatus(data.status as RunStatus);
+              setError(null);
+              attempt = 0;
+            },
+            controller.signal,
+            { after: last },
+          );
+        } catch (err) {
+          if (controller.signal.aborted) return;
+          if (err instanceof ApiError && (err.status === 404 || err.status === 401)) {
+            setError(err);
+            return;
+          }
+          setError(new Error('Connection lost — reconnecting…'));
+        }
+        if (!doneRef.current) await sleep(Math.min(1000 * 2 ** attempt, 10_000), controller.signal);
       }
-    };
+    })();
 
-    return () => {
-      wsRef.current = null;
-      ws.close();
-    };
+    return () => controller.abort();
   }, [runId]);
 
-  const send = async (prompt: string): Promise<string | null> => {
-    if (!options.projectId) return null;
-    const run = await api.post<{ id: string }>(
-      `/api/projects/${encodeURIComponent(options.projectId)}/runs`,
-      { prompt },
-    );
-    return run.id;
-  };
-
-  return { events, status, send };
+  return { events, status, done, error };
 }

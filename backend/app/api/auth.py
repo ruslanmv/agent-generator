@@ -1,43 +1,61 @@
-"""Auth routes.
+"""Sessions and sign-in.
 
-Endpoints:
+``GET /api/v1/auth/session`` tells the web app how sign-in works on this server and
+who (if anyone) is signed in. Depending on ``AG_AUTH_MODE``:
 
-- ``GET  /api/auth/github/login``    → 302 to GitHub authorize URL
-- ``GET  /api/auth/github/callback`` ← GitHub returns ?code=...&state=...
-                                       Issues JWT, sets cookie, bounces
-                                       back to ``next``.
-- ``POST /api/auth/refresh``         → swap a refresh token for a new
-                                       access + refresh pair.
-- ``POST /api/auth/logout``          → clear cookie.
-- ``GET  /api/auth/me``              → current user profile.
+* ``local``    — no sign-in; every request is the single built-in user.
+* ``password`` — ``/register``, ``/login``.
+* ``github``   — ``/github/login`` → GitHub → ``/github/callback``.
 
-The frontend triggers a login by linking to ``/api/auth/github/login``;
-the backend handles every other step.
+Web sessions use HttpOnly cookies; native shells and scripts use the bearer tokens
+returned by ``/login`` and ``/refresh``.
 """
 
 from __future__ import annotations
 
-from typing import Annotated
+import re
+from datetime import UTC, datetime
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.platform import RevokedToken
 from app.db.models.user import User
 from app.db.session import get_session
+from app.errors import ApiError
 from app.security import oauth
 from app.security.deps import (
+    REFRESH_COOKIE_NAME,
     SESSION_COOKIE_NAME,
+    extract_token,
     get_current_user,
+    get_optional_user,
     get_or_create_user,
+    is_first_user,
 )
 from app.security.jwt import TokenError, decode_token, issue_token
+from app.security.passwords import (
+    MAX_PASSWORD_LENGTH,
+    MIN_PASSWORD_LENGTH,
+    hash_password,
+    needs_rehash,
+    verify_password,
+)
+from app.security.ratelimit import client_ip, limiter
+from app.services import analytics
 from app.settings import Settings, get_settings
 
-router = APIRouter(prefix="/api/auth", tags=["auth"])
+router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
+#: The pre-1.0 GitHub callback path, kept so existing OAuth apps keep working.
+legacy_router = APIRouter(prefix="/api/auth", include_in_schema=False)
 
 DEFAULT_GITHUB_SCOPES = ["read:user", "user:email"]
+_EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,}$")
+_REFRESH_PATH = "/api/v1/auth"
 
 
 class UserOut(BaseModel):
@@ -49,7 +67,7 @@ class UserOut(BaseModel):
     role: str
 
     @classmethod
-    def from_orm_user(cls, user: User) -> UserOut:
+    def of(cls, user: User) -> UserOut:
         return cls(
             id=user.id,
             provider=user.provider,
@@ -60,73 +78,296 @@ class UserOut(BaseModel):
         )
 
 
-class TokenPair(BaseModel):
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"  # noqa: S105 — OAuth2 token type identifier, not a secret
+class SessionOut(BaseModel):
+    auth_mode: str
+    authenticated: bool
+    user: UserOut | None
+    signup_allowed: bool
+    github_enabled: bool
+
+
+class RegisterIn(BaseModel):
+    email: str = Field(max_length=320)
+    password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)
+    name: str | None = Field(default=None, max_length=80)
+
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=320)
+    password: str = Field(max_length=MAX_PASSWORD_LENGTH)
 
 
 class RefreshIn(BaseModel):
+    refresh_token: str | None = None
+
+
+class TokenPair(BaseModel):
+    access_token: str
     refresh_token: str
+    token_type: str = "bearer"  # noqa: S105 — OAuth2 token type identifier
+    user: UserOut
+
+
+class StatusOut(BaseModel):
+    status: str = "ok"
+
+
+def _secure_cookies(settings: Settings) -> bool:
+    return settings.env == "prod" or settings.public_url.startswith("https://")
+
+
+def _issue_pair(user: User) -> tuple[str, str]:
+    access = issue_token(
+        subject=user.id, role=user.role, typ="access", token_version=user.token_version
+    )
+    refresh = issue_token(
+        subject=user.id, role=user.role, typ="refresh", token_version=user.token_version
+    )
+    return access, refresh
+
+
+def _set_cookies(response: Response, access: str, refresh: str, settings: Settings) -> None:
+    secure = _secure_cookies(settings)
+    response.set_cookie(
+        SESSION_COOKIE_NAME,
+        access,
+        max_age=settings.jwt_access_ttl_seconds,
+        httponly=True,
+        secure=secure,
+        samesite="lax",
+        path="/",
+    )
+    response.set_cookie(
+        REFRESH_COOKIE_NAME,
+        refresh,
+        max_age=settings.jwt_refresh_ttl_seconds,
+        httponly=True,
+        secure=secure,
+        samesite="lax",
+        path=_REFRESH_PATH,
+    )
+
+
+def _clear_cookies(response: Response) -> None:
+    response.delete_cookie(SESSION_COOKIE_NAME, path="/")
+    response.delete_cookie(REFRESH_COOKIE_NAME, path=_REFRESH_PATH)
+
+
+async def _revoke(session: AsyncSession, payload: dict[str, Any]) -> None:
+    jti, exp = payload.get("jti"), payload.get("exp")
+    if not jti or not exp:
+        return
+    if await session.get(RevokedToken, jti) is None:
+        expires = datetime.fromtimestamp(int(exp), tz=UTC).replace(tzinfo=None)
+        session.add(RevokedToken(jti=str(jti), expires_at=expires))
+
+
+def _require_password_mode(settings: Settings) -> None:
+    if settings.auth_mode != "password":
+        raise ApiError(
+            409,
+            "auth_mode_mismatch",
+            f"Email sign-in is not enabled on this server (sign-in mode: {settings.auth_mode}).",
+        )
+
+
+def _normalise_email(email: str) -> str:
+    value = email.strip().lower()
+    if not _EMAIL_RE.match(value):
+        raise ApiError(422, "email_invalid", "Enter a valid email address.")
+    return value
+
+
+@router.get("/session", response_model=SessionOut)
+async def get_session_info(
+    user: Annotated[User | None, Depends(get_optional_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> SessionOut:
+    signup = settings.auth_mode == "password" and (
+        settings.allow_signup or await is_first_user(session)
+    )
+    return SessionOut(
+        auth_mode=settings.auth_mode,
+        authenticated=user is not None,
+        user=UserOut.of(user) if user else None,
+        signup_allowed=signup,
+        github_enabled=settings.auth_mode == "github" and bool(settings.github_client_id),
+    )
+
+
+@router.post("/register", response_model=TokenPair, status_code=201)
+async def register(
+    body: RegisterIn,
+    request: Request,
+    response: Response,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> TokenPair:
+    _require_password_mode(settings)
+    limiter.check(f"auth:{client_ip(request)}", settings.rate_limit_auth_per_minute)
+    first = await is_first_user(session)
+    if not (settings.allow_signup or first):
+        raise ApiError(
+            403, "signup_disabled", "New accounts are not being accepted on this server."
+        )
+    email = _normalise_email(body.email)
+    existing = (
+        await session.execute(
+            select(User.id).where(User.provider == "password", User.provider_user_id == email)
+        )
+    ).first()
+    if existing is not None:
+        raise ApiError(
+            409, "account_exists", "An account with this email already exists. Sign in instead."
+        )
+    user = User(
+        provider="password",
+        provider_user_id=email,
+        username=(body.name or email.split("@")[0]).strip()[:128] or email,
+        email=email,
+        avatar_url=None,
+        role="admin" if first or settings.admin_email == email else "user",
+        password_hash=hash_password(body.password),
+    )
+    session.add(user)
+    await session.flush()
+    analytics.record(session, "account_created", user.id, {"auth": "password"})
+    access, refresh = _issue_pair(user)
+    _set_cookies(response, access, refresh, settings)
+    request.state.user_id, request.state.username = user.id, user.username
+    return TokenPair(access_token=access, refresh_token=refresh, user=UserOut.of(user))
+
+
+@router.post("/login", response_model=TokenPair)
+async def login(
+    body: LoginIn,
+    request: Request,
+    response: Response,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> TokenPair:
+    _require_password_mode(settings)
+    email = body.email.strip().lower()
+    limiter.check(f"auth:{client_ip(request)}", settings.rate_limit_auth_per_minute)
+    limiter.check(f"auth-account:{email}", settings.rate_limit_auth_per_minute)
+    user = (
+        await session.execute(
+            select(User).where(User.provider == "password", User.provider_user_id == email)
+        )
+    ).scalar_one_or_none()
+    valid = verify_password(body.password, user.password_hash if user else None)
+    if user is None or not valid or user.disabled:
+        # One message for every failure, so accounts cannot be enumerated.
+        raise ApiError(401, "invalid_credentials", "The email or password is not correct.")
+    if user.password_hash and needs_rehash(user.password_hash):
+        user.password_hash = hash_password(body.password)
+    access, refresh = _issue_pair(user)
+    _set_cookies(response, access, refresh, settings)
+    request.state.user_id, request.state.username = user.id, user.username
+    return TokenPair(access_token=access, refresh_token=refresh, user=UserOut.of(user))
+
+
+@router.post("/refresh", response_model=TokenPair)
+async def refresh(
+    request: Request,
+    response: Response,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    body: RefreshIn | None = None,
+) -> TokenPair:
+    token = (body.refresh_token if body else None) or request.cookies.get(REFRESH_COOKIE_NAME)
+    if not token:
+        raise ApiError(401, "authentication_required", "Sign in to continue.")
+    try:
+        payload = decode_token(token, expected_typ="refresh")
+    except TokenError as exc:
+        raise ApiError(
+            401, "authentication_required", "Your session has expired. Sign in again."
+        ) from exc
+    jti = payload.get("jti")
+    if jti and await session.get(RevokedToken, jti) is not None:
+        raise ApiError(401, "authentication_required", "Your session was signed out.")
+    user = await session.get(User, payload["sub"])
+    if user is None or user.disabled or int(payload.get("tv", 0)) != user.token_version:
+        raise ApiError(401, "authentication_required", "Your session was signed out.")
+    await _revoke(session, payload)  # refresh tokens are single-use
+    access, new_refresh = _issue_pair(user)
+    _set_cookies(response, access, new_refresh, settings)
+    return TokenPair(access_token=access, refresh_token=new_refresh, user=UserOut.of(user))
+
+
+@router.post("/logout", response_model=StatusOut)
+async def logout(
+    request: Request,
+    response: Response,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> StatusOut:
+    for token, typ in (
+        (extract_token(request), "access"),
+        (request.cookies.get(REFRESH_COOKIE_NAME), "refresh"),
+    ):
+        if not token:
+            continue
+        try:
+            await _revoke(session, decode_token(token, expected_typ=typ))  # type: ignore[arg-type]
+        except TokenError:
+            continue
+    _clear_cookies(response)
+    return StatusOut()
+
+
+@router.post("/logout-all", response_model=StatusOut)
+async def logout_everywhere(
+    response: Response,
+    user: Annotated[User, Depends(get_current_user)],
+) -> StatusOut:
+    """Invalidate every session of this account, on every device."""
+    user.token_version += 1
+    _clear_cookies(response)
+    return StatusOut()
+
+
+@router.get("/me", response_model=UserOut)
+async def me(user: Annotated[User, Depends(get_current_user)]) -> UserOut:
+    return UserOut.of(user)
+
+
+# ── GitHub OAuth ─────────────────────────────────────────────────────
 
 
 def _callback_url(settings: Settings) -> str:
     return f"{settings.public_url.rstrip('/')}/api/auth/github/callback"
 
 
-def _set_session_cookie(response: Response, token: str, settings: Settings) -> None:
-    response.set_cookie(
-        key=SESSION_COOKIE_NAME,
-        value=token,
-        max_age=settings.jwt_access_ttl_seconds,
-        httponly=True,
-        secure=settings.env == "prod",
-        samesite="lax",
-        path="/",
-    )
-
-
-@router.get("/github/login")
-async def github_login(
-    next: Annotated[str, Query(description="Post-login bounce URL.")] = "/",
-    settings: Settings = Depends(get_settings),  # noqa: B008 — FastAPI DI pattern
-) -> RedirectResponse:
-    if not settings.github_client_id:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="GitHub OAuth is not configured on this server.",
+async def _github_login(next: str, settings: Settings) -> RedirectResponse:
+    if settings.auth_mode != "github" or not settings.github_client_id:
+        raise ApiError(
+            503, "github_not_configured", "GitHub sign-in is not configured on this server."
         )
     state = oauth.sign_state({"next": next})
     url = oauth.authorize_url(
-        state=state,
-        redirect_uri=_callback_url(settings),
-        scopes=DEFAULT_GITHUB_SCOPES,
+        state=state, redirect_uri=_callback_url(settings), scopes=DEFAULT_GITHUB_SCOPES
     )
-    return RedirectResponse(url=url, status_code=status.HTTP_302_FOUND)
+    return RedirectResponse(url=url, status_code=302)
 
 
-@router.get("/github/callback")
-async def github_callback(
-    code: Annotated[str, Query()],
-    state: Annotated[str, Query()],
-    session: Annotated[AsyncSession, Depends(get_session)],
-    settings: Annotated[Settings, Depends(get_settings)],
+async def _github_callback(
+    code: str, state: str, session: AsyncSession, settings: Settings
 ) -> RedirectResponse:
+    if settings.auth_mode != "github":
+        raise ApiError(
+            503, "github_not_configured", "GitHub sign-in is not configured on this server."
+        )
     try:
         bounce = oauth.verify_state(state)
     except oauth.OAuthError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
-
+        raise ApiError(400, "oauth_state_invalid", "The sign-in link expired. Try again.") from exc
     try:
         access = await oauth.exchange_code(code, redirect_uri=_callback_url(settings))
         profile = await oauth.fetch_profile(access)
     except oauth.OAuthError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
-        ) from exc
-
+        raise ApiError(502, "oauth_failed", "GitHub sign-in failed. Try again.") from exc
     user = await get_or_create_user(
         session=session,
         provider="github",
@@ -136,52 +377,33 @@ async def github_callback(
         avatar_url=profile.avatar_url,
         admin_email=settings.admin_email,
     )
-
-    access_token = issue_token(subject=user.id, role=user.role, typ="access")
-
+    if user.disabled:
+        raise ApiError(403, "account_disabled", "This account is disabled.")
     target = bounce.get("next", "/") or "/"
-    if not target.startswith("/"):
-        # Only same-origin bounces to keep open-redirect off the table.
+    # Same-origin paths only ("//host" would be a protocol-relative redirect).
+    if not target.startswith("/") or target.startswith("//") or "\\" in target:
         target = "/"
-    response = RedirectResponse(
-        url=f"{settings.public_url.rstrip('/')}{target}",
-        status_code=status.HTTP_302_FOUND,
-    )
-    _set_session_cookie(response, access_token, settings)
+    response = RedirectResponse(url=f"{settings.public_url.rstrip('/')}{target}", status_code=302)
+    access_token, refresh_token = _issue_pair(user)
+    _set_cookies(response, access_token, refresh_token, settings)
     return response
 
 
-@router.post("/refresh", response_model=TokenPair)
-async def refresh(
-    body: RefreshIn,
+@router.get("/github/login", include_in_schema=False)
+@legacy_router.get("/github/login")
+async def github_login(
+    settings: Annotated[Settings, Depends(get_settings)],
+    next: Annotated[str, Query(description="Path to return to after sign-in.")] = "/",
+) -> RedirectResponse:
+    return await _github_login(next, settings)
+
+
+@router.get("/github/callback", include_in_schema=False)
+@legacy_router.get("/github/callback")
+async def github_callback(
+    code: Annotated[str, Query()],
+    state: Annotated[str, Query()],
     session: Annotated[AsyncSession, Depends(get_session)],
-) -> TokenPair:
-    try:
-        payload = decode_token(body.refresh_token, expected_typ="refresh")
-    except TokenError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)
-        ) from exc
-
-    user = await session.get(User, payload["sub"])
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="user no longer exists"
-        )
-    access = issue_token(subject=user.id, role=user.role, typ="access")
-    refresh_token = issue_token(subject=user.id, role=user.role, typ="refresh")
-    return TokenPair(access_token=access, refresh_token=refresh_token)
-
-
-@router.post("/logout")
-async def logout(
-    response: Response,
-    request: Request,
-) -> dict[str, str]:
-    response.delete_cookie(SESSION_COOKIE_NAME, path="/")
-    return {"status": "ok"}
-
-
-@router.get("/me", response_model=UserOut)
-async def me(user: Annotated[User, Depends(get_current_user)]) -> UserOut:
-    return UserOut.from_orm_user(user)
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> RedirectResponse:
+    return await _github_callback(code, state, session, settings)

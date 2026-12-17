@@ -1,0 +1,13 @@
+# Checksummed / signed data must be byte-identical on every platform.
+# Without this, a Windows checkout with core.autocrlf=true rewrites line
+# endings and the bundled Matrix Definitions pack fails checksum verification.
+src/agent_generator/standards/data/** -text
+tests/golden/** -text
+tests/baseline/** -text
+tests/canary/** -text
+
+# Files executed by a POSIX shell or copied into Linux containers.
+*.sh        text eol=lf
+Makefile    text eol=lf
+Dockerfile  text eol=lf
+*.Dockerfile text eol=lf

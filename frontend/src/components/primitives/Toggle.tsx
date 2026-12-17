@@ -19,6 +19,7 @@ export function Toggle({ checked, onChange, disabled, label }: Props) {
       style={{
         width: 36,
         height: 20,
+        flexShrink: 0,
         background: checked ? tokens.ink : tokens.borderStrong,
         borderRadius: 10,
         position: 'relative',

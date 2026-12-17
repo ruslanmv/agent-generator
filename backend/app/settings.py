@@ -1,28 +1,26 @@
 """Runtime configuration via pydantic-settings.
 
-All settings come from environment variables (12-factor). A `.env` file
-in the working directory is loaded automatically in development.
+All settings come from environment variables prefixed ``AG_`` (12-factor). A ``.env``
+file in the working directory is loaded automatically.
 
-Production deployments override via real env vars (Helm values map into
-container env, Tauri's sidecar passes them via stdin/argv, etc.).
+Development works with zero configuration. Production (``AG_ENV=prod``) refuses to
+start with insecure settings — see :meth:`Settings.production_problems`.
 """
 
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import AnyHttpUrl, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+DEFAULT_JWT_SECRET = "change-me-or-the-app-will-yell-at-you"  # noqa: S105 — sentinel, rejected in prod
+MIN_SECRET_LENGTH = 32
+
 
 class Settings(BaseSettings):
-    """Top-level service settings.
-
-    Grouped by concern. Each field documents the env var that overrides
-    it (the field name uppercased + prefixed with ``AG_``).
-    """
-
     model_config = SettingsConfigDict(
         env_prefix="AG_",
         env_file=".env",
@@ -33,14 +31,13 @@ class Settings(BaseSettings):
 
     # ── identity ────────────────────────────────────────────────────────
     env: Literal["dev", "test", "staging", "prod"] = "dev"
-    service_name: str = "agent-generator-backend"
+    service_name: str = "agent-generator"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     # ── network ─────────────────────────────────────────────────────────
-    host: str = "0.0.0.0"  # noqa: S104 — explicit listen-all for container
+    host: str = "127.0.0.1"
     port: int = 8000
-    # CORS for the five shells: web (nginx), Tauri (file://, tauri://),
-    # Capacitor (capacitor://, http://localhost), and the dev Vite server.
+    #: Browser origins allowed to call the API with credentials. Never ``*``.
     cors_origins: list[str] = Field(
         default_factory=lambda: [
             "http://localhost:5173",
@@ -51,50 +48,142 @@ class Settings(BaseSettings):
             "http://localhost",
         ]
     )
+    #: Honour ``X-Forwarded-For`` (set only behind a trusted reverse proxy).
+    trust_proxy: bool = False
+    #: Directory with the built web app (``frontend/dist``). Served at ``/`` when set.
+    spa_dir: Path | None = None
 
     # ── storage ─────────────────────────────────────────────────────────
-    # SQLAlchemy URL. SQLite by default so `uvicorn app.main:app` works
-    # with zero infra. Override with postgres+asyncpg://... in prod.
     database_url: str = "sqlite+aiosqlite:///./agent_generator.db"
+    #: Apply database migrations when the service starts.
+    auto_migrate: bool = True
+    #: Local state that is not in the database (generated dev keys).
+    data_dir: Path = Path("./data")
 
-    # ── upstream services ───────────────────────────────────────────────
-    matrix_hub_url: AnyHttpUrl | None = None
-    ollabridge_url: AnyHttpUrl | None = None
+    # ── authentication ──────────────────────────────────────────────────
+    #: ``local``  — one built-in user, no sign-in. For a private machine only.
+    #: ``password`` — email + password accounts.
+    #: ``github`` — GitHub OAuth.
+    auth_mode: Literal["local", "password", "github"] = "local"
+    allow_signup: bool = True
+    jwt_secret: str = DEFAULT_JWT_SECRET
+    jwt_algorithm: Literal["HS256", "RS256"] = "HS256"
+    jwt_access_ttl_seconds: int = 60 * 60
+    jwt_refresh_ttl_seconds: int = 60 * 60 * 24 * 30
+    cookie_secret: str | None = None
+    github_client_id: str | None = None
+    github_client_secret: str | None = None
+    #: Public URL of the web app (OAuth redirect and post-login bounce).
+    public_url: str = "http://localhost:5173"
+    admin_email: str | None = None
 
-    # ── secrets backend (Batch 21) ──────────────────────────────────────
-    # "memory" for dev, "vault" for prod. Vault wiring lands in Batch 21.
-    secrets_backend: Literal["memory", "vault"] = "memory"
+    # ── secrets ─────────────────────────────────────────────────────────
+    #: ``db`` — encrypted in the database (default). ``vault`` — HashiCorp Vault.
+    #: ``memory`` — lost on restart; tests only.
+    secrets_backend: Literal["db", "memory", "vault"] = "db"
+    #: Fernet key (``python -c "from cryptography.fernet import Fernet;
+    #: print(Fernet.generate_key().decode())"``). Required in production.
+    secrets_key: str | None = None
     vault_addr: AnyHttpUrl | None = None
     vault_token: str | None = None
     vault_namespace: str | None = None
 
-    # ── auth (Batch 16) ─────────────────────────────────────────────────
-    # JWT signing key. MUST be overridden in prod — the default raises a
-    # warning at startup so insecure deployments are caught early.
-    jwt_secret: str = "change-me-or-the-app-will-yell-at-you"  # noqa: S105
-    jwt_algorithm: Literal["HS256", "RS256"] = "HS256"
-    jwt_access_ttl_seconds: int = 60 * 60          # 1 hour
-    jwt_refresh_ttl_seconds: int = 60 * 60 * 24 * 30  # 30 days
+    # ── model providers ─────────────────────────────────────────────────
+    #: Optional operator-provided model endpoint offered to every user as "Managed".
+    managed_llm_base_url: str | None = None
+    managed_llm_api_key: str | None = None
+    managed_llm_models: list[str] = Field(default_factory=list)
+    managed_llm_name: str = "Managed models"
+    #: Allow connections to private/loopback model endpoints (Ollama on localhost).
+    #: Default: allowed in ``local`` auth mode, refused otherwise.
+    allow_private_model_urls: bool | None = None
+    #: Allow agent network tools to reach private addresses. Keep off on shared hosts.
+    allow_private_tool_urls: bool = False
+    model_request_timeout_seconds: int = 120
 
-    # GitHub OAuth app. Create one at
-    # https://github.com/settings/applications/new and set the callback
-    # to ``${PUBLIC_URL}/api/auth/github/callback``.
-    github_client_id: str | None = None
-    github_client_secret: str | None = None
-    # Public URL the SPA reaches (used to build OAuth redirect_uri and
-    # the post-login bounce destination).
-    public_url: str = "http://localhost:5173"
+    # ── execution ───────────────────────────────────────────────────────
+    #: ``embedded`` — the API process supervises worker subprocesses.
+    #: ``external`` — run ``python -m app.worker`` separately. ``off`` — no execution.
+    worker_mode: Literal["embedded", "external", "off"] = "embedded"
+    max_concurrent_runs: int = Field(default=4, ge=1, le=64)
+    max_concurrent_runs_per_user: int = Field(default=2, ge=1, le=64)
+    max_queued_runs_per_user: int = Field(default=10, ge=1, le=1000)
+    #: Upper bound for a run's wall-clock time, whatever the specification asks for.
+    run_timeout_seconds_max: int = Field(default=900, ge=5, le=3600)
+    approval_timeout_seconds: int = Field(default=900, ge=5, le=86400)
+    #: Address-space limit for a worker subprocess (POSIX only). 0 disables it.
+    run_memory_mb: int = Field(default=4096, ge=0)
+    #: A run whose worker has not reported for this long is marked failed.
+    worker_stale_seconds: int = Field(default=60, ge=5)
 
-    # Bootstrap admin: the first GitHub login matching this email (or
-    # username for users without a public email) is granted admin role.
-    admin_email: str | None = None
+    # ── limits and entitlements ─────────────────────────────────────────
+    max_agents_per_user: int = Field(default=50, ge=1)
+    max_runs_per_day: int = Field(default=500, ge=1)
+    max_upload_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
+    max_knowledge_files_per_agent: int = Field(default=50, ge=1)
+    max_knowledge_bytes_per_agent: int = Field(default=50 * 1024 * 1024, ge=1024)
+    max_input_chars: int = Field(default=20_000, ge=100)
+    rate_limit_auth_per_minute: int = Field(default=10, ge=1)
+    rate_limit_runs_per_minute: int = Field(default=30, ge=1)
+    rate_limit_plan_per_minute: int = Field(default=20, ge=1)
+    #: Finished runs (and their events) older than this are deleted. 0 keeps them.
+    retention_days: int = Field(default=90, ge=0)
 
-    # CSRF / state cookie signing key. Reuses `jwt_secret` if unset.
-    cookie_secret: str | None = None
+    # ── Matrix ecosystem ────────────────────────────────────────────────
+    matrix_hub_url: AnyHttpUrl | None = None
+    ollabridge_url: AnyHttpUrl | None = None
 
-    # ── telemetry (Batch 31) ────────────────────────────────────────────
+    # ── operations ──────────────────────────────────────────────────────
+    #: When set, ``/metrics`` requires ``Authorization: Bearer <token>``.
+    metrics_token: str | None = None
+    #: Record anonymous product events (event name + counters, never content).
+    product_analytics: bool = True
     otlp_endpoint: AnyHttpUrl | None = None
     sentry_dsn: str | None = None
+
+    # ── derived ─────────────────────────────────────────────────────────
+    @property
+    def private_model_urls_allowed(self) -> bool:
+        if self.allow_private_model_urls is not None:
+            return self.allow_private_model_urls
+        return self.auth_mode == "local"
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.database_url.startswith("sqlite")
+
+    @property
+    def managed_llm_enabled(self) -> bool:
+        return bool(self.managed_llm_base_url and self.managed_llm_models)
+
+    def production_problems(self) -> list[str]:
+        """Reasons this configuration must not serve production traffic."""
+        problems: list[str] = []
+        if self.jwt_secret == DEFAULT_JWT_SECRET:
+            problems.append("AG_JWT_SECRET is the built-in default; set a random secret.")
+        elif len(self.jwt_secret) < MIN_SECRET_LENGTH:
+            problems.append(f"AG_JWT_SECRET must be at least {MIN_SECRET_LENGTH} characters.")
+        if self.auth_mode == "local":
+            problems.append(
+                "AG_AUTH_MODE=local has no sign-in; use 'password' or 'github' in production."
+            )
+        if self.auth_mode == "github" and not (self.github_client_id and self.github_client_secret):
+            problems.append(
+                "AG_AUTH_MODE=github needs AG_GITHUB_CLIENT_ID and AG_GITHUB_CLIENT_SECRET."
+            )
+        if self.secrets_backend == "memory":
+            problems.append(
+                "AG_SECRETS_BACKEND=memory loses secrets on restart; use 'db' or 'vault'."
+            )
+        if self.secrets_backend == "db" and not self.secrets_key:
+            problems.append("AG_SECRETS_KEY is required to encrypt stored secrets.")
+        if self.secrets_backend == "vault" and not (self.vault_addr and self.vault_token):
+            problems.append("AG_SECRETS_BACKEND=vault needs AG_VAULT_ADDR and AG_VAULT_TOKEN.")
+        if any(origin.strip() == "*" for origin in self.cors_origins):
+            problems.append("AG_CORS_ORIGINS must list explicit origins, not '*'.")
+        if not self.public_url.startswith("https://"):
+            problems.append("AG_PUBLIC_URL must be an https:// URL (session cookies are Secure).")
+        return problems
 
 
 @lru_cache(maxsize=1)

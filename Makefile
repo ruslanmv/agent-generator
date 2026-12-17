@@ -32,6 +32,9 @@ MOBILE_DIR   := shells/mobile
 # Where the dev servers run.
 BACKEND_PORT  ?= 8000
 FRONTEND_PORT ?= 5173
+# Loopback only by default: local mode has no sign-in. To reach the dev servers from
+# another device, run with AG_AUTH_MODE=password and DEV_HOST=0.0.0.0.
+DEV_HOST      ?= 127.0.0.1
 LOG_DIR       := .run
 
 # `bash` so the orchestrator targets can use `set -o pipefail` and traps.
@@ -210,17 +213,17 @@ frontend-test: ## tsc --noEmit + vite build (acts as the SPA's CI gate)
 
 app-start: app-stop ## Run backend + frontend at once (Ctrl-C to stop)
 	@mkdir -p $(LOG_DIR)
-	@echo "▸ backend  → http://localhost:$(BACKEND_PORT)"
-	@echo "▸ frontend → http://localhost:$(FRONTEND_PORT)"
+	@echo "▸ open     → http://localhost:$(FRONTEND_PORT)   (the web app; /api is proxied to the backend)"
+	@echo "▸ backend  → http://localhost:$(BACKEND_PORT)/api/docs"
 	@echo "▸ logs     → $(LOG_DIR)/{backend,frontend}.log  (tail -f to follow)"
 	@trap 'echo ""; echo "▸ stopping…"; $(MAKE) --no-print-directory app-stop' INT TERM EXIT; \
-	( cd $(BACKEND_DIR) && AG_HOST=0.0.0.0 AG_PORT=$(BACKEND_PORT) \
+	( cd $(BACKEND_DIR) && \
 		$(PYTHON) -m uvicorn app.main:app --reload \
-			--host 0.0.0.0 --port $(BACKEND_PORT) \
+			--host $(DEV_HOST) --port $(BACKEND_PORT) \
 	) > $(LOG_DIR)/backend.log 2>&1 & \
 	echo $$! > $(LOG_DIR)/backend.pid; \
-	( cd $(FRONTEND_DIR) && npm run dev -- \
-			--host 0.0.0.0 --port $(FRONTEND_PORT) --strictPort \
+	( cd $(FRONTEND_DIR) && VITE_PROXY_TARGET=http://127.0.0.1:$(BACKEND_PORT) npm run dev -- \
+			--host $(DEV_HOST) --port $(FRONTEND_PORT) --strictPort \
 	) > $(LOG_DIR)/frontend.log 2>&1 & \
 	echo $$! > $(LOG_DIR)/frontend.pid; \
 	wait

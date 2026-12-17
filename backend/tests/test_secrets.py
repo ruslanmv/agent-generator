@@ -1,138 +1,134 @@
-"""Secrets API + memory backend.
-
-We exercise the in-memory backend through the HTTP surface so the test
-covers both the access-control plumbing and the encryption round-trip.
-"""
+"""Secrets: encrypted at rest, write-only through the API, scoped per agent."""
 
 from __future__ import annotations
 
-from typing import Any
+import sqlite3
 
 import pytest
+from cryptography.fernet import Fernet
 
-from tests.conftest import auth_headers
+from app.secrets import db as secrets_db
+from app.secrets import get_secrets_backend
+from app.secrets.factory import get_secrets_backend as backend_factory
+from app.settings import get_settings
+
+from .conftest import create_agent
+
+VALUE = "https://hooks.example.com/T000/B000/very-secret-token"
 
 
-@pytest.fixture(autouse=True)
-def _reset_secrets_backend() -> None:
-    from app.secrets.factory import get_secrets_backend
-
-    get_secrets_backend.cache_clear()
+def _database_path() -> str:
+    return get_settings().database_url.split("///", 1)[1]
 
 
-async def _make_project(client: Any, token: str) -> str:
-    p = await client.post(
-        "/api/projects",
-        json={"name": "p", "framework": "crewai"},
-        headers=auth_headers(token),
+async def test_values_are_encrypted_in_the_database(client):
+    backend = get_secrets_backend()
+    assert backend.name == "db"
+    await backend.put("agent-1", "AGENT_WEBHOOK_URL", VALUE)
+    assert await backend.get("agent-1", "AGENT_WEBHOOK_URL") == VALUE
+    raw = (
+        sqlite3.connect(_database_path())
+        .execute("SELECT scope, key, ciphertext FROM stored_secrets")
+        .fetchall()
     )
-    return p.json()["id"]
+    assert len(raw) == 1 and raw[0][:2] == ("agent-1", "AGENT_WEBHOOK_URL")
+    assert VALUE not in raw[0][2] and "very-secret-token" not in raw[0][2]
+    with open(_database_path(), "rb") as handle:  # noqa: ASYNC230 — a test
+        assert b"very-secret-token" not in handle.read()
 
 
-@pytest.mark.asyncio
-async def test_put_then_get(client: Any, make_user: Any) -> None:
-    _, token = await make_user()
-    pid = await _make_project(client, token)
+async def test_secrets_survive_a_restart_and_need_the_same_key(client, set_env):
+    key = Fernet.generate_key().decode()
+    set_env(secrets_key=key)
+    secrets_db.reset_key_cache()
+    await get_secrets_backend().put("agent-1", "TOKEN", VALUE)
 
-    r = await client.put(
-        f"/api/projects/{pid}/secrets/OPENAI_API_KEY",
-        json={"value": "sk-test-12345"},
-        headers=auth_headers(token),
+    backend_factory.cache_clear()  # "restart"
+    secrets_db.reset_key_cache()
+    assert await get_secrets_backend().get("agent-1", "TOKEN") == VALUE
+
+    set_env(secrets_key=Fernet.generate_key().decode())
+    secrets_db.reset_key_cache()
+    with pytest.raises(secrets_db.SecretsKeyError):
+        await get_secrets_backend().get("agent-1", "TOKEN")
+
+
+async def test_a_ciphertext_cannot_be_moved_to_another_scope(client):
+    backend = get_secrets_backend()
+    await backend.put("agent-1", "TOKEN", VALUE)
+    db = sqlite3.connect(_database_path())
+    db.execute("UPDATE stored_secrets SET scope = 'agent-2'")
+    db.commit()
+    db.close()
+    with pytest.raises(secrets_db.SecretsKeyError):
+        await backend.get("agent-2", "TOKEN")
+
+
+async def test_production_never_generates_a_key(client, set_env):
+    set_env(env="prod")
+    secrets_db.reset_key_cache()
+    with pytest.raises(secrets_db.SecretsKeyError):
+        await get_secrets_backend().put("agent-1", "TOKEN", VALUE)
+
+
+async def test_api_stores_lists_and_deletes_without_ever_returning_values(client, alice):
+    agent = await create_agent(client, alice)
+    base = f"/api/v1/agents/{agent['id']}/secrets"
+    put = await client.put(f"{base}/AGENT_WEBHOOK_URL", json={"value": VALUE}, headers=alice)
+    assert put.status_code == 200 and put.json() == {"key": "AGENT_WEBHOOK_URL", "version": 1}
+    again = await client.put(
+        f"{base}/AGENT_WEBHOOK_URL", json={"value": VALUE + "2"}, headers=alice
     )
-    assert r.status_code == 200
-    assert r.json()["key"] == "OPENAI_API_KEY"
+    assert again.json()["version"] == 2
+    listed = await client.get(base, headers=alice)
+    assert listed.json() == {"required": [], "items": [{"key": "AGENT_WEBHOOK_URL", "version": 2}]}
+    assert VALUE not in listed.text and VALUE not in put.text
+    # There is no endpoint that reads a value back.
+    assert (await client.get(f"{base}/AGENT_WEBHOOK_URL", headers=alice)).status_code == 405
+    detail = await client.get(f"/api/v1/agents/{agent['id']}", headers=alice)
+    assert detail.json()["secrets_set"] == ["AGENT_WEBHOOK_URL"] and VALUE not in detail.text
+    assert (await client.delete(f"{base}/AGENT_WEBHOOK_URL", headers=alice)).status_code == 204
+    assert (await client.delete(f"{base}/AGENT_WEBHOOK_URL", headers=alice)).status_code == 404
 
-    r2 = await client.get(
-        f"/api/projects/{pid}/secrets/OPENAI_API_KEY",
-        headers=auth_headers(token),
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "lowercase",
+        "1STARTS_WITH_DIGIT",
+        "HAS-DASH",
+        "AG_JWT_SECRET",
+        "AGENT_LLM_API_KEY",
+        "PATH",
+        "PYTHONPATH",
+        "LD_PRELOAD",
+    ],
+)
+async def test_secret_names_are_restricted(client, alice, name):
+    agent = await create_agent(client, alice)
+    reply = await client.put(
+        f"/api/v1/agents/{agent['id']}/secrets/{name}", json={"value": "x"}, headers=alice
     )
-    assert r2.status_code == 200
-    assert r2.json()["value"] == "sk-test-12345"
+    assert reply.status_code == 422
+    assert reply.json()["error"]["code"] in ("secret_name_invalid", "secret_name_reserved")
 
 
-@pytest.mark.asyncio
-async def test_list_returns_keys_not_values(client: Any, make_user: Any) -> None:
-    _, token = await make_user()
-    pid = await _make_project(client, token)
-
-    for k, v in [("ONE", "1"), ("TWO", "2")]:
-        await client.put(
-            f"/api/projects/{pid}/secrets/{k}",
-            json={"value": v},
-            headers=auth_headers(token),
-        )
-
-    r = await client.get(
-        f"/api/projects/{pid}/secrets", headers=auth_headers(token)
-    )
-    assert r.status_code == 200
-    keys = sorted(s["key"] for s in r.json())
-    assert keys == ["ONE", "TWO"]
-    # `value` is not part of the list response shape.
-    assert all("value" not in s for s in r.json())
+async def test_secrets_are_private_to_the_agents_owner(client, alice, bob):
+    agent = await create_agent(client, alice)
+    base = f"/api/v1/agents/{agent['id']}/secrets"
+    await client.put(f"{base}/TOKEN", json={"value": VALUE}, headers=alice)
+    assert (await client.get(base, headers=bob)).status_code == 404
+    assert (
+        await client.put(f"{base}/TOKEN", json={"value": "hijack"}, headers=bob)
+    ).status_code == 404
+    assert (await client.delete(f"{base}/TOKEN", headers=bob)).status_code == 404
+    assert await get_secrets_backend().get(agent["id"], "TOKEN") == VALUE
 
 
-@pytest.mark.asyncio
-async def test_delete_removes_secret(client: Any, make_user: Any) -> None:
-    _, token = await make_user()
-    pid = await _make_project(client, token)
-
+async def test_deleting_an_agent_deletes_its_secrets(client, alice):
+    agent = await create_agent(client, alice)
     await client.put(
-        f"/api/projects/{pid}/secrets/X",
-        json={"value": "v"},
-        headers=auth_headers(token),
+        f"/api/v1/agents/{agent['id']}/secrets/TOKEN", json={"value": VALUE}, headers=alice
     )
-    r = await client.delete(
-        f"/api/projects/{pid}/secrets/X", headers=auth_headers(token)
-    )
-    assert r.status_code == 204
-
-    r2 = await client.get(
-        f"/api/projects/{pid}/secrets/X", headers=auth_headers(token)
-    )
-    assert r2.status_code == 404
-
-
-@pytest.mark.asyncio
-async def test_validates_key_charset(client: Any, make_user: Any) -> None:
-    _, token = await make_user()
-    pid = await _make_project(client, token)
-
-    r = await client.put(
-        f"/api/projects/{pid}/secrets/bad-key",
-        json={"value": "v"},
-        headers=auth_headers(token),
-    )
-    assert r.status_code == 422
-
-
-@pytest.mark.asyncio
-async def test_forbidden_for_other_owner(client: Any, make_user: Any) -> None:
-    _, alice = await make_user("alice")
-    _, bob = await make_user("bob")
-    pid = await _make_project(client, alice)
-
-    r = await client.put(
-        f"/api/projects/{pid}/secrets/K",
-        json={"value": "v"},
-        headers=auth_headers(bob),
-    )
-    assert r.status_code == 403
-
-
-@pytest.mark.asyncio
-async def test_secrets_scoped_per_project(client: Any, make_user: Any) -> None:
-    _, token = await make_user()
-    p1 = await _make_project(client, token)
-    p2 = await _make_project(client, token)
-
-    await client.put(
-        f"/api/projects/{p1}/secrets/K",
-        json={"value": "in-p1"},
-        headers=auth_headers(token),
-    )
-    # Same key on p2 returns 404 — projects share no secret store.
-    r = await client.get(
-        f"/api/projects/{p2}/secrets/K", headers=auth_headers(token)
-    )
-    assert r.status_code == 404
+    assert (await client.delete(f"/api/v1/agents/{agent['id']}", headers=alice)).status_code == 204
+    assert await get_secrets_backend().list(agent["id"]) == []
