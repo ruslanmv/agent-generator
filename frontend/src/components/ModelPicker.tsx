@@ -2,7 +2,7 @@
 // operator's managed models, when offered). Model ids come from the endpoint itself; when
 // it does not list them, the user types the id.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { providers } from '@/api/endpoints';
 import type { Connection } from '@/api/types';
@@ -30,15 +30,20 @@ export function ModelPicker({
   noneLabel?: string;
 }) {
   const list = useAsync(() => providers.list(), []);
-  const connections = list.data?.connections ?? [];
+  const connections = useMemo(() => [...(list.data?.connections ?? [])].sort((a, b) => Number(b.kind === 'ollabridge') - Number(a.kind === 'ollabridge')), [list.data]);
+  const choseDefault = useRef(false);
   const selected = connections.find((c) => c.id === value.connectionId);
 
-  // Pick the first connection by default (unless "none" is allowed and nothing was chosen).
+  // Prefer an actual paired OllaBridge connection, never an invented model.
+  // Do not change an existing selection or re-select after the user picks none.
   useEffect(() => {
-    if (!list.data || value.connectionId || allowNone) return;
-    const first = list.data.connections[0];
+    if (!list.data || choseDefault.current) return;
+    choseDefault.current = true;
+    if (value.connectionId) return;
+    const preferred = connections.find((c) => c.kind === 'ollabridge');
+    const first = preferred ?? (allowNone ? undefined : connections[0]);
     if (first) onChange({ connectionId: first.id, model: first.default_model ?? first.models?.[0] ?? '' });
-  }, [list.data, value.connectionId, allowNone, onChange]);
+  }, [list.data, connections, value.connectionId, allowNone, onChange]);
 
   if (list.loading) return <Loading label="Loading model connections…" padded={false} />;
   if (list.error) return <InlineError error={list.error} />;
@@ -48,9 +53,9 @@ export function ModelPicker({
       <div style={{ border: `1px dashed ${tokens.borderStrong}`, padding: 14, fontSize: 13, color: tokens.ink3 }}>
         No model connection yet.{' '}
         <Link to="/settings" style={{ color: tokens.accent }}>
-          Add one in Settings
+          Connect OllaBridge in Settings
         </Link>{' '}
-        — your own API key, a local model (Ollama), or OllaBridge.
+        — or choose another compatible model connection.
         {allowNone && ' You can also continue without a model; the draft is then made from keywords.'}
       </div>
     );
@@ -70,7 +75,7 @@ export function ModelPicker({
           {allowNone && <option value="">{noneLabel}</option>}
           {connections.map((c) => (
             <option key={c.id} value={c.id}>
-              {connectionLabel(c)}
+              {connectionLabel(c)}{c.kind === 'ollabridge' ? ' · preferred' : ''}
             </option>
           ))}
         </Select>

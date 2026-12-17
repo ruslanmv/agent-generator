@@ -15,6 +15,7 @@ FROM python:3.11-slim
 ARG SOURCE_DIR
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 \
     AG_ENV=prod AG_AUTH_MODE=password AG_ALLOW_SIGNUP=false \
+    AG_OLLABRIDGE_URL=https://app.ollabridge.com \
     AG_SPA_DIR=/app/frontend_dist AG_DATA_DIR=/app/data \
     AG_DATABASE_URL=sqlite+aiosqlite:////app/data/agent_generator.db \
     AG_AUTO_MIGRATE=true AG_WORKER_MODE=embedded \
