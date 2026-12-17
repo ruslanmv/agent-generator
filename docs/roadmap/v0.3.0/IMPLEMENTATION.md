@@ -7,6 +7,51 @@ maintainer approval. Do not bump package versions just because the roadmap is
 merged. Before editing, read AGENTS.md and product-readiness docs, verify current
 master and open PRs, and capture baseline engine/backend/frontend tests.
 
+## U0–U5 — mandatory Studio recovery (parallel release track)
+
+The [30-item parity inventory](FEATURE_PARITY.md) is the authoritative scope;
+[Studio UX](STUDIO_UX.md) specifies architecture, quality and acceptance.
+All tasks below are NOT STARTED. Add owner, issue/PR, status, tests, real
+screenshots and blocker per UX ID. Do not mark complete based on a static screen.
+
+- [ ] P0 U0 / AGF-060 (UX-01–30): reproduce legacy v0.2.0 and pre-rebuild baseline
+  from pinned refs; inventory routes, controls and API implementation. Capture
+  current desktop/mobile baseline and legacy design references. Record real vs
+  fixture-only behavior, current API capabilities, migration risks and UI tests.
+- [ ] P0 U1 / AGF-061 (UX-01,19,22,25,30): shared premium design tokens, single
+  React access flow, desktop project-aware shell with all major destinations,
+  mobile adaptive nav, keyboard/command palette, light/dark/density. Maintain
+  authenticated/private routes, guest limits, and two-secret Space setup.
+- [ ] P0 U2 / AGF-062 (UX-02–07,26): guided wizard, full framework/pattern/cloud
+  catalogue, real diagnostics and model selector (OllaBridge preferred, others
+  retained), tool browser, safety/config/review/files, generation progress and
+  hash. Implement actual supported exporters and schema round-trip; track missing
+  adapters and don't advertise unsupported execution.
+- [ ] P0 U2 / AGF-063 (UX-08–10,28): project hub, interactive pipeline canvas,
+  library and inspector, editable validated spec graph, versioning, real file
+  tree/preview/diff; preserve knowledge, tools, approval and immutable versions.
+- [ ] P0 U3 / AGF-064 (UX-11–13,28): live Run console, trace tree, dedicated Test
+  Lab and history, bounded dry-run, generated evaluations/assertions, actual
+  outputs, citations, replayable events, cancel/retry and human approvals.
+- [ ] P0 U4 / AGF-065 (UX-14–16,27): marketplace details and validated import,
+  export center and target adapters, MatrixHub publish and platform version-pinned
+  publish; implement real backend endpoints and typed API, never mock success.
+  Track each export target in the parity matrix with actual verification.
+- [ ] P0 U4 / AGF-066 (UX-17–18): real isolated Docker/OCI builder and registry
+  publish, HF connect/configure/validate/publish/status. External side effects
+  require approval. Preserve existing HF app deployment and restrict guest.
+- [ ] P0 U5 / AGF-067 (UX-19–24,26): settings/general, providers, templates,
+  defaults, shortcuts, retention/data/audit, native desktop/mobile shell
+  integration, local output path, project migration/deep links and upgrade tests.
+- [ ] P0 U5 / AGF-068 (UX-29): integrate Matrix contract/evidence view, strict
+  source/diff-based verification and sandbox verification with explicit measured
+  results; no synthetic content hashes or unsafe remote filesystem access.
+- [ ] P0 U5 / AGF-069 (UX-01–30): run browser visual, functional, accessibility,
+  negative security, desktop installer/upgrade and HF smoke tests; complete
+  capability/adapter matrix and maintainer acceptance. No unresolved regression
+  or silent feature removal; blocked/deferred items need explicit approval and
+  tracking issue. Reconcile STATUS.md and publish actual screenshots/results.
+
 ## M0 — foundations
 
 - [ ] P0 AGF-001: Audit API routes, service boundaries, existing Matrix MCP and
@@ -106,7 +151,8 @@ master and open PRs, and capture baseline engine/backend/frontend tests.
   multi-user launch. Ensure existing HF deployment does not regress.
 - [ ] P0 AGF-053: Release gate review, negative security test summary,
   compatibility matrix, clean install, migration instructions, docs and
-  CHANGELOG; bump v0.3.0 only after evidence and maintainer approval.
+  CHANGELOG; include U0–U5 and UX-01–30 release evidence. Bump v0.3.0 only
+  after both MCP and Studio acceptance and maintainer approval.
 - [ ] P1 AGF-054: Public plugin directory submission, subject to review and
   eligibility. Track approval separately from server implementation.
 
@@ -136,8 +182,10 @@ checks are opt-in and reported separately; skipped is not passed.
 ## Handoff for AI coding assistants
 
 Read this directory, AGENTS.md and the current code. Start with AGF-001 and
-record baseline results, then draft ADRs before choosing implementation
-dependencies. Implement one milestone at a time, small scoped commits, run
+AGF-060 (U0) and record baseline results, then draft ADRs before choosing
+implementation dependencies. Restore the full Studio in parallel with MCP.
+Do not remove original workflows to simplify the UI; recover a working equivalent
+or obtain explicit maintainer disposition. Do not restore legacy fixtures. Implement one milestone at a time, small scoped commits, run
 relevant tests, repair failures and update evidence. Never fabricate results or
 relax security checks. If credentials, workspace eligibility or external
 infrastructure block verification, mark BLOCKED and explain what the operator

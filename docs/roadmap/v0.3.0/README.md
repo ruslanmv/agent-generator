@@ -3,6 +3,12 @@
 Status: PROPOSED — planning only; not implemented or released.
 Baseline: master at 7999d26cdb8c743aac4f65948f96a740a0b4f8a0 (2026-12-17).
 Owners and dates: to be assigned by maintainers.
+Feature-parity audit refreshed against master 57fb3f37f506ce8bb260a7d2cf980e76c1d77f8f (2026-12-17).
+
+**Release mandate:** restore the rich pre-rebuild desktop Studio and deliver a
+premium unified UI, in addition to the remote MCP gateway. Read
+[Legacy feature parity](FEATURE_PARITY.md) and [Premium Studio UX](STUDIO_UX.md).
+Both are mandatory implementation tracks, not optional follow-up ideas.
 
 **Create your own AI agents directly from your favorite AI assistant.**
 Build AI agents. Own your code. Run anywhere.
@@ -39,9 +45,10 @@ upload and credential setup remain in Studio in the initial release.
   Do not expose its project_path, filesystem or patch/publish methods remotely.
 - AGENTS.md is mandatory. Do not execute arbitrary user-authored code; no fake
   success, silent fallback or client-supplied identity. Never put secrets in prompts.
-- The HF owner-preview hotfix is present in the baseline. Its live deployment
-  is not established by this plan. Do not turn the owner-only Space into a public
-  multi-tenant server or bypass its safeguards.
+- The original MCP baseline predates recent HF hotfixes and shared React guest
+  access/OllaBridge defaults. Build on current master; preserve two-secret owner
+  setup, guest generation-only access and private authenticated Studio. Verify
+  live deployment and pairing separately; no unrestricted public execution.
 - Existing product-readiness STATUS.md records local tests, not independent
   production certification. Re-run the baseline and update evidence.
 - ChatGPT, Claude and Codex availability and protocol support vary by client,
@@ -76,7 +83,7 @@ business logic or an all-powerful service account.
 
 REST and MCP should call the same application services with an authenticated
 principal and explicit scopes. Refactor route-only orchestration in small
-parity-tested changes. Keep the REST schemas and existing UI stable; do not
+parity-tested changes. Keep REST schemas compatible while restoring and improving Studio; do not
 directly invoke FastAPI handlers with fabricated dependency arguments. Preserve
 existing migrations and version contracts. MCP is an adapter, not an engine fork.
 
@@ -91,10 +98,14 @@ existing migrations and version contracts. MCP is an adapter, not an engine fork
 | M4 | ChatGPT plugin private preview, then Claude/Codex interoperability | Real client sessions documented per supported client; native UI optional; limitations explicit |
 | M5 | Publishing with pinned versions, explicit release approval, rollout hardening | Publish/rollback/revoke evidence, PostgreSQL and isolation tests; public submission package only after release gates |
 
-M1–M3 are the v0.3.0 technical MVP. M4 is its private-preview distribution target.
-M5 public publishing and public directory submission can follow as a separately
-gated release if not ready. Do not delay the core factory by building a marketplace,
-billing, native apps, arbitrary tools or all-framework execution.
+M1–M3 are the MCP technical MVP. M4 is its private-preview distribution target.
+In parallel, complete U0–U5 in [Premium Studio UX](STUDIO_UX.md) and the 30-item
+[feature parity matrix](FEATURE_PARITY.md). This restores the full desktop
+workflow, marketplace, export/runtime, settings and supported native shells.
+Do not treat connector completion as v0.3.0 release readiness. Public directory
+approval is a separate external gate; all unsupported or blocked legacy features
+require explicit maintainer disposition before tagging. Do not add billing or
+unsafe arbitrary-code execution merely for parity.
 
 ## Product experience
 
@@ -113,6 +124,11 @@ The UI shows that an external LLM may receive agent inputs or retrieved
 documents. Local inference does not imply the external chat client is local.
 
 ## Proposed release gates
+
+- Complete the UX-01 through UX-30 parity matrix and U0–U5 acceptance evidence;
+  any unsupported or deferred capability needs an explicit maintainer decision
+  with reason and tracking issue. Real desktop/mobile and HF browser testing is
+  required; a code build or design mockup alone is insufficient.
 
 - Protocol conformance and real Inspector connection; no dummy responses.
 - One actual supported ChatGPT test connection and recorded results, plus
@@ -142,4 +158,5 @@ documents. Local inference does not imply the external chat client is local.
 - [MCP Python SDK authorization](https://py.sdk.modelcontextprotocol.io/run/authorization/)
 - [MCP specification revision overview](https://blog.modelcontextprotocol.io/posts/2026-07-28/)
 
-See [tool contracts](TOOL_CONTRACTS.md) and [implementation backlog](IMPLEMENTATION.md).
+See [tool contracts](TOOL_CONTRACTS.md), [implementation backlog](IMPLEMENTATION.md),
+[feature parity](FEATURE_PARITY.md) and [Studio UX](STUDIO_UX.md).
