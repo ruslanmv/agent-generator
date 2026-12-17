@@ -31,7 +31,7 @@ RUN python -m pip install '/build/engine[runtime]' /build/backend && \
     python -c "from app.main import app; from agent_generator.agent_runtime import RUNTIME_VERSION; print(RUNTIME_VERSION)" && \
     rm -rf /build
 COPY --from=spa-build /spa/dist /app/frontend_dist
-COPY ${SOURCE_DIR}/hf/serve.py /app/serve.py
+COPY ${SOURCE_DIR}/hf/serve.py ${SOURCE_DIR}/hf/guest.py /app/
 RUN groupadd -g 1000 spaceuser && useradd -m -u 1000 -g 1000 spaceuser && \
     mkdir -p /app/data && chown spaceuser:spaceuser /app/data
 USER spaceuser
