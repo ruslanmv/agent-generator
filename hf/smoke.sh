@@ -4,8 +4,6 @@ set -euo pipefail
 image="${1:?Usage: bash hf/smoke.sh image}"
 name="agent-generator-hf-smoke-$$"
 password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
-jwt="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
-key="$(python3 -c 'import os,base64; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
 setup_name="$name-setup"
 trap 'docker rm -f "$name" "$setup_name" >/dev/null 2>&1 || true' EXIT
 
@@ -31,8 +29,7 @@ echo "PASS: unconfigured Space is live but not ready; platform routes unavailabl
 
 docker run -d --name "$name" -p 127.0.0.1::7860 \
   -e HF_SPACE_HOST=example-agent-generator.hf.space \
-  -e AG_HF_ADMIN_EMAIL=owner@example.com -e "AG_HF_ADMIN_PASSWORD=$password" \
-  -e "AG_JWT_SECRET=$jwt" -e "AG_SECRETS_KEY=$key" "$image" >/dev/null
+  -e AG_HF_ADMIN_EMAIL=owner@example.com -e "AG_HF_ADMIN_PASSWORD=$password" "$image" >/dev/null
 port="$(docker port "$name" 7860/tcp | head -n1 | awk -F: '{print $NF}')"
 base="http://127.0.0.1:$port"
 for i in $(seq 1 60); do
@@ -78,3 +75,18 @@ get("/api/v1/agents", token=login["access_token"])
 expect_denial("/api/v1/account", 403, token=login["access_token"], method="DELETE")
 print("PASS: real platform, session, capabilities, auth, SPA, iframe entry and readiness")
 PYSMOKE
+
+# Generated keys survive a restart of the same container. Compare privately;
+# never print either key or a digest to the logs.
+fingerprint() {
+  docker exec "$name" python -c 'import hashlib, pathlib, stat; p=pathlib.Path("/app/data/hf-security.json"); assert stat.S_IMODE(p.stat().st_mode)==0o600; print(hashlib.sha256(p.read_bytes()).hexdigest())'
+}
+before="$(fingerprint)"
+docker restart "$name" >/dev/null
+for i in $(seq 1 60); do
+  if curl -fsS "$base/readyz" >/dev/null 2>&1; then break; fi
+  sleep 2
+done
+curl -fsS "$base/readyz" >/dev/null
+test "$before" = "$(fingerprint)"
+echo "PASS: automatically generated private keys retained across restart"
