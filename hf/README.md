@@ -25,8 +25,11 @@ In Space Settings → Variables and secrets, add these **runtime secrets**:
 
 - `AG_HF_ADMIN_EMAIL`: your owner email (max 64 characters).
 - `AG_HF_ADMIN_PASSWORD`: a strong unique password (10–256 characters).
-- `AG_JWT_SECRET`: generate with `python -c "import secrets; print(secrets.token_hex(32))"`.
-- `AG_SECRETS_KEY`: generate with `python -c "import os,base64; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`.
+
+For a new Space, these are the only two required secrets. On the first configured
+startup, Agent Generator generates independent cryptographically random signing
+and Fernet encryption keys and saves them in `AG_DATA_DIR/hf-security.json` (0600).
+They are reused on restart; neither key is derived from the owner password.
 
 The public HTTPS URL is discovered from Hugging Face's runtime `HF_SPACE_HOST`
 (or `SPACE_HOST` on older deployments). An explicit **variable** `AG_PUBLIC_URL`
@@ -44,9 +47,19 @@ The bootstrap creates the owner before serving requests; signup and owner deleti
 disabled. Restart never resets an existing account's password. Configure an actual
 model connection in Settings after signing in. The Space does not include free inference.
 
-SQLite defaults to `/app/data` (ephemeral when the container is replaced). For durable
-state, configure a supported persistent writable volume or external database, and keep
-the encryption key stable. Do not upload sensitive data to an ephemeral preview.
+SQLite and generated keys default to `/app/data`, which is ephemeral when the
+Space container is replaced. Persist and back up the **entire** data directory
+together (database and key file), with private access. On an ephemeral rebuild,
+agents, saved credentials and sessions can be lost. Do not upload sensitive
+data to an ephemeral preview.
+
+Existing installations: leave any previously configured `AG_JWT_SECRET` and
+`AG_SECRETS_KEY` in place for the first successful startup so they are adopted
+into the private key file. Do not remove them unless the file is durably stored
+and backed up. Explicit keys remain supported and must match saved keys.
+A missing key file for an existing or external database requires the original
+encryption key; the app will not silently create an incompatible replacement.
+An explicit public URL remains supported for non-Space hosting.
 
 ## Local verification
 
@@ -58,7 +71,8 @@ make hf-test
 ```
 
 The smoke test checks the unconfigured setup page and blocked APIs, then the
-configured container's readiness, auto-discovered URL, session, capabilities, SPA,
+configured container using only two owner secrets: readiness, auto-discovered URL,
+private key generation and restart persistence, session, capabilities, SPA,
 owner login, registration denial and access controls. It does not exercise live inference.
 The deployment workflow stages committed source only, builds and tests the same Dockerfile,
 then pushes to the Space. The old `hf/space_app` and `hf/requirements.txt` are legacy
