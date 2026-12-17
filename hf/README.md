@@ -7,76 +7,53 @@ sdk: docker
 app_port: 7860
 license: apache-2.0
 pinned: false
-short_description: Describe an AI team in English. Get runnable code.
-tags:
-  - agents
-  - crewai
-  - langgraph
-  - watsonx
-  - code-generation
+short_description: Build AI agents. Own your code. Run anywhere.
 ---
 
-# Agent Generator — Live Demo
+# Agent Generator — hosted preview
 
-This is the **public demo** of [agent-generator](https://github.com/ruslanmv/agent-generator) running as a [Hugging Face Space](https://huggingface.co/spaces). It serves the **same React SPA** shipped with the web, desktop, and mobile builds — there is no separate demo UI to maintain.
+This Space serves the real Agent Generator v0.2.1 frontend and platform API
+from the same source commit. [Project repository](https://github.com/ruslanmv/agent-generator).
 
-## What you can try
+This is initially an **owner-only preview**, not an anonymous multi-user service.
+Open the direct `*.hf.space` URL (the embedded app provides a link).
+The authenticated application stays unframed for cookie and clickjacking protection.
 
-| Feature | Works in demo |
-|---|---|
-| Describe an agent team in natural language | ✅ |
-| Pick a framework (CrewAI, LangGraph, WatsonX, CrewAI Flow, ReAct) | ✅ |
-| Inspect the compatibility matrix (8 frameworks × 5 hyperscalers × 2 patterns × 7 models) | ✅ |
-| Browse the marketplace fixture | ✅ |
-| Generate a project + download as ZIP | ✅ |
-| Sign in with GitHub | 🚫 disabled in demo |
-| Persistent project history | 🚫 in-memory only |
-| Real run executions / Docker builds | 🚫 demo-mode stubs |
+## Required Space configuration (before merging)
 
-## How it works
+In Space Settings → Variables and secrets, add these **runtime secrets**:
 
-```
-            HuggingFace Space (Docker SDK, port 7860)
-            ┌──────────────────────────────────────────────┐
-            │  GET /            → frontend/dist (real SPA)  │
-            │  POST /api/plan   ┐                            │
-            │  POST /api/build  │ ─→ agent_generator         │
-            │  POST /api/generate┘   (PyPI / git+ pinned)    │
-            │  GET  /api/compatibility/*  (reused verbatim  │
-            │  GET  /api/marketplace/*    from backend/app) │
-            └──────────────────────────────────────────────┘
-```
+- `AG_HF_ADMIN_EMAIL`: your owner email (max 64 characters).
+- `AG_HF_ADMIN_PASSWORD`: a strong unique password (10–256 characters).
+- `AG_JWT_SECRET`: generate with `python -c "import secrets; print(secrets.token_hex(32))"`.
+- `AG_SECRETS_KEY`: generate with `python -c "import os,base64; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`.
 
-- The SPA bundle is built from the **same `frontend/` source** as the desktop and mobile shells with `AG_BUILD_CHANNEL=hf`. A single `IS_DEMO` flag gates auth, persistence, and run history.
-- The generator pipeline (`planning_service → ProjectSpec → build_service`) is the **published `agent-generator` Python package**, pinned by CI to the deployed commit so the demo never drifts.
-- The compatibility matrix and marketplace endpoints are **literally the production modules** at `backend/app/api/{compatibility,marketplace}.py`, copied in at deploy time.
+Add the **variable** `AG_PUBLIC_URL` with the direct HTTPS Space URL,
+for example `https://ruslanmv-agent-generator.hf.space`.
 
-## Local reproduction
+Do not put secrets in Git or Docker build arguments. Keep the Space private while testing.
+The bootstrap creates the owner before serving requests; signup and owner deletion are
+disabled. Restart never resets an existing account's password. Configure an actual
+model connection in Settings after signing in. The Space does not include free inference.
+
+SQLite defaults to `/app/data` (ephemeral when the container is replaced). For durable
+state, configure a supported persistent writable volume or external database, and keep
+the encryption key stable. Do not upload sensitive data to an ephemeral preview.
+
+## Local verification
+
+From the repository root after committing the changes:
 
 ```bash
-docker build -t agent-generator-hf hf
-docker run --rm -p 7860:7860 agent-generator-hf
+make hf-build
+make hf-test
 ```
 
-Open <http://localhost:7860>.
+The smoke test checks the actual container's readiness, session, capabilities, SPA,
+owner login, registration denial and access controls. It does not exercise live inference.
+The deployment workflow stages committed source only, builds and tests the same Dockerfile,
+then pushes to the Space. The old `hf/space_app` and `hf/requirements.txt` are legacy
+and are not deployed by this workflow.
 
-You can also use the Makefile targets at the repo root:
-
-```bash
-make hf-build      # build the Space image locally
-make hf-run        # start it on :7860
-```
-
-## Continuous deployment
-
-Every push to `master` triggers `.github/workflows/hf-space.yml`, which:
-
-1. Builds the SPA with `AG_BUILD_CHANNEL=hf`.
-2. Stages the deploy tree (vendoring `frontend/dist/` and the two reused backend modules).
-3. Pushes to <https://huggingface.co/spaces/ruslanmv/agent-generator>.
-
-A second workflow (`hf-space-pr.yml`) smoke-tests the same tree on pull requests without deploying.
-
-## License
-
-Apache-2.0.
+Public signup, full multi-tenant execution isolation and live-provider deployment
+validation are outside this hotfix. Do not enable anonymous local mode on a hosted Space.
