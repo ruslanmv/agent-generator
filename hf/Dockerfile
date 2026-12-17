@@ -1,84 +1,41 @@
 # syntax=docker/dockerfile:1.7
-#
-# Hugging Face Space image for agent-generator.
-#
-# Stage layout:
-#   1. spa-build  - node 20 alpine, builds frontend/dist with the `hf`
-#                   build channel. Only runs when the SPA source has
-#                   actually changed.
-#   2. runtime    - python:3.11-slim, installs the slim demo backend and
-#                   the published agent-generator generator. Copies the
-#                   SPA bundle from stage 1.
-#
-# The image deliberately ships no shell history, build toolchain, or
-# generator source; only the runtime venv, the SPA, and the demo wrapper.
-
-ARG AG_BUILD_CHANNEL=hf
-ARG AGENT_GENERATOR_REF=master
-
-# ─── stage 1: SPA bundle ─────────────────────────────────────────────
+# Shared image for local testing and Hugging Face deployment.
+ARG SOURCE_DIR=source
 FROM node:20-alpine AS spa-build
-
+ARG SOURCE_DIR
 WORKDIR /spa
-ENV CI=true \
-    npm_config_audit=false \
-    npm_config_fund=false
-
-# Install deps first so the layer caches across SPA source edits.
-COPY frontend/package.json frontend/package-lock.json ./
+ENV CI=true npm_config_audit=false npm_config_fund=false
+COPY ${SOURCE_DIR}/frontend/package.json ${SOURCE_DIR}/frontend/package-lock.json ./
 RUN npm ci
+COPY ${SOURCE_DIR}/frontend/ ./
+ENV AG_BUILD_CHANNEL=hf
+RUN npm run build && test -f dist/index.html
 
-# Build the SPA with the `hf` channel. IS_DEMO is true in this bundle.
-COPY frontend/ ./
-ARG AG_BUILD_CHANNEL
-ENV AG_BUILD_CHANNEL=${AG_BUILD_CHANNEL}
-RUN npm run build && \
-    test -f dist/index.html
-
-# ─── stage 2: runtime ────────────────────────────────────────────────
-FROM python:3.11-slim AS runtime
-
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    AG_SPACE_PORT=7860
-
+FROM python:3.11-slim
+ARG SOURCE_DIR
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 \
+    AG_ENV=prod AG_AUTH_MODE=password AG_ALLOW_SIGNUP=false \
+    AG_SPA_DIR=/app/frontend_dist AG_DATA_DIR=/app/data \
+    AG_DATABASE_URL=sqlite+aiosqlite:////app/data/agent_generator.db \
+    AG_AUTO_MIGRATE=true AG_WORKER_MODE=embedded \
+    AG_ALLOW_PRIVATE_MODEL_URLS=false AG_ALLOW_PRIVATE_TOOL_URLS=false \
+    AG_MAX_CONCURRENT_RUNS=1 AG_MAX_CONCURRENT_RUNS_PER_USER=1 \
+    AG_MAX_QUEUED_RUNS_PER_USER=2 AG_MAX_RUNS_PER_DAY=20
 WORKDIR /app
-
-# System deps kept to the minimum needed by cryptography / git+ installs.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        git \
-    && rm -rf /var/lib/apt/lists/*
-
-# Demo backend code (small, hand-written) and shared production
-# modules that CI vendors next to space_app/_shared/.
-COPY hf/space_app /app/space_app
-
-# Generator + Python runtime deps. The agent-generator wheel exposes
-# the same planning_service / build_service used by the production
-# CLI and the FastAPI backend.
-COPY hf/requirements.txt /app/requirements.txt
-RUN pip install --upgrade pip && \
-    pip install -r /app/requirements.txt
-
-# SPA bundle from stage 1.
+COPY ${SOURCE_DIR}/pyproject.toml ${SOURCE_DIR}/README.md ${SOURCE_DIR}/LICENSE /build/engine/
+COPY ${SOURCE_DIR}/src /build/engine/src
+COPY ${SOURCE_DIR}/backend/pyproject.toml ${SOURCE_DIR}/backend/README.md /build/backend/
+COPY ${SOURCE_DIR}/backend/app /build/backend/app
+# Both packages come from the same commit, not a possibly older PyPI release.
+RUN python -m pip install '/build/engine[runtime]' /build/backend && \
+    python -c "from app.main import app; from agent_generator.agent_runtime import RUNTIME_VERSION; print(RUNTIME_VERSION)" && \
+    rm -rf /build
 COPY --from=spa-build /spa/dist /app/frontend_dist
-
-# Hugging Face Spaces run as uid 1000 / gid 1000.
-RUN groupadd --system --gid 1000 spaceuser && \
-    useradd --system --uid 1000 --gid 1000 --create-home spaceuser && \
-    chown -R spaceuser:spaceuser /app
+COPY ${SOURCE_DIR}/hf/serve.py /app/serve.py
+RUN groupadd -g 1000 spaceuser && useradd -m -u 1000 -g 1000 spaceuser && \
+    mkdir -p /app/data && chown spaceuser:spaceuser /app/data
 USER spaceuser
-
 EXPOSE 7860
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request,sys; \
-        sys.exit(0 if urllib.request.urlopen('http://localhost:7860/health', timeout=3).status == 200 else 1)"
-
-CMD ["python", "-m", "uvicorn", "space_app.main:app", \
-     "--host", "0.0.0.0", \
-     "--port", "7860", \
-     "--proxy-headers", \
-     "--forwarded-allow-ips", "*"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/readyz', timeout=3).close()"
+CMD ["python", "/app/serve.py"]

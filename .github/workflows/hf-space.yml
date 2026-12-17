@@ -2,12 +2,12 @@ name: hf-space
 
 # Deploy the Hugging Face Space at
 # https://huggingface.co/spaces/${HF_SPACE_OWNER}/${HF_SPACE_NAME}
-# on every push to master.
+# on relevant pushes to master, after container smoke tests.
 #
 # The Space repo on HF is a separate git remote that we push to with
 # a write-scoped HF_TOKEN. We stage the deploy tree in a temp
 # directory, mirror it onto the cloned Space repo (preserving its
-# .git/), and force-push so the Space rebuilds.
+# .git/), and push so the Space rebuilds.
 #
 # Required repository secrets:
 #   HF_TOKEN          fine-grained HF token with "write" on the Space
@@ -22,8 +22,11 @@ on:
     paths:
       - "hf/**"
       - "frontend/**"
-      - "backend/app/api/compatibility.py"
-      - "backend/app/api/marketplace.py"
+      - "backend/**"
+      - "src/**"
+      - "pyproject.toml"
+      - "README.md"
+      - "LICENSE"
       - ".github/workflows/hf-space.yml"
   workflow_dispatch:
     inputs:
@@ -54,100 +57,18 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Build the SPA (hf channel)
-        working-directory: frontend
-        env:
-          AG_BUILD_CHANNEL: hf
-        run: |
-          npm ci
-          npm run build
-          test -f dist/index.html
-
-      - name: Stage deploy tree
+      - name: Stage exact source revision
         run: |
           set -euo pipefail
           STAGE="$RUNNER_TEMP/hf-space"
-          mkdir -p "$STAGE"
-          # Mirror the hf/ tree.
-          rsync -a --delete \
-            --exclude='tests' \
-            --exclude='__pycache__' \
-            hf/ "$STAGE/"
-          # The hf/.gitignore excludes the deploy-time-only artefacts
-          # (frontend_dist/, vendored _shared modules) so they never
-          # land in the *source* repo. On the Space we *do* commit
-          # them, so the gitignore must be rewritten to only exclude
-          # caches.
-          cat > "$STAGE/.gitignore" <<'IGNORE'
-          __pycache__/
-          *.pyc
-          .pytest_cache/
-          IGNORE
-          # Vendor the production backend modules the Space re-uses.
-          mkdir -p "$STAGE/space_app/_shared"
-          cp backend/app/api/compatibility.py "$STAGE/space_app/_shared/compatibility.py"
-          cp backend/app/api/marketplace.py   "$STAGE/space_app/_shared/marketplace.py"
-          # Drop the SPA bundle (the Dockerfile expects it pre-built so
-          # HF doesn't need Node at build time — saves several minutes
-          # of HF build queue).
-          mkdir -p "$STAGE/frontend_dist"
-          rsync -a --delete frontend/dist/ "$STAGE/frontend_dist/"
-          # Pin agent-generator to this commit so the Space tracks
-          # source-of-truth exactly.
-          python3 - <<PY
-          import os, pathlib, re
-          sha = os.environ['GITHUB_SHA']
-          req = pathlib.Path(os.environ['STAGE'], 'requirements.txt')
-          req.write_text(re.sub(
-              r'(agent-generator @ git\+https://github\.com/ruslanmv/agent-generator@)\S+',
-              r'\g<1>' + sha,
-              req.read_text(),
-          ))
-          print(req.read_text())
-          PY
-          echo "STAGE=$STAGE" >> $GITHUB_ENV
-        env:
-          STAGE: ${{ runner.temp }}/hf-space
+          bash hf/stage.sh "$STAGE"
+          echo "STAGE=$STAGE" >> "$GITHUB_ENV"
+          echo "SOURCE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
-      - name: Replace Dockerfile with a SPA-prebuilt variant
+      - name: Build and smoke-test the exact Space image
         run: |
-          # The committed hf/Dockerfile builds the SPA in a node stage
-          # so local docker-build works without a prior `npm run build`.
-          # In CI we already have dist/ on disk and the Space image
-          # shouldn't carry Node, so swap to a Python-only Dockerfile.
-          cat > "$STAGE/Dockerfile" <<'DOCKER'
-          # syntax=docker/dockerfile:1.7
-          FROM python:3.11-slim
-
-          ENV PYTHONUNBUFFERED=1 \
-              PYTHONDONTWRITEBYTECODE=1 \
-              PIP_NO_CACHE_DIR=1 \
-              AG_SPACE_PORT=7860
-
-          WORKDIR /app
-
-          RUN apt-get update && apt-get install -y --no-install-recommends git \
-              && rm -rf /var/lib/apt/lists/*
-
-          COPY space_app /app/space_app
-          COPY frontend_dist /app/frontend_dist
-          COPY requirements.txt /app/requirements.txt
-          RUN pip install --upgrade pip && pip install -r /app/requirements.txt
-
-          RUN groupadd --system --gid 1000 spaceuser && \
-              useradd  --system --uid 1000 --gid 1000 --create-home spaceuser && \
-              chown -R spaceuser:spaceuser /app
-          USER spaceuser
-
-          EXPOSE 7860
-          CMD ["python","-m","uvicorn","space_app.main:app","--host","0.0.0.0","--port","7860","--proxy-headers","--forwarded-allow-ips","*"]
-          DOCKER
+          docker build -t agent-generator-hf:smoke "$STAGE"
+          bash hf/smoke.sh agent-generator-hf:smoke
 
       - name: Configure git identity
         run: |
@@ -182,9 +103,9 @@ jobs:
               echo "No deploy diff; skipping push."
               exit 0
             fi
-            git commit -m "deploy: agent-generator@${GITHUB_SHA::12}
+            git commit -m "deploy: agent-generator@${SOURCE_SHA::12}
 
-            Source: https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}
+            Source: https://github.com/${GITHUB_REPOSITORY}/commit/${SOURCE_SHA}
             Workflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             git push origin HEAD:main
           )
@@ -193,9 +114,9 @@ jobs:
         if: success()
         run: |
           {
-            echo "## Hugging Face Space deployed"
+            echo "## Hugging Face Space source pushed (runtime rebuild pending)"
             echo ""
             echo "- **Space:** https://huggingface.co/spaces/${HF_SPACE_OWNER}/${HF_SPACE_NAME}"
-            echo "- **Commit:** \`${GITHUB_SHA::12}\`"
+            echo "- **Commit:** \`${SOURCE_SHA::12}\`"
             echo "- **SPA channel:** \`${AG_BUILD_CHANNEL}\`"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -305,24 +305,23 @@ build-android: build-frontend ## Build the Android debug APK (requires Android S
 HF_IMAGE ?= agent-generator-hf:dev
 HF_PORT  ?= 7860
 
-hf-stage: ## Stage backend/api shared modules into hf/space_app/_shared/ (mirrors CI)
-	@mkdir -p hf/space_app/_shared
-	@cp backend/app/api/compatibility.py hf/space_app/_shared/compatibility.py
-	@cp backend/app/api/marketplace.py   hf/space_app/_shared/marketplace.py
-	@echo "  ✓ vendored compatibility.py + marketplace.py into hf/space_app/_shared/"
+HF_ENV_FILE ?= .env.hf
 
-hf-build: hf-stage ## Build the HF Space Docker image locally
-	docker build -f hf/Dockerfile -t $(HF_IMAGE) .
+hf-stage: ## Stage the exact committed Space source in HF_STAGE
+	@test -n "$(HF_STAGE)" || { echo "Set HF_STAGE to an empty staging directory"; exit 1; }
+	bash hf/stage.sh "$(HF_STAGE)"
 
-hf-run: hf-build ## Run the HF Space image on :$(HF_PORT)
-	docker run --rm -p $(HF_PORT):7860 --name agent-generator-hf $(HF_IMAGE)
+hf-build: ## Build the exact committed Space image locally
+	@stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT; bash hf/stage.sh "$stage" && docker build -t $(HF_IMAGE) "$stage"
 
-hf-test: hf-stage ## Run the Space smoke tests against an in-process app
-	cd hf && PYTHONPATH=. $(PYTHON) -m pytest tests -q
+hf-run: hf-build ## Run the HF Space image on localhost using a private env file
+	docker run --rm -p 127.0.0.1:$(HF_PORT):7860 --env-file $(HF_ENV_FILE) --name agent-generator-hf $(HF_IMAGE)
 
-hf-clean: ## Drop vendored shared modules
+hf-test: hf-build ## Smoke-test the real Space container
+	bash hf/smoke.sh $(HF_IMAGE)
+
+hf-clean: ## Drop old vendored modules from the legacy demo
 	@rm -f hf/space_app/_shared/compatibility.py hf/space_app/_shared/marketplace.py
-	@echo "  ✓ removed vendored modules from hf/space_app/_shared/"
 
 # ----------------------------------------------------------------
 #  Misc
