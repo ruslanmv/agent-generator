@@ -1,74 +1,102 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
-import { DesktopShell } from '@/layouts/DesktopShell';
-import { MobileShell } from '@/layouts/MobileShell';
-import { GeneratePage } from '@/pages/Generate';
-import { HistoryPage } from '@/pages/History';
-import { RunPage } from '@/pages/Run';
-import { TestPage } from '@/pages/Test';
-import { PipelinePage } from '@/pages/Pipeline';
-import { ProjectsHub } from '@/pages/projects/ProjectsHub';
-import { ProjectDetailPage } from '@/pages/projects/ProjectDetail';
-import { PublishHF } from '@/pages/publish-hf/PublishHF';
-import { MarketplacePage } from '@/pages/Marketplace';
-import { ExportPage } from '@/pages/Export';
-import { DockerPage } from '@/pages/Docker';
-import { SettingsPage } from '@/pages/Settings';
-import { MobileGenerate } from '@/pages/mobile/MobileGenerate';
-import { MobileMarketplace } from '@/pages/mobile/MobileMarketplace';
-import { MobileExport } from '@/pages/mobile/MobileExport';
-import { useIsMobile } from '@/lib/use-media';
-import { BUILD_CHANNEL } from '@/lib/build-channel';
+import { useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { agents } from '@/api/endpoints';
+import { Button } from '@/components/primitives/Button';
+import { ErrorState, Loading } from '@/components/ui/feedback';
+import { AppShell } from '@/layouts/AppShell';
 import { DeepLinkBridge } from '@/lib/deep-link';
+import { useSession } from '@/lib/session';
+import { ActivityPage } from '@/pages/activity/ActivityPage';
+import { RunDetailPage } from '@/pages/activity/RunDetailPage';
+import { AgentWorkspace } from '@/pages/agent/AgentWorkspace';
+import { AgentsPage } from '@/pages/agents/AgentsPage';
+import { CreatePage } from '@/pages/create/CreatePage';
+import { SettingsPage } from '@/pages/settings/SettingsPage';
+import { SignInPage } from '@/pages/SignIn';
+import { TemplatesPage } from '@/pages/templates/TemplatesPage';
+import { tokens } from '@/styles/tokens';
 
 export default function App() {
-  // The Capacitor shell is always the mobile experience — even when
-  // the WebView reports a CSS viewport >= 768 px (some Android emulator
-  // profiles do this), we want MobileApp. Web/Tauri fall back to the
-  // viewport-driven check so resizing a desktop window still works.
-  const mobile = useIsMobile() || BUILD_CHANNEL === 'capacitor';
-  return mobile ? <MobileApp /> : <DesktopApp />;
-}
+  const { status, error, session, reload } = useSession();
 
-function DesktopApp() {
+  if (status === 'loading') {
+    return (
+      <FullScreen>
+        <Loading label="Connecting to the server…" />
+      </FullScreen>
+    );
+  }
+  if (status === 'offline') {
+    return (
+      <FullScreen>
+        <div style={{ maxWidth: 520, width: '100%' }}>
+          <ErrorState title="Can't reach the Agent Generator server" error={error} onRetry={() => void reload()} />
+        </div>
+      </FullScreen>
+    );
+  }
+  if (!session?.authenticated) return <SignInPage />;
+
   return (
-    <DesktopShell projectName="arxiv-digest" running={{ elapsed: '13.4s' }}>
+    <AppShell>
       <DeepLinkBridge />
       <Routes>
-        <Route path="/" element={<Navigate to="/generate" replace />} />
-        <Route path="/generate" element={<GeneratePage />} />
-        <Route path="/pipeline" element={<PipelinePage />} />
-        <Route path="/run" element={<RunPage />} />
-        <Route path="/test" element={<TestPage />} />
-        <Route path="/export" element={<ExportPage />} />
-        <Route path="/docker" element={<DockerPage />} />
-        <Route path="/projects" element={<ProjectsHub />} />
-        <Route path="/projects/:id" element={<ProjectDetailPage />} />
-        <Route path="/projects/:id/publish/hf" element={<PublishHF />} />
-        <Route path="/history" element={<HistoryPage />} />
-        <Route path="/marketplace" element={<MarketplacePage />} />
-        {/* The desktop shell exposes Settings as a modal opened from the
-            avatar/account menu — no longer a routed full page. The
-            catch-all redirect below handles stale /settings bookmarks. */}
-        <Route path="*" element={<Navigate to="/generate" replace />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/create" element={<CreatePage />} />
+        <Route path="/agents" element={<AgentsPage />} />
+        <Route path="/agents/:agentId/*" element={<AgentWorkspace />} />
+        <Route path="/templates" element={<TemplatesPage />} />
+        <Route path="/activity" element={<ActivityPage />} />
+        <Route path="/activity/:runId" element={<RunDetailPage />} />
+        <Route path="/settings/*" element={<SettingsPage />} />
+        {/* Paths from earlier versions, so old bookmarks and deep links still land somewhere useful. */}
+        <Route path="/generate" element={<Navigate to="/create" replace />} />
+        <Route path="/projects" element={<Navigate to="/agents" replace />} />
+        <Route path="/projects/:agentId/*" element={<LegacyAgent />} />
+        <Route path="/history" element={<Navigate to="/activity" replace />} />
+        <Route path="/marketplace" element={<Navigate to="/templates" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
-    </DesktopShell>
+    </AppShell>
   );
 }
 
-function MobileApp() {
+/** First visit goes to Create; afterwards, to My Agents. */
+function Home() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    let active = true;
+    agents
+      .list()
+      .then((list) => active && navigate(list.length ? '/agents' : '/create', { replace: true }))
+      .catch(() => active && navigate('/agents', { replace: true }));
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
+  return <Loading />;
+}
+
+function LegacyAgent() {
+  const { agentId } = useParams();
+  return <Navigate to={`/agents/${agentId ?? ''}`} replace />;
+}
+
+function NotFound() {
+  const navigate = useNavigate();
   return (
-    <MobileShell>
-      <DeepLinkBridge />
-      <Routes>
-        <Route path="/" element={<Navigate to="/generate" replace />} />
-        <Route path="/generate" element={<MobileGenerate />} />
-        <Route path="/pipeline" element={<MobileGenerate />} />
-        <Route path="/run" element={<MobileGenerate />} />
-        <Route path="/marketplace" element={<MobileMarketplace />} />
-        <Route path="/export" element={<MobileExport />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="*" element={<Navigate to="/generate" replace />} />
-      </Routes>
-    </MobileShell>
+    <div className="ag-page" style={{ maxWidth: 640 }}>
+      <h1 className="ag-h2">Page not found</h1>
+      <p className="ag-body">This address does not match any page.</p>
+      <Button onClick={() => navigate('/agents')}>Go to My Agents</Button>
+    </div>
+  );
+}
+
+function FullScreen({ children }: { children: ReactNode }) {
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: tokens.bg }}>
+      {children}
+    </div>
   );
 }

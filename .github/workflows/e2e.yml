@@ -2,8 +2,8 @@ name: e2e
 
 # End-to-end smoke flows. Two paths:
 #
-#   1. web — Playwright runs against `vite preview` of the SPA on
-#      every push / PR touching frontend/ or e2e/web/.
+#   1. web — Playwright drives the built web app served by the real
+#      backend, with a scripted TEST DOUBLE as the model (e2e/web/serve.py).
 #   2. mobile — Maestro runs against an Android x86_64 emulator on
 #      every push / PR touching frontend/, shells/mobile/, or
 #      e2e/mobile/. Built on top of the same debug APK the
@@ -17,12 +17,16 @@ on:
     branches: [master, "claude/**"]
     paths:
       - "frontend/**"
+      - "backend/**"
+      - "src/**"
       - "e2e/**"
       - "shells/mobile/**"
       - ".github/workflows/e2e.yml"
   pull_request:
     paths:
       - "frontend/**"
+      - "backend/**"
+      - "src/**"
       - "e2e/**"
       - "shells/mobile/**"
       - ".github/workflows/e2e.yml"
@@ -55,14 +59,25 @@ jobs:
           npm ci
           npm run build
 
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: Install the engine and backend
+        run: |
+          uv python install 3.11
+          uv venv --python 3.11 .venv
+          uv pip install --python .venv/bin/python -e ".[runtime]" -e "backend[dev]"
+
       - name: Install Playwright deps
         working-directory: e2e/web
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
 
       - name: Run Playwright
         working-directory: e2e/web
+        env:
+          E2E_PYTHON: ${{ github.workspace }}/.venv/bin/python
         run: npm test
 
       - uses: actions/upload-artifact@v4

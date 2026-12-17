@@ -1,26 +1,26 @@
-// Batch 0 — loading / error convention for typed API reads.
+// Loading and error conventions for API calls.
 //
-// Wraps an async endpoint call so every page renders consistent loading / error /
-// empty states instead of bespoke try/catch. Cancels stale results on unmount or when
-// `deps` change, and exposes `reload()` for retry.
+// `useAsync` loads data and exposes loading / error / data so every screen can show real
+// states. Reloading keeps the previous data on screen (no flash). `useAction` wraps a
+// mutation: it ignores repeated clicks while one is in flight and keeps the last error.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ApiError } from './api';
-
-export type AsyncStatus = 'idle' | 'loading' | 'success' | 'error';
 
 export interface AsyncState<T> {
   data: T | null;
-  error: (ApiError | Error) | null;
-  status: AsyncStatus;
+  error: Error | null;
+  /** True only for the first load (no data yet). */
   loading: boolean;
+  /** True while any load, including a background reload, is running. */
+  refreshing: boolean;
   reload: () => void;
+  setData: (update: T | null | ((current: T | null) => T | null)) => void;
 }
 
 export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[] = []): AsyncState<T> {
   const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<(ApiError | Error) | null>(null);
-  const [status, setStatus] = useState<AsyncStatus>('idle');
+  const [error, setError] = useState<Error | null>(null);
+  const [running, setRunning] = useState(true);
   const [tick, setTick] = useState(0);
   const fnRef = useRef(fn);
   fnRef.current = fn;
@@ -29,18 +29,19 @@ export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[] = [])
 
   useEffect(() => {
     let active = true;
-    setStatus('loading');
-    setError(null);
-    fnRef.current()
-      .then((res) => {
+    setRunning(true);
+    fnRef
+      .current()
+      .then((result) => {
         if (!active) return;
-        setData(res);
-        setStatus('success');
+        setData(result);
+        setError(null);
       })
-      .catch((err: ApiError | Error) => {
-        if (!active) return;
-        setError(err);
-        setStatus('error');
+      .catch((err: Error) => {
+        if (active) setError(err);
+      })
+      .finally(() => {
+        if (active) setRunning(false);
       });
     return () => {
       active = false;
@@ -48,5 +49,56 @@ export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[] = [])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick, ...deps]);
 
-  return { data, error, status, loading: status === 'loading', reload };
+  // Clear stale data when the subject changes (not on reload).
+  const depsKey = JSON.stringify(deps);
+  const lastKey = useRef(depsKey);
+  useEffect(() => {
+    if (lastKey.current !== depsKey) {
+      lastKey.current = depsKey;
+      setData(null);
+      setError(null);
+    }
+  }, [depsKey]);
+
+  return {
+    data,
+    error,
+    loading: running && data === null && error === null,
+    refreshing: running,
+    reload,
+    setData,
+  };
+}
+
+export interface Action<A extends unknown[], R> {
+  run: (...args: A) => Promise<R | undefined>;
+  busy: boolean;
+  error: Error | null;
+  clearError: () => void;
+}
+
+export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>): Action<A, R> {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const inFlight = useRef(false);
+  const fnRef = useRef(fn);
+  fnRef.current = fn;
+
+  const run = useCallback(async (...args: A) => {
+    if (inFlight.current) return undefined; // duplicate submit
+    inFlight.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      return await fnRef.current(...args);
+    } catch (err) {
+      setError(err as Error);
+      return undefined;
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }, []);
+
+  return { run, busy, error, clearError: useCallback(() => setError(null), []) };
 }

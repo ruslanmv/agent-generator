@@ -19,23 +19,19 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-router = APIRouter(prefix="/api/compatibility", tags=["compatibility"])
+router = APIRouter(prefix="/api/v1/compatibility", tags=["compatibility"])
 
 # ── enums (mirror lib/hyperscalers.ts + lib/frameworks.ts) ──────────────
 
 HyperscalerId = Literal["azure", "aws", "gcp", "ibm", "on_prem"]
-VendorId = Literal[
-    "microsoft", "amazon", "google", "ibm", "langchain", "crewai", "community"
-]
+VendorId = Literal["microsoft", "amazon", "google", "ibm", "langchain", "crewai", "community"]
 FrameworkId = Literal[
     "autogen", "strands", "langgraph", "crewai", "wxo", "crewflow", "react", "llamaidx"
 ]
 PhilosophyId = Literal["brainstorm", "pipeline", "graph"]
 OrchestrationPatternId = Literal["supervisor", "react"]
 PatternSupport = Literal["native", "adapter", "unsupported"]
-ExportTargetId = Literal[
-    "azure-ai", "bedrock", "docker", "hf", "zip", "github", "watsonx"
-]
+ExportTargetId = Literal["azure-ai", "bedrock", "docker", "hf", "zip", "github", "watsonx"]
 DiagnosticSeverity = Literal["ok", "warn", "err"]
 
 
@@ -51,20 +47,20 @@ class Hyperscaler(BaseModel):
 
 
 HYPERSCALERS: list[Hyperscaler] = [
-    Hyperscaler(id="azure",   label="Azure",   short="AZ",  brand="#0078d4", vendor="microsoft"),
-    Hyperscaler(id="aws",     label="AWS",     short="AWS", brand="#ff9900", vendor="amazon"),
-    Hyperscaler(id="gcp",     label="GCP",     short="GCP", brand="#34a853", vendor="google"),
-    Hyperscaler(id="ibm",     label="IBM",     short="IBM", brand="#054ada", vendor="ibm"),
-    Hyperscaler(id="on_prem", label="On-prem", short="OP",  brand="#161616", vendor="community"),
+    Hyperscaler(id="azure", label="Azure", short="AZ", brand="#0078d4", vendor="microsoft"),
+    Hyperscaler(id="aws", label="AWS", short="AWS", brand="#ff9900", vendor="amazon"),
+    Hyperscaler(id="gcp", label="GCP", short="GCP", brand="#34a853", vendor="google"),
+    Hyperscaler(id="ibm", label="IBM", short="IBM", brand="#054ada", vendor="ibm"),
+    Hyperscaler(id="on_prem", label="On-prem", short="OP", brand="#161616", vendor="community"),
 ]
 
 VENDOR_LABEL: dict[VendorId, str] = {
     "microsoft": "Microsoft",
-    "amazon":    "AWS",
-    "google":    "Google",
-    "ibm":       "IBM",
+    "amazon": "AWS",
+    "google": "Google",
+    "ibm": "IBM",
     "langchain": "LangChain",
-    "crewai":    "CrewAI",
+    "crewai": "CrewAI",
     "community": "community",
 }
 
@@ -87,88 +83,120 @@ class Framework(BaseModel):
 
 FRAMEWORKS: list[Framework] = [
     Framework(
-        id="autogen", name="AutoGen", vendor="microsoft", philosophy="brainstorm",
+        id="autogen",
+        name="AutoGen",
+        vendor="microsoft",
+        philosophy="brainstorm",
         pattern=FrameworkPattern(
             summary="Free back-and-forth — write, critique, fix.",
             risk="May argue forever or drift off-topic if not monitored.",
             glyph="brainstorm",
         ),
-        hyperscalers=["azure", "on_prem"], stage="beta",
+        hyperscalers=["azure", "on_prem"],
+        stage="beta",
     ),
     Framework(
-        id="strands", name="Strands", vendor="amazon", philosophy="pipeline",
+        id="strands",
+        name="Strands",
+        vendor="amazon",
+        philosophy="pipeline",
         pattern=FrameworkPattern(
             summary="Assembly line — output of one agent feeds the next.",
             risk="A bad step taints every downstream agent.",
             glyph="pipeline",
         ),
-        hyperscalers=["aws", "on_prem"], stage="new",
+        hyperscalers=["aws", "on_prem"],
+        stage="new",
     ),
     Framework(
-        id="langgraph", name="LangGraph", vendor="langchain", philosophy="graph",
+        id="langgraph",
+        name="LangGraph",
+        vendor="langchain",
+        philosophy="graph",
         pattern=FrameworkPattern(
             summary="Industrial process — explicit state machine with gated branches.",
             risk="Higher design cost; every transition must be modeled.",
             glyph="graph",
         ),
-        hyperscalers=["azure", "aws", "gcp", "ibm", "on_prem"], stage="core",
+        hyperscalers=["azure", "aws", "gcp", "ibm", "on_prem"],
+        stage="core",
     ),
     Framework(
-        id="crewai", name="CrewAI", vendor="crewai", philosophy="pipeline",
+        id="crewai",
+        name="CrewAI",
+        vendor="crewai",
+        philosophy="pipeline",
         pattern=FrameworkPattern(
             summary="Role-based crews — supervisor delegates to specialists.",
             risk="Linear hand-offs; limited self-correction.",
             glyph="pipeline",
         ),
-        hyperscalers=["azure", "aws", "gcp", "ibm", "on_prem"], stage="core",
+        hyperscalers=["azure", "aws", "gcp", "ibm", "on_prem"],
+        stage="core",
     ),
     Framework(
-        id="wxo", name="watsonx Orchestrate", vendor="ibm", philosophy="pipeline",
+        id="wxo",
+        name="watsonx Orchestrate",
+        vendor="ibm",
+        philosophy="pipeline",
         pattern=FrameworkPattern(
             summary="Enterprise skills — supervisor routes to typed skills.",
             risk="IBM cloud-centric; limited multi-vendor reach.",
             glyph="pipeline",
         ),
-        hyperscalers=["ibm"], stage="core",
+        hyperscalers=["ibm"],
+        stage="core",
     ),
     Framework(
-        id="crewflow", name="CrewAI Flow", vendor="crewai", philosophy="graph",
+        id="crewflow",
+        name="CrewAI Flow",
+        vendor="crewai",
+        philosophy="graph",
         pattern=FrameworkPattern(
             summary="Event-driven flow with named transitions.",
             risk="Newer API; fewer community recipes.",
             glyph="graph",
         ),
-        hyperscalers=["azure", "aws", "gcp", "on_prem"], stage="beta",
+        hyperscalers=["azure", "aws", "gcp", "on_prem"],
+        stage="beta",
     ),
     Framework(
-        id="react", name="ReAct", vendor="community", philosophy="brainstorm",
+        id="react",
+        name="ReAct",
+        vendor="community",
+        philosophy="brainstorm",
         pattern=FrameworkPattern(
             summary="Reason → Act → Observe loop.",
             risk="Loops may stall without explicit termination.",
             glyph="brainstorm",
         ),
-        hyperscalers=["azure", "aws", "gcp", "ibm", "on_prem"], stage="core",
+        hyperscalers=["azure", "aws", "gcp", "ibm", "on_prem"],
+        stage="core",
     ),
     Framework(
-        id="llamaidx", name="LlamaIndex", vendor="community", philosophy="graph",
+        id="llamaidx",
+        name="LlamaIndex",
+        vendor="community",
+        philosophy="graph",
         pattern=FrameworkPattern(
             summary="Data-centric agents over RAG pipelines.",
             risk="Best for retrieval; limited multi-step tool use.",
             glyph="graph",
         ),
-        hyperscalers=["azure", "aws", "gcp", "ibm", "on_prem"], stage="beta",
+        hyperscalers=["azure", "aws", "gcp", "ibm", "on_prem"],
+        stage="beta",
     ),
 ]
 
 EXPORT_BY_FW: dict[FrameworkId, list[ExportTargetId] | Literal["*"]] = {
-    "autogen":   ["azure-ai", "docker", "hf", "zip", "github"],
-    "strands":   ["bedrock", "docker", "zip", "github"],
+    "autogen": ["azure-ai", "docker", "hf", "zip", "github"],
+    "strands": ["bedrock", "docker", "zip", "github"],
     "langgraph": "*",
-    "crewai":    "*",
-    "llamaidx":  "*",
-    "react":     "*",
-    "crewflow":  "*",
-    "wxo":       ["watsonx", "docker", "github"],
+    "crewai": "*",
+    "llamaidx": "*",
+    "react": "*",
+    "crewflow": "*",
+    "wxo": ["watsonx", "docker", "github"],
 }
 
 
@@ -183,7 +211,9 @@ class OrchestrationPattern(BaseModel):
 
 ORCHESTRATION_PATTERNS: list[OrchestrationPattern] = [
     OrchestrationPattern(
-        id="supervisor", label="Supervisor", glyph="⊕",
+        id="supervisor",
+        label="Supervisor",
+        glyph="⊕",
         blurb="One supervisor coordinates multiple workers.",
         steps=[
             "Receive the task from the user.",
@@ -200,7 +230,9 @@ ORCHESTRATION_PATTERNS: list[OrchestrationPattern] = [
         },
     ),
     OrchestrationPattern(
-        id="react", label="ReAct", glyph="◎",
+        id="react",
+        label="ReAct",
+        glyph="◎",
         blurb="Reason → Act → Observe → Re-reason. Optionally over shared state.",
         steps=[
             "Reason about the problem.",
@@ -219,14 +251,14 @@ ORCHESTRATION_PATTERNS: list[OrchestrationPattern] = [
 ]
 
 PATTERN_BY_FW: dict[FrameworkId, dict[OrchestrationPatternId, PatternSupport]] = {
-    "langgraph": {"supervisor": "native",      "react": "native"},
-    "autogen":   {"supervisor": "native",      "react": "adapter"},
-    "strands":   {"supervisor": "native",      "react": "unsupported"},
-    "crewai":    {"supervisor": "native",      "react": "adapter"},
-    "crewflow":  {"supervisor": "native",      "react": "adapter"},
-    "react":     {"supervisor": "unsupported", "react": "native"},
-    "wxo":       {"supervisor": "native",      "react": "unsupported"},
-    "llamaidx":  {"supervisor": "adapter",     "react": "native"},
+    "langgraph": {"supervisor": "native", "react": "native"},
+    "autogen": {"supervisor": "native", "react": "adapter"},
+    "strands": {"supervisor": "native", "react": "unsupported"},
+    "crewai": {"supervisor": "native", "react": "adapter"},
+    "crewflow": {"supervisor": "native", "react": "adapter"},
+    "react": {"supervisor": "unsupported", "react": "native"},
+    "wxo": {"supervisor": "native", "react": "unsupported"},
+    "llamaidx": {"supervisor": "adapter", "react": "native"},
 }
 
 
@@ -243,32 +275,60 @@ class Model(BaseModel):
 
 MODELS: list[Model] = [
     Model(
-        id="gpt-5.1", label="GPT-5.1", provider="openai",
-        hyperscalers=["azure"], contextWindow="256k", cost="$$$",
+        id="gpt-5.1",
+        label="GPT-5.1",
+        provider="openai",
+        hyperscalers=["azure"],
+        contextWindow="256k",
+        cost="$$$",
     ),
     Model(
-        id="gpt-4o", label="GPT-4o", provider="openai",
-        hyperscalers=["azure"], contextWindow="128k", cost="$$",
+        id="gpt-4o",
+        label="GPT-4o",
+        provider="openai",
+        hyperscalers=["azure"],
+        contextWindow="128k",
+        cost="$$",
     ),
     Model(
-        id="claude-opus-4", label="Claude Opus 4", provider="anthropic",
-        hyperscalers=["azure", "aws", "on_prem"], contextWindow="500k", cost="$$$",
+        id="claude-opus-4",
+        label="Claude Opus 4",
+        provider="anthropic",
+        hyperscalers=["azure", "aws", "on_prem"],
+        contextWindow="500k",
+        cost="$$$",
     ),
     Model(
-        id="claude-haiku-4", label="Claude Haiku 4", provider="anthropic",
-        hyperscalers=["azure", "aws", "on_prem"], contextWindow="200k", cost="$",
+        id="claude-haiku-4",
+        label="Claude Haiku 4",
+        provider="anthropic",
+        hyperscalers=["azure", "aws", "on_prem"],
+        contextWindow="200k",
+        cost="$",
     ),
     Model(
-        id="granite-3.1-70b", label="Granite 3.1 70B", provider="watsonx",
-        hyperscalers=["ibm"], contextWindow="128k", cost="$$",
+        id="granite-3.1-70b",
+        label="Granite 3.1 70B",
+        provider="watsonx",
+        hyperscalers=["ibm"],
+        contextWindow="128k",
+        cost="$$",
     ),
     Model(
-        id="llama-3.1-70b", label="Llama 3.1 70B", provider="ollama",
-        hyperscalers=["on_prem"], contextWindow="128k", cost="$",
+        id="llama-3.1-70b",
+        label="Llama 3.1 70B",
+        provider="ollama",
+        hyperscalers=["on_prem"],
+        contextWindow="128k",
+        cost="$",
     ),
     Model(
-        id="qwen-2.5-1.5b", label="Qwen 2.5 1.5B", provider="ollabridge",
-        hyperscalers=["on_prem"], contextWindow="32k", cost="free",
+        id="qwen-2.5-1.5b",
+        label="Qwen 2.5 1.5B",
+        provider="ollabridge",
+        hyperscalers=["on_prem"],
+        contextWindow="32k",
+        cost="free",
     ),
 ]
 
@@ -293,7 +353,9 @@ class Diagnostic(BaseModel):
 
 
 _PATTERN_SEVERITY: dict[PatternSupport, DiagnosticSeverity] = {
-    "native": "ok", "adapter": "warn", "unsupported": "err",
+    "native": "ok",
+    "adapter": "warn",
+    "unsupported": "err",
 }
 
 _ALL_EXPORTS: list[ExportTargetId] = ["azure-ai", "bedrock", "docker", "hf"]
@@ -310,66 +372,82 @@ def compatibility_for(state: WizardCompatibilityState) -> list[Diagnostic]:
     """Mirror of `frontend/src/lib/compatibility.ts::compatibilityFor`."""
     fw = _framework(state.framework)
     out: list[Diagnostic] = [
-        Diagnostic(category="Framework", value=fw.name,
-                   sub=VENDOR_LABEL[fw.vendor], severity="ok", step=2),
+        Diagnostic(
+            category="Framework", value=fw.name, sub=VENDOR_LABEL[fw.vendor], severity="ok", step=2
+        ),
     ]
 
     if state.hyperscaler:
         native = state.hyperscaler in fw.hyperscalers
         h = next((x for x in HYPERSCALERS if x.id == state.hyperscaler), None)
-        out.append(Diagnostic(
-            category="Hyperscaler",
-            value=h.label if h else state.hyperscaler,
-            sub="native" if native else "via adapter",
-            severity="ok" if native else "warn",
-            step=2,
-        ))
+        out.append(
+            Diagnostic(
+                category="Hyperscaler",
+                value=h.label if h else state.hyperscaler,
+                sub="native" if native else "via adapter",
+                severity="ok" if native else "warn",
+                step=2,
+            )
+        )
 
     if state.pattern:
         support = PATTERN_BY_FW.get(fw.id, {}).get(state.pattern, "unsupported")
         p = next((x for x in ORCHESTRATION_PATTERNS if x.id == state.pattern), None)
-        out.append(Diagnostic(
-            category="Orchestration",
-            value=p.label if p else state.pattern,
-            sub=support,
-            severity=_PATTERN_SEVERITY[support],
-            step=2,
-        ))
+        out.append(
+            Diagnostic(
+                category="Orchestration",
+                value=p.label if p else state.pattern,
+                sub=support,
+                severity=_PATTERN_SEVERITY[support],
+                step=2,
+            )
+        )
 
     if state.model:
         m = next((x for x in MODELS if x.id == state.model), None)
         if m:
             native = (not state.hyperscaler) or (state.hyperscaler in m.hyperscalers)
-            out.append(Diagnostic(
-                category="Model",
-                value=m.label,
-                sub=f"{m.provider}{' · native' if native else ' · via adapter'}",
-                severity="ok" if native else "warn",
-                step=2,
-            ))
+            out.append(
+                Diagnostic(
+                    category="Model",
+                    value=m.label,
+                    sub=f"{m.provider}{' · native' if native else ' · via adapter'}",
+                    severity="ok" if native else "warn",
+                    step=2,
+                )
+            )
 
     for t in (state.tools or [])[:3]:
         incompatible = fw.id == "strands" and t == "voice"
-        out.append(Diagnostic(
-            category="Tool", value=t,
-            sub="requires Strands · adapter" if incompatible else "ok",
-            severity="warn" if incompatible else "ok",
-            step=3,
-        ))
+        out.append(
+            Diagnostic(
+                category="Tool",
+                value=t,
+                sub="requires Strands · adapter" if incompatible else "ok",
+                severity="warn" if incompatible else "ok",
+                step=3,
+            )
+        )
 
     allowed = EXPORT_BY_FW[fw.id]
     for target in _ALL_EXPORTS:
         ok = allowed == "*" or target in allowed
         if ok:
-            out.append(Diagnostic(category="Export", value=target,
-                                  sub="available", severity="ok", step=4))
+            out.append(
+                Diagnostic(category="Export", value=target, sub="available", severity="ok", step=4)
+            )
         else:
             assert allowed != "*"
             preview = " / ".join(allowed[:2])
-            out.append(Diagnostic(
-                category="Export", value=target,
-                sub=f"requires {preview}", severity="err", step=4,
-            ))
+            out.append(
+                Diagnostic(
+                    category="Export",
+                    value=target,
+                    sub=f"requires {preview}",
+                    severity="err",
+                    step=4,
+                )
+            )
 
     return out
 

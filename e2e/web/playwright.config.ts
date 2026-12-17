@@ -1,16 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Smoke flows for the production Vite bundle. CI launches `vite
-// preview` from the frontend/ directory and points us at it.
-//
-// We deliberately don't spin up the backend here — the smoke flows
-// exercise the SPA's static surface (wizard navigation, marketplace,
-// step transitions, deep-link form). End-to-end backend integration
-// tests live in tests/integration on the backend side (Batch 30
-// follow-up).
+// Browser tests against the real backend serving the built web app, with a scripted
+// TEST DOUBLE as the model (see serve.py). Build the app first: npm --prefix frontend run build.
 
-const PORT = Number(process.env.E2E_WEB_PORT ?? 4173);
-const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
+const PORT = Number(process.env.E2E_WEB_PORT ?? 4180);
+const BASE_URL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`;
+const PYTHON = process.env.E2E_PYTHON ?? 'python';
 
 export default defineConfig({
   testDir: './tests',
@@ -21,7 +16,7 @@ export default defineConfig({
   reporter: process.env.CI
     ? [['github'], ['html', { open: 'never' }]]
     : 'list',
-  timeout: 30_000,
+  timeout: 60_000,
   use: {
     baseURL: BASE_URL,
     trace: 'on-first-retry',
@@ -41,8 +36,8 @@ export default defineConfig({
   webServer: process.env.E2E_NO_SERVER
     ? undefined
     : {
-        command: `npm --prefix ../../frontend run preview -- --host 127.0.0.1 --port ${PORT} --strictPort`,
-        url: BASE_URL,
+        command: `${PYTHON} serve.py --port ${PORT}`,
+        url: `${BASE_URL}/readyz`,
         reuseExistingServer: !process.env.CI,
         stdout: 'pipe',
         stderr: 'pipe',

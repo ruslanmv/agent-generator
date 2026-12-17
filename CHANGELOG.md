@@ -1,5 +1,59 @@
 # Changelog
 
+## Unreleased — platform 1.0 (in progress)
+
+Agent Generator becomes a product you can use end to end: describe a job, review the agent,
+chat with it, give it documents, publish it as an API or export it. Nothing in the app is
+simulated. Status and evidence: [docs/product-readiness/STATUS.md](docs/product-readiness/STATUS.md).
+
+### Agents actually run
+
+- `agent_generator.agent_runtime`: a LangGraph executor, an OpenAI-compatible model client
+  (standard library only), a reviewed tool catalogue with derived permissions, approvals
+  before external actions, document search with citations (BM25), and a worker protocol.
+  Exported projects run the same code.
+- The platform runs each agent in a separate worker process (`python -I`), from a durable
+  queue in the database, with live events over server-sent events, cancel, retry, time,
+  step and tool-call limits, and token usage as reported by the model.
+
+### Platform API (`/api/v1`)
+
+- Agents with immutable versions (the stored specification is exactly what you reviewed;
+  restoring creates a new version), planning by a chosen model or by keyword rules (never a
+  silent switch), templates, documents, secrets, chat, runs, approvals, export, publish as
+  an API with a key shown once, usage limits, account deletion, health and metrics.
+- Model connections: managed, your own key, local servers; diagnostics (connection, key,
+  model list, compatibility, streaming, tool calling); keys encrypted at rest; private
+  addresses refused unless allowed. OllaBridge pairing kept, including the pre-1.0 paths.
+- Uniform errors (`{"error": {code, message, request_id}}`); another user's resources
+  answer 404; Alembic migrations run at startup.
+- Removed: the old `/api/projects`, `/api/builds`, `/api/secrets`, `/api/audit` routers and
+  the in-process run simulator.
+
+### Web app
+
+- Rebuilt on the same React + TypeScript + Vite stack: Create ("What would you like to
+  automate?"), Review, My Agents, the agent's Chat, Knowledge, Tools, Workflow, Activity and
+  Settings tabs, Templates, Activity, Settings. Simple mode by default, Developer mode for
+  the specification, files, ids and token counts. Works on phones.
+- API types are generated from the backend's OpenAPI document.
+- Removed: sample projects, canned run consoles, fake publish/deploy screens, the
+  hyperscaler wizard, the pipeline editor, the Docker wizard and the demo-mode badge.
+- `make start` binds to `127.0.0.1` (local mode has no sign-in); the dev server proxies `/api`.
+
+### Tests and tooling
+
+- Browser tests (`e2e/web`) drive the real backend with a labelled test-double model.
+- `scripts/dev/`: helpers for tests, API types, migrations, model probes, exports and
+  screenshots; `AGENTS.md` for people and AI coding tools.
+
+### Not yet verified
+
+The Hugging Face Space still runs the old demo API and will not work with this web app
+until it is migrated. Docker Compose with PostgreSQL, the Helm chart, real OllaBridge Cloud
+pairing, MatrixHub, GitHub sign-in and the desktop/mobile shells have not been verified
+against this version.
+
 ## 0.2.0 (2026-06-14)
 
 The Matrix Builder engine — the Matrix Builder-facing `AgentGenerator` SDK

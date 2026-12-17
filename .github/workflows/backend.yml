@@ -43,7 +43,8 @@ jobs:
         run: uv venv --python ${{ matrix.python }} .venv
 
       - name: Install project + dev deps
-        run: uv pip install --python .venv/bin/python -e ".[dev]"
+        # The engine comes from this repository, not PyPI: the backend runs its agent runtime.
+        run: uv pip install --python .venv/bin/python -e "..[runtime]" -e ".[dev]"
 
       - name: Ruff
         run: .venv/bin/ruff check app tests

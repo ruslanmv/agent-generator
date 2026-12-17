@@ -1,17 +1,16 @@
 """JWT issuance + verification.
 
-Tokens are HS256 by default — the symmetric key lives in
-``AG_JWT_SECRET``. RS256 support is wired into the algorithm field so
-fleets that want asymmetric signing can drop a PEM into env.
-
-We deliberately keep claims minimal: ``sub`` (user id), ``role``,
-``typ`` (``access`` / ``refresh``), and the standard ``iat`` / ``exp``.
+HS256 by default with the key in ``AG_JWT_SECRET``. Claims are minimal: ``sub`` (user
+id), ``role``, ``typ`` (``access`` / ``refresh``), ``jti`` (so a single token can be
+revoked), ``tv`` (the user's token version, so all tokens can be revoked at once) and
+the standard ``iat`` / ``exp``.
 """
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
+from uuid import uuid4
 
 import jwt
 from jwt.exceptions import InvalidTokenError
@@ -34,28 +33,23 @@ def issue_token(
     subject: str,
     role: str,
     typ: TokenType,
+    token_version: int = 0,
     extra: dict[str, Any] | None = None,
 ) -> str:
     settings = get_settings()
-    ttl = (
-        settings.jwt_access_ttl_seconds
-        if typ == "access"
-        else settings.jwt_refresh_ttl_seconds
-    )
+    ttl = settings.jwt_access_ttl_seconds if typ == "access" else settings.jwt_refresh_ttl_seconds
     payload: dict[str, Any] = {
         "sub": subject,
         "role": role,
         "typ": typ,
+        "tv": token_version,
+        "jti": str(uuid4()),
         "iat": _now(),
         "exp": _now() + timedelta(seconds=ttl),
     }
     if extra:
         payload.update(extra)
-    return jwt.encode(
-        payload,
-        settings.jwt_secret,
-        algorithm=settings.jwt_algorithm,
-    )
+    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
 def decode_token(token: str, *, expected_typ: TokenType | None = None) -> dict[str, Any]:
@@ -65,6 +59,7 @@ def decode_token(token: str, *, expected_typ: TokenType | None = None) -> dict[s
             token,
             settings.jwt_secret,
             algorithms=[settings.jwt_algorithm],
+            options={"require": ["exp", "sub"]},
         )
     except InvalidTokenError as exc:
         raise TokenError(str(exc)) from exc

@@ -1,24 +1,21 @@
 """Pluggable secrets backends.
 
-The wizard's Step 4 (Env/Secrets) and the Docker build pipeline both
-need to read project-scoped secret values without those values ever
-hitting the SPA or the database.
+Agent tool credentials and model API keys are stored through a ``SecretsBackend``;
+values are write-only from the API's point of view (they can be set, replaced and
+deleted, never read back).
 
-Backends behind a common ``SecretsBackend`` interface:
-
-- ``memory`` — process-local, encrypted-at-rest with a per-process key.
-  Used in dev + tests. Values are lost when the process restarts.
-- ``vault`` — HashiCorp Vault KV v2. Default for prod.
-- ``aws`` / ``azure`` / ``gcp`` / ``ibm`` / ``doppler`` / ``k8s`` /
-  ``1password`` — stubs land in subsequent commits; the wiring is the
-  same.
-
-The backend is picked at startup from ``AG_SECRETS_BACKEND``. Each
-backend is a thin shim — no business logic — so swapping is a single
-env-var change.
+- ``db`` (default) — encrypted with ``AG_SECRETS_KEY`` in the application database.
+- ``vault`` — HashiCorp Vault KV v2.
+- ``memory`` — process-local, lost on restart. Tests only.
 """
 
 from app.secrets.base import SecretRecord, SecretsBackend
-from app.secrets.factory import get_secrets_backend
+from app.secrets.factory import delete_scope, get_secrets_backend, provider_scope
 
-__all__ = ["SecretRecord", "SecretsBackend", "get_secrets_backend"]
+__all__ = [
+    "SecretRecord",
+    "SecretsBackend",
+    "delete_scope",
+    "get_secrets_backend",
+    "provider_scope",
+]
