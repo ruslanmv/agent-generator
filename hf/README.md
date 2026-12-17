@@ -15,8 +15,9 @@ short_description: Build AI agents. Own your code. Run anywhere.
 This Space serves the real Agent Generator v0.2.1 frontend and platform API
 from the same source commit. [Project repository](https://github.com/ruslanmv/agent-generator).
 
-The public **guest builder** is available directly inside the Hugging Face
-Space, or at `/guest` on its direct URL. Visitors can describe an agent or
+The same React application serves the administrator sign-in and public guest
+builder, both inside the Hugging Face Space and at its direct URL. Select
+**Continue as guest** on the welcome screen (or visit `/guest`). Visitors can describe an agent or
 select a starter template and download a real validated LangGraph Python
 project. No account or model key is needed for generation. The guest builder
 is stateless, uses the deterministic rules planner (not live inference),
@@ -53,7 +54,11 @@ activate the authenticated platform. Never submit credentials to the setup page.
 Do not put secrets in Git or Docker build arguments. Keep the Space private during validation; make it public only when the guest smoke checks pass.
 The bootstrap creates the owner before serving requests; signup and owner deletion are
 disabled. Restart never resets an existing account's password. Configure an actual
-model connection in Settings after signing in. The Space does not include free inference.
+model connection in Settings → Models after signing in. OllaBridge Cloud
+(`https://app.ollabridge.com`) is the default configured server and preferred
+paired connection; paste a fresh device pairing code, select a real model and
+test it. Other compatible providers remain available. No pairing code or token
+is bundled and the Space does not include free inference.
 
 SQLite and generated keys default to `/app/data`, which is ephemeral when the
 Space container is replaced. Persist and back up the **entire** data directory

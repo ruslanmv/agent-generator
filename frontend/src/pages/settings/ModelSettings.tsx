@@ -39,8 +39,9 @@ export function ModelSettings() {
 
   return (
     <div className="ag-stack" style={{ gap: 24, maxWidth: 860 }}>
+      {ollabridge_available && <OllaBridgePanel onChange={list.reload} />}
       <Panel
-        title="Model connections"
+        title="Other model connections"
         actions={
           <Button size="sm" variant="primary" onClick={() => setEditing('new')}>
             <Icon name="plus" size={12} /> Add connection
@@ -54,7 +55,7 @@ export function ModelSettings() {
         {own.length === 0 ? (
           <div style={{ padding: 16 }}>
             <EmptyState icon="llm" title="No model connection yet">
-              Add an API key from a provider, or point to a model server running on your computer.
+              OllaBridge is the preferred provider. You can also add another compatible endpoint here.
             </EmptyState>
           </div>
         ) : (
@@ -65,8 +66,6 @@ export function ModelSettings() {
           </div>
         )}
       </Panel>
-
-      {ollabridge_available && <OllaBridgePanel onChange={list.reload} />}
 
       {editing && (
         <ConnectionDialog
@@ -292,8 +291,10 @@ function OllaBridgePanel({ onChange }: { onChange: () => void }) {
   const [serverUrl, setServerUrl] = useState('');
   const [advanced, setAdvanced] = useState(false);
   const [toUnpair, setToUnpair] = useState<Connection | null>(null);
+  const [diagnostics, setDiagnostics] = useState<{ id: string; report: Diagnostics } | null>(null);
+  const testPair = useAction(async (id: string) => { setDiagnostics(null); setDiagnostics({ id, report: await providers.test({ connection_id: id }) }); });
   const pair = useAction(async () => {
-    const result = await ollabridge.pair(code.trim(), serverUrl.trim() || undefined);
+    const result = await ollabridge.pair(code.trim().replace(/-/g, ''), serverUrl.trim() || undefined);
     toast(`Paired with ${result.server_url}`);
     setCode('');
     status.reload();
@@ -301,9 +302,10 @@ function OllaBridgePanel({ onChange }: { onChange: () => void }) {
   });
 
   return (
-    <Panel title="OllaBridge">
+    <Panel title="OllaBridge · Preferred provider">
       <div className="ag-small" style={{ marginBottom: 12 }}>
-        Use models from your own computers through OllaBridge Cloud. Start OllaBridge on the computer with the models, then enter the pairing code it shows.
+        Connect your OllaBridge Cloud account using Device Pairing. Open{' '}
+        <a href="https://app.ollabridge.com/" target="_blank" rel="noopener noreferrer" style={{ color: tokens.accent }}>OllaBridge Cloud ↗</a>, create a fresh pairing code and paste it here. No API key needs to be entered.
       </div>
       {status.loading && <Loading padded={false} />}
       {status.error && <ErrorState error={status.error} onRetry={status.reload} />}
@@ -315,9 +317,13 @@ function OllaBridgePanel({ onChange }: { onChange: () => void }) {
                 <b style={{ fontWeight: 500 }}>{c.name}</b> <span className="ag-mono ag-small">{c.base_url}</span>
               </span>
               <Pill variant="ok">paired</Pill>
+              <Button size="sm" variant="ghost" onClick={() => void testPair.run(c.id)} disabled={testPair.busy}>Test connection</Button>
               <Button size="sm" variant="ghost" onClick={() => setToUnpair(c)}>Unpair</Button>
             </div>
           ))}
+          <div className="ag-small">Base URL: <span className="ag-mono">{serverUrl || status.data.default_server_url || "Not configured"}</span></div>
+          <InlineError error={testPair.error} />
+          {diagnostics && <div><div className="ag-small">Test result for {status.data.connections.find((c) => c.id === diagnostics.id)?.name ?? 'selected pairing'}</div><DiagnosticsView result={diagnostics.report} /></div>}
           <form
             className="ag-stack"
             style={{ gap: 8 }}
@@ -328,7 +334,7 @@ function OllaBridgePanel({ onChange }: { onChange: () => void }) {
           >
             <div className="ag-row" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 200 }}>
-                <Field label="Pairing code" htmlFor="ob-code">
+                <Field label="Device pairing code" htmlFor="ob-code" hint="Use the current code from your OllaBridge Cloud dashboard.">
                   <Input id="ob-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABCD-1234" className="ag-mono" autoComplete="off" />
                 </Field>
               </div>
@@ -360,6 +366,7 @@ function OllaBridgePanel({ onChange }: { onChange: () => void }) {
           onClose={() => setToUnpair(null)}
           onConfirm={async () => {
             await ollabridge.unpair(toUnpair.id);
+            setDiagnostics(null);
             toast('Unpaired');
             status.reload();
             onChange();

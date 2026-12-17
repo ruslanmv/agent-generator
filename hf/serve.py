@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 import uvicorn
 from cryptography.fernet import Fernet
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from sqlalchemy import select
 from sqlalchemy.engine import make_url
 from pydantic import ValidationError
@@ -268,7 +268,7 @@ async def hf_frame_entry(request: Request, call_next):
         return JSONResponse({"error": {"code": "owner_required", "message": "The owner account is required for this preview.", "request_id": None}}, status_code=403)
     # Only the stateless public builder may be embedded. Private SPA and API
     # responses retain their existing clickjacking and cookie protections.
-    from guest import guest_error, guest_generate, guest_page
+    from guest import guest_error, guest_generate
 
     if path == "/guest/generate":
         if request.method != "POST":
@@ -279,7 +279,18 @@ async def hf_frame_entry(request: Request, call_next):
     ):
         if request.method != "GET":
             return guest_error("Method not allowed.", 405)
-        return guest_page()
+        # The identical compiled React entry is used for both roles. The
+        # framed/guest bootstrap never mounts private session providers.
+        index = Path(get_settings().spa_dir) / "index.html"
+        if not index.is_file():
+            return guest_error("Frontend unavailable.", 503)
+        return FileResponse(index, headers={
+            "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors https://huggingface.co; base-uri 'none'; object-src 'none'; form-action 'none'",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+            "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        })
     return await call_next(request)
 
 

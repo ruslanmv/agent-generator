@@ -79,10 +79,12 @@ def expect_denial(path, status, **kw):
 
 body, headers = request("/")
 assert b"<html" in body.lower() and headers.get("X-Frame-Options") == "DENY"
-frame = request("/", headers={"Sec-Fetch-Dest": "iframe"})[0]
-assert b"Continue as guest" in frame
-assert b"Sign in securely" in frame
-assert b"https://example-agent-generator.hf.space" in frame
+frame, frame_headers = request("/", headers={"Sec-Fetch-Dest": "iframe"})
+assert frame == body, "Embedded and direct entry must use the same React bundle"
+assert frame_headers.get("X-Frame-Options") is None
+assert "frame-ancestors https://huggingface.co" in frame_headers["Content-Security-Policy"]
+_, private_headers = request("/settings", headers={"Sec-Fetch-Dest":"iframe"})
+assert private_headers.get("X-Frame-Options") == "DENY"
 session = get("/api/v1/auth/session")
 assert session["auth_mode"] == "password" and not session["authenticated"] and not session["signup_allowed"], session
 caps = get("/api/v1/capabilities")
@@ -93,13 +95,16 @@ expect_denial("/api/v1/auth/register", 403, body={"email":"other@example.com","p
 login = get("/api/v1/auth/login", body={"email":"owner@example.com","password":os.environ["SMOKE_PASSWORD"]})
 assert login["user"]["role"] == "admin"
 get("/api/v1/agents", token=login["access_token"])
+ob = get("/api/v1/ollabridge/status", token=login["access_token"])
+assert ob["default_server_url"] == "https://app.ollabridge.com" and not ob["paired"]
+expect_denial("/api/v1/ollabridge/status", 401)
 expect_denial("/api/v1/account", 403, token=login["access_token"], method="DELETE")
 # Guest generation is real, deterministic, stateless and cannot obtain
 # an owner session. Browser writes must originate from the Space itself.
 import io, zipfile
 guest_headers = {"Origin": "https://example-agent-generator.hf.space"}
 page, gh = request("/guest")
-assert b"Continue as guest" in page and gh.get("X-Frame-Options") is None
+assert page == body and gh.get("X-Frame-Options") is None
 assert "frame-ancestors https://huggingface.co" in gh["Content-Security-Policy"]
 assert "Set-Cookie" not in gh
 payload = {"template": "document-assistant", "prompt": ""}

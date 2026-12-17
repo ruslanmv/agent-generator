@@ -81,7 +81,7 @@ function Describe({ draft, update }: { draft: Draft; update: (d: Partial<Draft>)
     if (usesModel && spec.llm?.model !== draft.choice.model) spec = setModel(spec, draft.choice.model);
     update({ plan: result, spec, name: displayName(spec) });
   });
-  const canSubmit = draft.prompt.trim().length >= 8 && !plan.busy;
+  const canSubmit = draft.prompt.trim().length >= 8 && !plan.busy && (!draft.choice.connectionId || Boolean(draft.choice.model));
 
   return (
     <Page width={820}>
@@ -135,7 +135,7 @@ function Describe({ draft, update }: { draft: Draft; update: (d: Partial<Draft>)
 
         <Panel title="Model">
           <div className="ag-stack">
-            <ModelPicker value={draft.choice} onChange={onChoice} allowNone />
+            <ModelPicker value={draft.choice} onChange={onChoice} allowNone preferOllaBridge />
             {!draft.choice.connectionId && (
               <div className="ag-small">
                 Without a model, the draft is made from keywords in your description — no AI is used for it. You can still edit it, and choose a model to run the agent later.
