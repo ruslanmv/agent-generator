@@ -76,6 +76,56 @@ expect_denial("/api/v1/account", 403, token=login["access_token"], method="DELET
 print("PASS: real platform, session, capabilities, auth, SPA, iframe entry and readiness")
 PYSMOKE
 
+# Verify migration and failure cases in a separate process with disposable files.
+docker exec -i "$name" python - <<'PYKEYS'
+import os
+import secrets
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from cryptography.fernet import Fernet
+from app.settings import Settings
+from serve import configure_security_keys, load_security_file, PreviewConfigurationError
+
+def config(root, **kwargs):
+    os.environ.pop("AG_JWT_SECRET", None)
+    os.environ.pop("AG_SECRETS_KEY", None)
+    return Settings(data_dir=root, database_url=f"sqlite+aiosqlite:///{root / 'db.sqlite'}", **kwargs)
+
+def denied(settings):
+    try:
+        configure_security_keys(settings)
+    except PreviewConfigurationError:
+        return
+    raise AssertionError("Unsafe key configuration accepted")
+
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    fresh = root / "fresh"
+    configure_security_keys(config(fresh))
+    initial = load_security_file(fresh / "hf-security.json")
+    assert initial is not None
+    configure_security_keys(config(fresh))
+    assert load_security_file(fresh / "hf-security.json") == initial
+    denied(config(fresh, secrets_key=Fernet.generate_key().decode()))
+    assert load_security_file(fresh / "hf-security.json") == initial
+
+    existing = root / "existing"
+    existing.mkdir()
+    (existing / "db.sqlite").touch()
+    denied(config(existing))
+    assert not (existing / "hf-security.json").exists()
+    jwt = secrets.token_hex(32)
+    fernet = Fernet.generate_key().decode()
+    configure_security_keys(config(existing, jwt_secret=jwt, secrets_key=fernet))
+    assert load_security_file(existing / "hf-security.json") == {"jwt": jwt, "fernet": fernet}
+    configure_security_keys(config(existing))
+    assert load_security_file(existing / "hf-security.json") == {"jwt": jwt, "fernet": fernet}
+    (existing / "hf-security.json").chmod(0o644)
+    denied(config(existing))
+
+print("PASS: key reuse, existing database protection, legacy adoption and file permissions")
+PYKEYS
+
 # Generated keys survive a restart of the same container. Compare privately;
 # never print either key or a digest to the logs.
 fingerprint() {
