@@ -291,8 +291,8 @@ function OllaBridgePanel({ onChange }: { onChange: () => void }) {
   const [serverUrl, setServerUrl] = useState('');
   const [advanced, setAdvanced] = useState(false);
   const [toUnpair, setToUnpair] = useState<Connection | null>(null);
-  const [diagnostics, setDiagnostics] = useState<Diagnostics | null>(null);
-  const testPair = useAction(async (id: string) => { setDiagnostics(null); setDiagnostics(await providers.test({ connection_id: id })); });
+  const [diagnostics, setDiagnostics] = useState<{ id: string; report: Diagnostics } | null>(null);
+  const testPair = useAction(async (id: string) => { setDiagnostics(null); setDiagnostics({ id, report: await providers.test({ connection_id: id }) }); });
   const pair = useAction(async () => {
     const result = await ollabridge.pair(code.trim().replace(/-/g, ''), serverUrl.trim() || undefined);
     toast(`Paired with ${result.server_url}`);
@@ -323,7 +323,7 @@ function OllaBridgePanel({ onChange }: { onChange: () => void }) {
           ))}
           <div className="ag-small">Base URL: <span className="ag-mono">{serverUrl || status.data.default_server_url || "Not configured"}</span></div>
           <InlineError error={testPair.error} />
-          {diagnostics && <DiagnosticsView result={diagnostics} />}
+          {diagnostics && <div><div className="ag-small">Test result for {status.data.connections.find((c) => c.id === diagnostics.id)?.name ?? 'selected pairing'}</div><DiagnosticsView result={diagnostics.report} /></div>}
           <form
             className="ag-stack"
             style={{ gap: 8 }}
@@ -366,6 +366,7 @@ function OllaBridgePanel({ onChange }: { onChange: () => void }) {
           onClose={() => setToUnpair(null)}
           onConfirm={async () => {
             await ollabridge.unpair(toUnpair.id);
+            setDiagnostics(null);
             toast('Unpaired');
             status.reload();
             onChange();

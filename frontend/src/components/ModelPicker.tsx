@@ -16,17 +16,20 @@ import { tokens } from '@/styles/tokens';
 export interface ModelChoice {
   connectionId: string;
   model: string;
+  explicitNone?: boolean;
 }
 
 export function ModelPicker({
   value,
   onChange,
   allowNone = false,
+  preferOllaBridge = false,
   noneLabel = 'No model (draft from keywords)',
 }: {
   value: ModelChoice;
   onChange: (choice: ModelChoice) => void;
   allowNone?: boolean;
+  preferOllaBridge?: boolean;
   noneLabel?: string;
 }) {
   const list = useAsync(() => providers.list(), []);
@@ -39,11 +42,11 @@ export function ModelPicker({
   useEffect(() => {
     if (!list.data || choseDefault.current) return;
     choseDefault.current = true;
-    if (value.connectionId) return;
+    if (value.connectionId || value.explicitNone) return;
     const preferred = connections.find((c) => c.kind === 'ollabridge');
-    const first = preferred ?? (allowNone ? undefined : connections[0]);
+    const first = allowNone && !preferOllaBridge ? undefined : preferred ?? (allowNone ? undefined : connections[0]);
     if (first) onChange({ connectionId: first.id, model: first.default_model ?? first.models?.[0] ?? '' });
-  }, [list.data, connections, value.connectionId, allowNone, onChange]);
+  }, [list.data, connections, value.connectionId, value.explicitNone, allowNone, preferOllaBridge, onChange]);
 
   if (list.loading) return <Loading label="Loading model connections…" padded={false} />;
   if (list.error) return <InlineError error={list.error} />;
@@ -69,7 +72,7 @@ export function ModelPicker({
           value={value.connectionId}
           onChange={(e) => {
             const next = connections.find((c) => c.id === e.target.value);
-            onChange({ connectionId: e.target.value, model: next?.default_model ?? next?.models?.[0] ?? '' });
+            onChange({ connectionId: e.target.value, model: next?.default_model ?? next?.models?.[0] ?? '', explicitNone: !e.target.value });
           }}
         >
           {allowNone && <option value="">{noneLabel}</option>}
@@ -81,7 +84,7 @@ export function ModelPicker({
         </Select>
       </Field>
       {selected ? (
-        <ModelField connection={selected} model={value.model} onModel={(model) => onChange({ ...value, model })} />
+        <ModelField key={selected.id} connection={selected} model={value.model} onModel={(model) => onChange({ ...value, model })} />
       ) : (
         <div />
       )}
