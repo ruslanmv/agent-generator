@@ -30,13 +30,33 @@ echo "PASS: unconfigured Space is live but not ready; platform routes unavailabl
 docker run -d --name "$name" -p 127.0.0.1::7860 \
   -e HF_SPACE_HOST=example-agent-generator.hf.space \
   -e AG_HF_ADMIN_EMAIL=owner@example.com -e "AG_HF_ADMIN_PASSWORD=$password" "$image" >/dev/null
-port="$(docker port "$name" 7860/tcp | head -n1 | awk -F: '{print $NF}')"
-base="http://127.0.0.1:$port"
-for i in $(seq 1 60); do
-  if curl -fsS "$base/readyz" >/dev/null 2>&1; then break; fi
-  sleep 2
-done
-if ! curl -fsS "$base/readyz" >/dev/null; then docker logs "$name"; exit 1; fi
+# Docker may allocate a different host port after a restart. Resolve it
+# on every attempt; only publish the base URL once real readiness succeeds.
+wait_ready() {
+  local port candidate i
+  for i in $(seq 1 60); do
+    port="$(docker port "$name" 7860/tcp 2>/dev/null | awk -F: '/^127\.0\.0\.1:/ {print $NF; exit}')" || port=""
+    if [[ "$port" =~ ^[0-9]+$ ]]; then
+      candidate="http://127.0.0.1:$port"
+      if curl --connect-timeout 2 --max-time 5 -fsS "$candidate/readyz" >/dev/null 2>&1; then
+        base="$candidate"
+        echo "PASS: platform ready on host port $port"
+        return 0
+      fi
+    fi
+    if [ "$(docker inspect --format '{{.State.Running}}' "$name")" != true ]; then
+      break
+    fi
+    sleep 2
+  done
+  echo "ERROR: platform did not become ready" >&2
+  docker inspect --format 'status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "$name" >&2 || true
+  docker port "$name" >&2 || true
+  docker logs --tail 100 "$name" >&2 || true
+  return 1
+}
+
+wait_ready
 BASE="$base" SMOKE_PASSWORD="$password" python3 - <<'PYSMOKE'
 import json, os, urllib.request, urllib.error
 base = os.environ["BASE"]
@@ -133,10 +153,21 @@ fingerprint() {
 }
 before="$(fingerprint)"
 docker restart "$name" >/dev/null
-for i in $(seq 1 60); do
-  if curl -fsS "$base/readyz" >/dev/null 2>&1; then break; fi
-  sleep 2
-done
-curl -fsS "$base/readyz" >/dev/null
+wait_ready
 test "$before" = "$(fingerprint)"
+# Confirm the same owner can still sign in after restart, not merely that the
+# key file and health endpoint exist. Do not print the returned access token.
+BASE="$base" SMOKE_PASSWORD="$password" python3 - <<'PYRESTART'
+import json, os, urllib.request
+base = os.environ["BASE"]
+body = json.dumps({"email": "owner@example.com", "password": os.environ["SMOKE_PASSWORD"]}).encode()
+req = urllib.request.Request(base + "/api/v1/auth/login", data=body, headers={"Content-Type": "application/json"})
+with urllib.request.urlopen(req, timeout=10) as response:
+    login = json.load(response)
+assert login["user"]["role"] == "admin"
+req = urllib.request.Request(base + "/api/v1/agents", headers={"Authorization": "Bearer " + login["access_token"]})
+with urllib.request.urlopen(req, timeout=10) as response:
+    assert response.status == 200
+print("PASS: owner login and authenticated API after restart")
+PYRESTART
 echo "PASS: automatically generated private keys retained across restart"
