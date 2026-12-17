@@ -15,9 +15,17 @@ short_description: Build AI agents. Own your code. Run anywhere.
 This Space serves the real Agent Generator v0.2.1 frontend and platform API
 from the same source commit. [Project repository](https://github.com/ruslanmv/agent-generator).
 
-This is initially an **owner-only preview**, not an anonymous multi-user service.
-Open the direct `*.hf.space` URL (the embedded app provides a link).
-The authenticated application stays unframed for cookie and clickjacking protection.
+The public **guest builder** is available directly inside the Hugging Face
+Space, or at `/guest` on its direct URL. Visitors can describe an agent or
+select a starter template and download a real validated LangGraph Python
+project. No account or model key is needed for generation. The guest builder
+is stateless, uses the deterministic rules planner (not live inference),
+and cannot access accounts, stored projects, credentials, uploads, publishing,
+or hosted execution. It uses bounded inputs and a process-wide generation limit.
+
+The full Studio remains an owner-only private workspace; sign-in opens
+outside the Hugging Face frame to retain cookie and clickjacking protection.
+This is not a public multi-tenant execution service.
 
 ## Required Space configuration
 
@@ -42,7 +50,7 @@ If required secrets are missing or invalid, the container serves a read-only
 API requests return HTTP 503. Add the secrets in Space Settings and restart to
 activate the authenticated platform. Never submit credentials to the setup page.
 
-Do not put secrets in Git or Docker build arguments. Keep the Space private while testing.
+Do not put secrets in Git or Docker build arguments. Keep the Space private during validation; make it public only when the guest smoke checks pass.
 The bootstrap creates the owner before serving requests; signup and owner deletion are
 disabled. Restart never resets an existing account's password. Configure an actual
 model connection in Settings after signing in. The Space does not include free inference.
@@ -78,5 +86,5 @@ The deployment workflow stages committed source only, builds and tests the same 
 then pushes to the Space. The old `hf/space_app` and `hf/requirements.txt` are legacy
 and are not deployed by this workflow.
 
-Public signup, full multi-tenant execution isolation and live-provider deployment
+Public account signup, full multi-tenant execution isolation and live-provider deployment
 validation are outside this hotfix. Do not enable anonymous local mode on a hosted Space.

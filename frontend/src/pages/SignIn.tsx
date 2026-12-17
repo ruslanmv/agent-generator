@@ -31,15 +31,16 @@ export function SignInPage() {
   };
 
   const github = session?.auth_mode === 'github';
+  const guestAvailable = import.meta.env.AG_BUILD_CHANNEL === 'hf';
   const next = window.location.pathname + window.location.search;
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: tokens.surface }}>
-      <div style={{ width: '100%', maxWidth: 400, background: '#fff', border: `1px solid ${tokens.border}`, padding: 32 }}>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 16px', background: 'linear-gradient(145deg, #edf2ff 0%, #f7f8fb 55%, #fff 100%)' }}>
+      <div style={{ width: '100%', maxWidth: 440, background: '#fff', border: `1px solid ${tokens.border}`, padding: 'clamp(24px, 5vw, 40px)', borderRadius: 20, boxShadow: '0 20px 60px #17203312' }}>
         <div className="ag-row" style={{ gap: 12, marginBottom: 24 }}>
           <AgentGeneratorMark size={34} />
           <div>
-            <div style={{ fontWeight: 500 }}>Agent Generator</div>
+            <div style={{ fontWeight: 700, fontSize: 17 }}>Agent Generator</div>
             <div className="ag-small">Build AI agents. Own your code. Run anywhere.</div>
           </div>
         </div>
@@ -57,7 +58,8 @@ export function SignInPage() {
           </div>
         ) : (
           <form onSubmit={onSubmit} className="ag-stack">
-            <div className="ag-h3">{mode === 'login' ? 'Sign in' : 'Create your account'}</div>
+            <h1 style={{ fontSize: 28, lineHeight: 1.15, letterSpacing: '-0.04em', margin: '8px 0' }}>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
+            <p className="ag-small" style={{ margin: 0 }}>Sign in to your private agent workspace.</p>
             {mode === 'register' && (
               <Field label="Name (optional)" htmlFor="name">
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
@@ -105,6 +107,14 @@ export function SignInPage() {
               </button>
             )}
           </form>
+        )}
+        {guestAvailable && (
+          <div className="ag-stack" style={{ borderTop: `1px solid ${tokens.border}`, marginTop: 24, paddingTop: 20 }}>
+            <a href="/guest" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', border: `1px solid ${tokens.borderStrong}`, borderRadius: 10, padding: 12, color: tokens.ink, fontWeight: 600 }}>
+              Continue as guest
+            </a>
+            <p className="ag-small" style={{ textAlign: 'center', margin: 0 }}>Generate and download an agent without an account. No hosted execution in guest mode.</p>
+          </div>
         )}
       </div>
     </div>

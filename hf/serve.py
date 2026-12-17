@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import html
 import logging
 import json
 import os
@@ -267,23 +266,20 @@ async def hf_frame_entry(request: Request, call_next):
         return JSONResponse({"error": {"code": "signup_disabled", "message": "Owner-only preview.", "request_id": None}}, status_code=403)
     if request.method == "DELETE" and path == "/api/v1/account":
         return JSONResponse({"error": {"code": "owner_required", "message": "The owner account is required for this preview.", "request_id": None}}, status_code=403)
-    # Keep authenticated SPA unframed. A static entry link in the Hub iframe
-    # avoids third-party session-cookie failures without weakening clickjacking protection.
-    if (request.method == "GET" and request.url.path == "/"
-            and request.headers.get("sec-fetch-dest") == "iframe"):
-        public_url = get_settings().public_url.rstrip("/")
-        parts = urlsplit(public_url)
-        if parts.scheme != "https" or not parts.netloc:
-            return HTMLResponse("Invalid public URL", status_code=503)
-        url = html.escape(public_url, quote=True)
-        return HTMLResponse(
-            f'<!doctype html><html lang="en"><meta charset="utf-8">'
-            f'<title>Agent Generator</title><h1>Agent Generator</h1>'
-            f'<p>Open the application in a new tab to sign in securely.</p>'
-            f'<p><a href="{url}" target="_blank" rel="noopener noreferrer">Open Agent Generator</a></p></html>',
-            headers={"Content-Security-Policy": "default-src 'none'; frame-ancestors https://huggingface.co",
-                     "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
-        )
+    # Only the stateless public builder may be embedded. Private SPA and API
+    # responses retain their existing clickjacking and cookie protections.
+    from guest import guest_error, guest_generate, guest_page
+
+    if path == "/guest/generate":
+        if request.method != "POST":
+            return guest_error("Method not allowed.", 405)
+        return await guest_generate(request)
+    if path == "/guest" or (
+        path == "" and request.headers.get("sec-fetch-dest") == "iframe"
+    ):
+        if request.method != "GET":
+            return guest_error("Method not allowed.", 405)
+        return guest_page()
     return await call_next(request)
 
 

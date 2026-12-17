@@ -80,7 +80,8 @@ def expect_denial(path, status, **kw):
 body, headers = request("/")
 assert b"<html" in body.lower() and headers.get("X-Frame-Options") == "DENY"
 frame = request("/", headers={"Sec-Fetch-Dest": "iframe"})[0]
-assert b"Open Agent Generator" in frame
+assert b"Continue as guest" in frame
+assert b"Sign in securely" in frame
 assert b"https://example-agent-generator.hf.space" in frame
 session = get("/api/v1/auth/session")
 assert session["auth_mode"] == "password" and not session["authenticated"] and not session["signup_allowed"], session
@@ -93,6 +94,33 @@ login = get("/api/v1/auth/login", body={"email":"owner@example.com","password":o
 assert login["user"]["role"] == "admin"
 get("/api/v1/agents", token=login["access_token"])
 expect_denial("/api/v1/account", 403, token=login["access_token"], method="DELETE")
+# Guest generation is real, deterministic, stateless and cannot obtain
+# an owner session. Browser writes must originate from the Space itself.
+import io, zipfile
+guest_headers = {"Origin": "https://example-agent-generator.hf.space"}
+page, gh = request("/guest")
+assert b"Continue as guest" in page and gh.get("X-Frame-Options") is None
+assert "frame-ancestors https://huggingface.co" in gh["Content-Security-Policy"]
+assert "Set-Cookie" not in gh
+payload = {"template": "document-assistant", "prompt": ""}
+expect_denial("/guest/generate", 403, body=payload)
+expect_denial("/guest/generate", 400, body={"template":"unknown","prompt":""}, headers=guest_headers)
+archive, headers = request("/guest/generate", body=payload, headers=guest_headers)
+assert headers["Content-Type"] == "application/zip"
+assert "Set-Cookie" not in headers
+assert headers["X-Agent-Spec-Hash"].startswith("sha256:")
+with zipfile.ZipFile(io.BytesIO(archive)) as z:
+    manifest = json.loads(z.read("agent-project/agent.manifest.json"))
+    report = json.loads(z.read("agent-project/validation-report.json"))
+    assert report["valid"] and manifest["spec_hash"] == headers["X-Agent-Spec-Hash"]
+    assert "agent-project/README.md" in z.namelist()
+assert request("/guest/generate", body=payload, headers=guest_headers)[0] == archive
+custom, _ = request("/guest/generate", body={"template":"","prompt":"Summarize research from public sources."}, headers=guest_headers)
+with zipfile.ZipFile(io.BytesIO(custom)) as z:
+    assert json.loads(z.read("agent-project/validation-report.json"))["valid"]
+assert not get("/api/v1/auth/session")["authenticated"]
+expect_denial("/api/v1/agents", 401)
+print("PASS: public guest builder, real ZIP, origin checks and no owner session")
 print("PASS: real platform, session, capabilities, auth, SPA, iframe entry and readiness")
 PYSMOKE
 

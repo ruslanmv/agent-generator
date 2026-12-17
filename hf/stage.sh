@@ -9,7 +9,7 @@ if [ -n "$(ls -A "$stage")" ]; then
 fi
 mkdir "$stage/source"
 git archive HEAD pyproject.toml README.md LICENSE src frontend \
-  backend/app backend/pyproject.toml backend/README.md hf/Dockerfile hf/serve.py hf/README.md \
+  backend/app backend/pyproject.toml backend/README.md hf/Dockerfile hf/serve.py hf/guest.py hf/README.md \
   | tar -xf - -C "$stage/source"
 cp "$stage/source/hf/Dockerfile" "$stage/Dockerfile"
 cp "$stage/source/hf/README.md" "$stage/README.md"
