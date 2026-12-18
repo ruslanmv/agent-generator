@@ -27,6 +27,7 @@ async def test_session_reports_how_sign_in_works(client):
         "user": None,
         "signup_allowed": True,
         "github_enabled": False,
+        "huggingface_enabled": False,
     }
 
 

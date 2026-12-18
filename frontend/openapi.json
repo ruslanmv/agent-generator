@@ -422,7 +422,7 @@
           "platform"
         ],
         "summary": "Delete Account",
-        "description": "Permanently delete the account and everything it owns.\n\nAgents, versions, runs, documents, model connections and stored secrets are\nremoved. In local mode the built-in user is recreated empty on the next request.",
+        "description": "Permanently delete the account and everything it owns.\n\nAgents, versions, runs, documents, model connections and stored secrets are\nremoved. In local mode the built-in user is recreated empty on the next request.\nWith sign-in, the last active administrator cannot be deleted: nobody could\nadminister the server afterwards.",
         "operationId": "delete_account_api_v1_account_delete",
         "parameters": [
           {
@@ -9972,6 +9972,10 @@
           "github_enabled": {
             "type": "boolean",
             "title": "Github Enabled"
+          },
+          "huggingface_enabled": {
+            "type": "boolean",
+            "title": "Huggingface Enabled"
           }
         },
         "type": "object",
@@ -9980,7 +9984,8 @@
           "authenticated",
           "user",
           "signup_allowed",
-          "github_enabled"
+          "github_enabled",
+          "huggingface_enabled"
         ],
         "title": "SessionOut"
       },

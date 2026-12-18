@@ -233,15 +233,30 @@ async def usage(
 async def delete_account(
     user: CurrentUser,
     session: Db,
+    settings: Annotated[Settings, Depends(get_settings)],
     confirm: Annotated[str, Query(description="Must be the word 'delete'.")],
 ) -> Response:
     """Permanently delete the account and everything it owns.
 
     Agents, versions, runs, documents, model connections and stored secrets are
     removed. In local mode the built-in user is recreated empty on the next request.
+    With sign-in, the last active administrator cannot be deleted: nobody could
+    administer the server afterwards.
     """
     if confirm != "delete":
         raise ApiError(422, "confirmation_required", "Add confirm=delete to delete the account.")
+    if settings.auth_mode != "local" and user.role == "admin":
+        other_admins = await session.scalar(
+            select(func.count())
+            .select_from(User)
+            .where(User.role == "admin", User.disabled.is_(False), User.id != user.id)
+        )
+        if not other_admins:
+            raise ApiError(
+                409,
+                "last_admin",
+                "This is the server's only administrator account, so it cannot be deleted.",
+            )
     agent_ids = list(
         (await session.execute(select(Project.id).where(Project.owner_id == user.id)))
         .scalars()

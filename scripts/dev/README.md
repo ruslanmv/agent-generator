@@ -17,6 +17,10 @@ virtualenv themselves, and work from Git Bash on Windows as well as Linux/macOS.
 | `export_project.py OUT_DIR [--spec file] [--test]` | Generates an exported project, checks determinism and manifest checksums, and optionally runs the project's own tests in an isolated interpreter. |
 | `screenshots.py [--out --base-url --model]` | Starts a temporary server, creates real content through the API with a real model (default: local Ollama `qwen2.5:3b`) and saves the README/docs screenshots with Playwright. Needs `frontend/dist` and Playwright + Chromium in the venv. |
 | `unused_frontend.py` | Lists frontend source files that nothing imports (starting from `src/main.tsx`). Review before deleting. |
+| `run_platform.py --data DIR [--port 4190]` | Runs the real platform (local sign-in mode) with the built web app for manual testing; the database stays in `DIR` between runs. The browser checks below default to its port. |
+| `hf-smoke.sh` | Builds the Hugging Face Space image from the **working tree** (what a commit would contain, LF line endings) and runs `hf/smoke.sh` on it. Docker runs in WSL on Windows. `make hf-test` does the same for the committed HEAD. |
+| `hf_signin_check.py OUT_DIR` | Browser check of "Continue with Hugging Face" against the real platform with the Space's entry middleware, a **test-double** Hugging Face and a page that embeds the app like the Space page: redirect, PKCE, new account as `user`, owner email sign-in as admin, errors, phone size, and the framed page opening a signed-in tab. Screenshots in `OUT_DIR`. |
+| `hf_space_entry.py OUT_DIR [owner/space]` | Read-only visit to the **live** Space (Space page and direct address, desktop and phone): screenshots and which entry screen each shows. Use after a deployment. |
 
 ## Typical session
 
@@ -42,6 +46,28 @@ bash scripts/dev/wsl.sh "cd e2e/web && E2E_NO_SERVER=1 npx playwright test"
 On Linux/macOS, `cd e2e/web && E2E_PYTHON=../../.venv/bin/python npx playwright test` starts the
 servers itself.
 
+### Browser checks of the Studio (Playwright in the venv)
+
+Start a platform with some real content, then run the checks against it. They ask the
+server for an agent with documents, an agent with Test Lab cases, a succeeded and a
+failed run (`_studio_targets.py`); pages that need something the server lacks are skipped
+and named, never faked.
+
+```bash
+.venv/Scripts/python.exe scripts/dev/run_platform.py --data ~/ag-manual &      # :4190
+.venv/Scripts/python.exe scripts/dev/mobile_audit.py --out out/audit [--only 390]
+.venv/Scripts/python.exe scripts/dev/mobile_touch.py --out out/touch
+.venv/Scripts/python.exe scripts/dev/mobile_perf.py [--runs 3]
+.venv/Scripts/python.exe scripts/dev/desktop_check.py --out out/desktop
+```
+
+| Script | What it checks |
+|---|---|
+| `mobile_audit.py` | Every Studio screen at 320, 375, 390 and 412 px, a phone held sideways and a tablet (touch emulation): sideways scrolling and its cause, tap targets under 24 and 44 px, text under 12 px, form fields under 16 px (iOS zoom), controls hidden under the fixed bars. Screenshots of each screen's top and end. |
+| `mobile_touch.py` | Touch interactions at phone size: More sheet and search palette fit 320 px, canvas one-finger pan and pinch zoom, node editor sheet, chat box reachable with the phone sideways. |
+| `mobile_perf.py` | Cold load on Lighthouse's throttled phone profile: first and largest contentful paint, bytes per origin. |
+| `desktop_check.py` | The same screens at 1440×900 with a mouse, to catch desktop regressions from mobile fixes. |
+
 On Linux/macOS, use `.venv/bin/python` where these examples say `.venv/Scripts/python.exe`.
 
 ## Notes
@@ -52,5 +78,8 @@ On Linux/macOS, use `.venv/bin/python` where these examples say `.venv/Scripts/p
 - **Windows shells.** Very long single commands can be refused by the shell; put them in a
   script file and run that. `wsl.exe -e` (not `--`) is used so `$variables` reach WSL's bash
   unexpanded.
+- **Line endings on Windows.** Python's `Path.write_text` writes CRLF on Windows; shell
+  scripts with CRLF fail in WSL (`set: pipefail: invalid option name`). When a script
+  edits files, write bytes (`write_bytes(text.encode())`) or open with `newline=""`.
 - **Golden snapshot.** After an intentional change to generated output:
   `UPDATE_GOLDEN=1 .venv/Scripts/python.exe -m pytest tests/golden -q`, then review the diff.

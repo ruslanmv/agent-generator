@@ -58,3 +58,6 @@ site/
 .DS_Store
 .run/
 frontend/*.tsbuildinfo
+
+# Working-tree stage of the Space image (scripts/dev/hf-smoke.sh)
+.hf-stage/

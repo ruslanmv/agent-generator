@@ -26,7 +26,8 @@ date. Nothing on this branch has been pushed, merged, deployed, published or tag
 | Export (ZIP, VS Code, Colab, HF Space bundle, container workspace) | Works | Backend tests; byte-identical builds; exported project's own tests pass in a clean interpreter |
 | Publish as an API | Works locally | Backend tests (key shown once, version pinned, revoke) |
 | MCP gateway (local, off by default) | Works on loopback | Backend tests; `mcp_smoke.py` 8/8 with the MCP SDK client; **no real assistant client or Inspector** |
-| Hugging Face Space image | Works | Image built from this branch; `hf/smoke.sh` passes (owner sign-in, guest builder, restart) |
+| Hugging Face Space image | Works | Image built from the working tree (`scripts/dev/hf-smoke.sh`); `hf/smoke.sh` passes: setup page, owner is the only administrator and cannot be deleted, registration refused, limits, Hugging Face sign-in redirect (PKCE, scopes, callback, flow cookie, replay refused), old guest address leads to sign-in, keys kept across restart |
+| Hugging Face sign-in (every visitor gets a private Studio workspace; guest builder removed) | Works against a test double | 35 backend tests with a real HTTP exchange against a **test-double** Hugging Face; browser check `scripts/dev/hf_signin_check.py` 20/20 (sign-in, ordinary `user` account, owner email sign-in as admin, errors, phone, framed Space page opening a signed-in tab). **A real Hugging Face sign-in has not been completed** |
 | Docker Compose / PostgreSQL / Helm | Not verified | — |
 | GitHub sign-in, Vault secrets, MatrixHub | Not verified against real services | Covered only by unit tests or not at all |
 | Desktop (Tauri) and mobile (Capacitor) shells | Not verified | The web build they wrap passes |
@@ -36,14 +37,15 @@ date. Nothing on this branch has been pushed, merged, deployed, published or tag
 | Suite | Command | Result |
 |---|---|---|
 | Engine | `bash scripts/dev/test.sh engine` | 390 passed, 2 skipped (both need the separate matrix-builder source checkout) |
-| Backend | `bash scripts/dev/test.sh backend` | 354 passed, 0 skipped |
+| Backend | `bash scripts/dev/test.sh backend` | 389 passed, 0 skipped |
 | Backend lint | `bash scripts/dev/test.sh lint` | `ruff check` passes; `ruff format --check` fails on 5 files that already failed before this work |
-| Backend types | `mypy` (strict; Linux and Windows platform) | No issues in 83 source files |
+| Backend types | `mypy` (strict) | No issues in 84 source files |
 | Web app | `bash scripts/dev/test.sh frontend`, `npm run lint` | Type-check, 149 unit tests, lint (zero warnings) and build pass; entry bundle 259 kB, served gzip-compressed (83 kB); pages load on demand |
 | Browser tests | `e2e/web`, 8 flows × desktop + phone | 15 passed, 1 skipped (the keyboard palette test is desktop-only) |
 | Migrations | `scripts/dev/check_migrations.py` | Migrations match the models (20 tables) |
 | MCP | `scripts/dev/mcp_smoke.py` | 8/8 checks |
-| HF Space | `hf/stage.sh`, `docker build`, `hf/smoke.sh`; `bash scripts/dev/test.sh hf` | All smoke checks pass; 7 unit tests pass |
+| HF Space | `bash scripts/dev/hf-smoke.sh` (working tree; CI stages HEAD with `hf/stage.sh`) | All 10 smoke steps pass |
+| HF sign-in in a browser | `scripts/dev/hf_signin_check.py` (real platform + Space middleware, test-double Hugging Face) | 20/20 checks |
 | Real model | `scripts/dev/screenshots.py` with Ollama `qwen2.5:3b` (2026-12-17, before the Studio work) | Diagnostics 6/6; model-planned agent created; chat runs with citations |
 
 The browser tests use a scripted **test double** for the model; they prove the product's
@@ -63,13 +65,21 @@ model.
 4. **Process isolation** is a separate interpreter with resource limits on POSIX; it is not
    a container or VM sandbox. Agents run only the reviewed runtime from a declarative
    specification — no user-written code.
-5. **Studio parity is partial.** 14 of 30 tracker rows are done, 15 partial and 1 not
+5. **Studio parity is partial.** 15 of 30 tracker rows are done, 14 partial and 1 not
    started; the blocked parts are named in the tracker and in RELEASE_READINESS.md.
 6. **Backup, restore and rollback** are not documented or tested.
 7. **Token counts through OllaBridge 0.1.9** are not measured: the gateway leaves the
    model's usage out of its replies. Runs say so, and Test Lab token budgets fail as not
    measured.
-8. **Phones were checked in Chromium with touch emulation only.** iOS Safari and real
+8. **Hugging Face sign-in has run only against a test double.** The first real sign-in
+   happens on the deployed Space. Rate limits there assume one proxy appends to
+   `X-Forwarded-For` (`AG_TRUST_PROXY_HOPS=1`); that is not confirmed on the live Space.
+9. **Space data is temporary until persistent storage is attached.** `/app/data` is erased
+   when the Space restarts or is rebuilt, taking every account and agent with it. The
+   owner has to attach storage and set `AG_DATA_DIR=/data` (see `hf/README.md`).
+10. **Hosted runs are open to every Hugging Face account** on the Space, within per-person
+   quotas. Runs are worker processes with resource limits, not a sandbox (gap 4).
+11. **Phones were checked in Chromium with touch emulation only.** iOS Safari and real
    Android or iOS devices have not been tested. The web fonts load from Google Fonts: a
    third-party request that blocks the first paint until it answers (about 60 kB).
 
@@ -81,5 +91,5 @@ model.
 - Playwright and Chromium were installed in the project venv (Windows) and Chromium for
   `e2e/web` in WSL (`~/.cache/ms-playwright`).
 - The MCP SDK (`mcp`) was installed in the project venv for the gateway's tests.
-- Docker image `agent-generator-hf:smoke` was built in WSL (remove with
-  `docker image rm agent-generator-hf:smoke`).
+- Docker images `agent-generator-hf:smoke` and `agent-generator-hf:worktree` were built in
+  WSL (remove with `docker image rm agent-generator-hf:smoke agent-generator-hf:worktree`).
