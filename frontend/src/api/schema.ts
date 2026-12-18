@@ -277,6 +277,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Preferences
+         * @description The account's preferences (defaults when none were saved).
+         */
+        get: operations["get_preferences_api_v1_preferences_get"];
+        /**
+         * Put Preferences
+         * @description Replace the account's preferences. Existing agents are not changed.
+         */
+        put: operations["put_preferences_api_v1_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personal-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Personal Templates */
+        get: operations["list_personal_templates_api_v1_personal_templates_get"];
+        put?: never;
+        /**
+         * Create Personal Template
+         * @description Save an agent's version (or a specification) as a private template.
+         */
+        post: operations["create_personal_template_api_v1_personal_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personal-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Personal Template */
+        get: operations["get_personal_template_api_v1_personal_templates__template_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Personal Template
+         * @description Delete a template. Agents created from it are not affected.
+         */
+        delete: operations["delete_personal_template_api_v1_personal_templates__template_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Personal Template
+         * @description Rename a template or change its description. Its specification never changes.
+         */
+        patch: operations["update_personal_template_api_v1_personal_templates__template_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/account/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Workspace
+         * @description Everything this account owns, as one JSON document.
+         *
+         *     Secret values, API keys and pairing tokens are never included. Documents are
+         *     described by name, size and checksum; their contents only when asked for.
+         */
+        get: operations["export_workspace_api_v1_account_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Privacy
+         * @description What this server records about the account and how long it keeps it.
+         */
+        get: operations["privacy_api_v1_account_privacy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers": {
         parameters: {
             query?: never;
@@ -352,6 +465,49 @@ export interface paths {
          *     Every check talks to the real endpoint; nothing is assumed.
          */
         post: operations["test_connection_api_v1_providers_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/frameworks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Frameworks
+         * @description Framework and orchestration-pattern catalogue for the creation wizard.
+         */
+        get: operations["frameworks_api_v1_frameworks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description Generate the project for a specification without saving it.
+         *
+         *     Uses the same generation as creating an agent, so ``spec_hash`` and the files are what
+         *     version 1 would contain. Validation failures are returned as errors, not hidden.
+         */
+        post: operations["preview_api_v1_agents_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -531,6 +687,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agents/{agent_id}/export/formats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Formats
+         * @description Which download formats this version can be exported in, and why not when it cannot.
+         */
+        get: operations["export_formats_api_v1_agents__agent_id__export_formats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agents/{agent_id}/export": {
         parameters: {
             query?: never;
@@ -541,6 +717,9 @@ export interface paths {
         /**
          * Export Agent
          * @description Download the generated project. Secrets are never included.
+         *
+         *     The same version and format always produce byte-identical output. The
+         *     ``X-Agent-Spec-Hash`` header carries the version's specification hash.
          */
         get: operations["export_agent_api_v1_agents__agent_id__export_get"];
         put?: never;
@@ -563,9 +742,11 @@ export interface paths {
         put?: never;
         /**
          * Publish Agent
-         * @description Publish the agent as an API endpoint with its own key.
+         * @description Publish the agent as an API endpoint with its own key, pinned to one version.
          *
-         *     Publishing again replaces the key (the old one stops working).
+         *     Calls with the key run exactly the pinned version, even after the agent is edited.
+         *     Publishing again replaces the key (the old one stops working) and pins the version
+         *     given (or the current one).
          */
         post: operations["publish_agent_api_v1_agents__agent_id__publish_post"];
         /** Unpublish Agent */
@@ -684,7 +865,9 @@ export interface paths {
         put?: never;
         /**
          * Start Run
-         * @description Queue a run of the agent's current version. Follow it with the events endpoints.
+         * @description Queue a run of the agent's current version (or of ``version``).
+         *
+         *     Follow it with the events endpoints.
          */
         post: operations["start_run_api_v1_agents__agent_id__runs_post"];
         delete?: never;
@@ -856,6 +1039,8 @@ export interface paths {
         /**
          * Retry Run
          * @description Run the same input again on the agent's current version, as a new run.
+         *
+         *     A dry run is retried as a dry run.
          */
         post: operations["retry_run_api_v1_runs__run_id__retry_post"];
         delete?: never;
@@ -878,6 +1063,110 @@ export interface paths {
          * @description Approve or decline a sensitive action the agent is waiting on.
          */
         post: operations["decide_approval_api_v1_runs__run_id__approvals__approval_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent_id}/test-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cases
+         * @description The agent's saved test cases, oldest first.
+         */
+        get: operations["list_cases_api_v1_agents__agent_id__test_cases_get"];
+        put?: never;
+        /** Create Case */
+        post: operations["create_case_api_v1_agents__agent_id__test_cases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent_id}/test-cases/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggestions
+         * @description Cases derived deterministically from the specification and its starter template.
+         *
+         *     Nothing here is generated by a model, and nothing is saved until the person saves it.
+         */
+        get: operations["suggestions_api_v1_agents__agent_id__test_cases_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent_id}/test-cases/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Case */
+        get: operations["get_case_api_v1_agents__agent_id__test_cases__case_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Case */
+        delete: operations["delete_case_api_v1_agents__agent_id__test_cases__case_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Case */
+        patch: operations["update_case_api_v1_agents__agent_id__test_cases__case_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/agents/{agent_id}/test-cases/{case_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Case
+         * @description Queue a real run of the case's input (a fresh run: no conversation memory).
+         */
+        post: operations["run_case_api_v1_agents__agent_id__test_cases__case_id__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent_id}/test-cases/{case_id}/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate Case
+         * @description Check the case's assertions against a finished run of this agent.
+         *
+         *     The verdict is stored on the case when the run is the case's latest run.
+         */
+        post: operations["evaluate_case_api_v1_agents__agent_id__test_cases__case_id__evaluate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1001,6 +1290,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ollabridge/local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Local
+         * @description Look for a self-hosted OllaBridge gateway and say what connecting to it needs.
+         */
+        get: operations["check_local_api_v1_ollabridge_local_get"];
+        put?: never;
+        /**
+         * Connect Local
+         * @description Connect a self-hosted OllaBridge gateway as a model connection.
+         *
+         *     A gateway that trusts this computer needs nothing. Otherwise send a pairing code from
+         *     its dashboard (exchanged here for a device token, stored encrypted) or one of its API
+         *     keys. The credential is checked by listing models before anything is saved.
+         */
+        post: operations["connect_local_api_v1_ollabridge_local_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/marketplace/agents": {
         parameters: {
             query?: never;
@@ -1044,7 +1361,8 @@ export interface paths {
         };
         /**
          * Catalogue
-         * @description Single source of truth for the wizard / Marketplace facets.
+         * @deprecated
+         * @description Legacy wizard reference table (static). Use ``GET /api/v1/frameworks`` instead.
          */
         get: operations["catalogue_api_v1_compatibility_catalogue_get"];
         put?: never;
@@ -1066,7 +1384,8 @@ export interface paths {
         put?: never;
         /**
          * Diagnose
-         * @description Run the diagnostics function the Review · Compatibility card uses.
+         * @deprecated
+         * @description Legacy wizard diagnostics (static rules). Use ``POST /api/v1/agents/preview`` instead.
          */
         post: operations["diagnose_api_v1_compatibility_diagnose_post"];
         delete?: never;
@@ -1103,6 +1422,49 @@ export interface paths {
         get: operations["list_audit_events_api_v1_admin_audit_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Draft
+         * @description The exact draft to review: tasks, tools and their permissions, model, warnings, hash.
+         */
+        get: operations["get_draft_api_v1_drafts__draft_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drafts/{draft_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Draft
+         * @description Approve the reviewed hash. Returns a single-use reference that expires.
+         *
+         *     Fails when the hash differs from the stored draft, the draft expired, an agent was
+         *     already created from it, or it has problems that would prevent creation.
+         */
+        post: operations["approve_draft_api_v1_drafts__draft_id__approve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1281,6 +1643,42 @@ export interface components {
          * @enum {string}
          */
         ArtifactMode: "code_only" | "yaml_only" | "code_and_yaml";
+        /** AssertionResultOut */
+        AssertionResultOut: {
+            /** Index */
+            index: number;
+            /** Type */
+            type: string;
+            /** Label */
+            label: string;
+            /** Passed */
+            passed: boolean;
+            /** Measured */
+            measured: string | null;
+            /** Evidence */
+            evidence: string;
+        };
+        /** AuditLogOut */
+        AuditLogOut: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Controlled By
+             * @enum {string}
+             */
+            controlled_by: "operator" | "always";
+            /** Setting */
+            setting: string | null;
+            /**
+             * User Can Change
+             * @default false
+             */
+            user_can_change: boolean;
+            /** Detail */
+            detail: string;
+            /** Your Records */
+            your_records: number;
+        };
         /** AuditOut */
         AuditOut: {
             /** Id */
@@ -1333,6 +1731,7 @@ export interface components {
             knowledge_types: string[];
             /** Publish Targets */
             publish_targets: components["schemas"]["PublishTargetOut"][];
+            container_builds: components["schemas"]["ContainerBuildsOut"];
             limits: components["schemas"]["LimitsOut"];
             /** Managed Models */
             managed_models: boolean;
@@ -1368,6 +1767,11 @@ export interface components {
             message: string;
             /** Conversation Id */
             conversation_id?: string | null;
+            /**
+             * Expected Version
+             * @description Refuse with 409 version_mismatch unless this is the current version.
+             */
+            expected_version?: number | null;
         };
         /** CheckOut */
         CheckOut: {
@@ -1402,6 +1806,24 @@ export interface components {
             locator?: string | null;
             /** Cited */
             cited?: boolean | null;
+        };
+        /** CitesAny */
+        CitesAny: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "cites_any";
+        };
+        /** CitesDocument */
+        CitesDocument: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "cites_document";
+            /** Filename */
+            filename: string;
         };
         /** ConnectionIn */
         ConnectionIn: {
@@ -1472,6 +1894,13 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /** ContainerBuildsOut */
+        ContainerBuildsOut: {
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
         /** ConversationDetailOut */
         ConversationDetailOut: {
             /** Conversation Id */
@@ -1521,6 +1950,194 @@ export interface components {
             /** Tested At */
             tested_at: string;
         };
+        /** DraftAgentOut */
+        DraftAgentOut: {
+            /** Id */
+            id: string;
+            /** Role */
+            role: string;
+            /** Goal */
+            goal: string;
+            /** Tools */
+            tools: string[];
+        };
+        /** DraftApprovalOut */
+        DraftApprovalOut: {
+            /** Approval Ref */
+            approval_ref: string;
+            /** Draft Id */
+            draft_id: string;
+            /** Spec Hash */
+            spec_hash: string;
+            /**
+             * Operation
+             * @constant
+             */
+            operation: "agent_create";
+            /** Expires At */
+            expires_at: string;
+        };
+        /** DraftApproveIn */
+        DraftApproveIn: {
+            /**
+             * Spec Hash
+             * @description The exact hash shown on the review page.
+             */
+            spec_hash: string;
+        };
+        /** DraftConnectionOut */
+        DraftConnectionOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+        };
+        /** DraftLimitsOut */
+        DraftLimitsOut: {
+            /** Max Steps */
+            max_steps?: number | null;
+            /** Max Tool Calls */
+            max_tool_calls?: number | null;
+            /** Timeout Seconds */
+            timeout_seconds?: number | null;
+        };
+        /** DraftOut */
+        DraftOut: {
+            /** Id */
+            id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "awaiting_review" | "approved" | "consumed";
+            /** Expired */
+            expired: boolean;
+            /** Spec Hash */
+            spec_hash: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Framework */
+            framework: string;
+            /** Instructions */
+            instructions: string;
+            /** Agents */
+            agents: components["schemas"]["DraftAgentOut"][];
+            /** Tasks */
+            tasks: components["schemas"]["DraftTaskOut"][];
+            limits: components["schemas"]["DraftLimitsOut"];
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+            /** Redacted Fields */
+            redacted_fields: string[];
+            /** Planner */
+            planner: string;
+            /** Planner Detail */
+            planner_detail: string;
+            /** Source */
+            source: string;
+            /** Model */
+            model: string | null;
+            connection: components["schemas"]["DraftConnectionOut"] | null;
+            /** Template Id */
+            template_id: string | null;
+            /** Warnings */
+            warnings: string[];
+            /** Errors */
+            errors: string[];
+            /** Runnable */
+            runnable: boolean;
+            permissions: components["schemas"]["DraftPermissionsOut"];
+            /** Tools */
+            tools: components["schemas"]["DraftToolOut"][];
+            /** Created At */
+            created_at: string;
+            /** Expires At */
+            expires_at: string;
+            /** Approved At */
+            approved_at: string | null;
+            /** Agent Id */
+            agent_id: string | null;
+        };
+        /** DraftPermissionsOut */
+        DraftPermissionsOut: {
+            /** Network */
+            network: boolean;
+            /** External Write */
+            external_write: boolean;
+            /** Require Approval */
+            require_approval: string[];
+            /** Knowledge */
+            knowledge: boolean;
+        };
+        /** DraftTaskOut */
+        DraftTaskOut: {
+            /** Id */
+            id: string;
+            /** Description */
+            description: string;
+            /** Agent Id */
+            agent_id: string;
+            /** Expected Output */
+            expected_output: string;
+            /** Depends On */
+            depends_on: string[];
+        };
+        /** DraftToolOut */
+        DraftToolOut: {
+            /** Id */
+            id: string;
+            /** Template */
+            template: string;
+            /** Known */
+            known: boolean;
+            /** Title */
+            title: string;
+            /** Network */
+            network: boolean;
+            /** Writes */
+            writes: boolean;
+            /** Requires Approval */
+            requires_approval: boolean;
+            /** Credentials */
+            credentials: string[];
+        };
+        /** EvaluateIn */
+        EvaluateIn: {
+            /** Run Id */
+            run_id: string;
+        };
+        /** EvaluationOut */
+        EvaluationOut: {
+            /** Case Id */
+            case_id: string;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Run Status
+             * @enum {string}
+             */
+            run_status: "queued" | "preparing" | "running" | "waiting_for_approval" | "succeeded" | "failed" | "cancelled" | "timed_out" | "pending";
+            /** Version */
+            version: number | null;
+            /** Dry Run */
+            dry_run: boolean;
+            /** Passed */
+            passed: boolean;
+            /** Passed Count */
+            passed_count: number;
+            /** Failed Count */
+            failed_count: number;
+            /** Evaluated At */
+            evaluated_at: string;
+            /** Results */
+            results: components["schemas"]["AssertionResultOut"][];
+        };
         /** EventOut */
         EventOut: {
             /** Seq */
@@ -1546,6 +2163,129 @@ export interface components {
             /** Done */
             done: boolean;
         };
+        /** ExportAccountOut */
+        ExportAccountOut: {
+            /** Id */
+            id: string;
+            /** Username */
+            username: string;
+            /** Email */
+            email: string | null;
+            /** Sign In */
+            sign_in: string;
+            /** Role */
+            role: string;
+            /** Created At */
+            created_at: string;
+        };
+        /** ExportAgentOut */
+        ExportAgentOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Framework */
+            framework: string;
+            /** Template Id */
+            template_id: string | null;
+            /** Connection Id */
+            connection_id: string | null;
+            /** Current Version */
+            current_version: number | null;
+            /** Published */
+            published: boolean;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+            /** Versions */
+            versions: components["schemas"]["ExportVersionOut"][];
+            /** Knowledge Files */
+            knowledge_files: components["schemas"]["ExportKnowledgeFileOut"][];
+            /** Secret Names */
+            secret_names: string[];
+        };
+        /** ExportConnectionOut */
+        ExportConnectionOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Base Url */
+            base_url: string;
+            /** Default Model */
+            default_model: string | null;
+            /** Has Key */
+            has_key: boolean;
+        };
+        /** ExportFormatOut */
+        ExportFormatOut: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "zip" | "vscode" | "colab" | "hf_space";
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason?: string | null;
+            /** Filename */
+            filename: string;
+            /** Media Type */
+            media_type: string;
+        };
+        /** ExportKnowledgeFileOut */
+        ExportKnowledgeFileOut: {
+            /** Filename */
+            filename: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Sha256 */
+            sha256: string;
+            /** Status */
+            status: string;
+            /** Chunk Count */
+            chunk_count: number;
+            /** Created At */
+            created_at: string;
+            /** Data Base64 */
+            data_base64?: string | null;
+        };
+        /** ExportVersionOut */
+        ExportVersionOut: {
+            /** Number */
+            number: number;
+            /** Spec Hash */
+            spec_hash: string;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+            /** Runnable */
+            runnable: boolean;
+            /** Validation */
+            validation: {
+                [key: string]: unknown;
+            };
+            /** Planner */
+            planner: string | null;
+            /** Note */
+            note: string | null;
+            /** Engine Version */
+            engine_version: string;
+            /** Runtime Version */
+            runtime_version: string;
+            /** Created At */
+            created_at: string;
+        };
         /** FileContentOut */
         FileContentOut: {
             /** Path */
@@ -1561,6 +2301,8 @@ export interface components {
             size: number;
             /** Language */
             language: string;
+            /** Sha256 */
+            sha256: string;
         };
         /** Framework */
         Framework: {
@@ -1595,6 +2337,52 @@ export interface components {
          * @enum {string}
          */
         FrameworkChoice: "crewai" | "crewai_flow" | "langgraph" | "react" | "watsonx_orchestrate";
+        /** FrameworkEntry */
+        FrameworkEntry: {
+            /** Id */
+            id: string;
+            /** Spec Id */
+            spec_id: string | null;
+            /** Name */
+            name: string;
+            /** Vendor */
+            vendor: string;
+            /**
+             * Philosophy
+             * @enum {string}
+             */
+            philosophy: "graph" | "pipeline" | "brainstorm" | "data" | "declarative";
+            /** Summary */
+            summary: string;
+            /** Risk */
+            risk: string;
+            /**
+             * Support
+             * @enum {string}
+             */
+            support: "run" | "export" | "unavailable";
+            /** Reason */
+            reason?: string | null;
+            /** Artifact Modes */
+            artifact_modes?: string[];
+            /**
+             * Tool Templates
+             * @default false
+             */
+            tool_templates: boolean;
+            /**
+             * Mcp Wrapper
+             * @default false
+             */
+            mcp_wrapper: boolean;
+            /** Clouds */
+            clouds?: string[];
+            /**
+             * Cloud Note
+             * @default
+             */
+            cloud_note: string;
+        };
         /** FrameworkOut */
         FrameworkOut: {
             /** Id */
@@ -1604,6 +2392,23 @@ export interface components {
              * @enum {string}
              */
             support: "run" | "export";
+            /**
+             * Artifact Modes
+             * @default []
+             */
+            artifact_modes: string[];
+            /**
+             * Artifact Mode Applied
+             * @default false
+             */
+            artifact_mode_applied: boolean;
+            /**
+             * Mcp Wrapper
+             * @default false
+             */
+            mcp_wrapper: boolean;
+            /** Mcp Wrapper Reason */
+            mcp_wrapper_reason?: string | null;
         };
         /** FrameworkPattern */
         FrameworkPattern: {
@@ -1616,6 +2421,35 @@ export interface components {
              * @enum {string}
              */
             glyph: "brainstorm" | "pipeline" | "graph";
+        };
+        /** FrameworksOut */
+        FrameworksOut: {
+            /** Frameworks */
+            frameworks: components["schemas"]["FrameworkEntry"][];
+            /** Patterns */
+            patterns: components["schemas"]["PatternEntry"][];
+            /** Runnable Framework */
+            runnable_framework: string;
+        };
+        /**
+         * GatewayOut
+         * @description A self-hosted OllaBridge gateway, as this server sees it.
+         */
+        GatewayOut: {
+            /** Server Url */
+            server_url: string;
+            /** Auth Mode */
+            auth_mode: string;
+            /**
+             * Needs
+             * @enum {string}
+             */
+            needs: "nothing" | "pairing_code" | "api_key";
+            /**
+             * Models
+             * @default []
+             */
+            models: string[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1776,6 +2610,32 @@ export interface components {
              */
             timeout_seconds: number;
         };
+        /** LocalIn */
+        LocalIn: {
+            /**
+             * Server Url
+             * @description The OllaBridge gateway on this computer or network.
+             * @default http://127.0.0.1:11435
+             */
+            server_url: string;
+            /**
+             * Name
+             * @default OllaBridge (local)
+             */
+            name: string;
+            /**
+             * Code
+             * @description Pairing code from the gateway's dashboard, when it requires pairing.
+             */
+            code?: string | null;
+            /**
+             * Api Key
+             * @description One of the gateway's API keys, when it requires one.
+             */
+            api_key?: string | null;
+            /** Agent Id */
+            agent_id?: string | null;
+        };
         /** LoginIn */
         LoginIn: {
             /** Email */
@@ -1813,6 +2673,26 @@ export interface components {
              * @default []
              */
             tags: string[];
+        };
+        /** MaxDurationMs */
+        MaxDurationMs: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "max_duration_ms";
+            /** Value */
+            value: number;
+        };
+        /** MaxTotalTokens */
+        MaxTotalTokens: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "max_total_tokens";
+            /** Value */
+            value: number;
         };
         /**
          * MemorySpec
@@ -1858,6 +2738,43 @@ export interface components {
             /** Models */
             models: string[];
         };
+        /**
+         * NewAgentDefaults
+         * @description Values the Create flow starts from. ``null`` means "no preference".
+         *
+         *     Bounds match :class:`ProjectSpec`. Existing agents are never changed by these.
+         */
+        NewAgentDefaults: {
+            framework?: components["schemas"]["FrameworkChoice"] | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            /** Model */
+            model?: string | null;
+            /**
+             * Planner
+             * @default auto
+             * @enum {string}
+             */
+            planner: "auto" | "model" | "rules";
+            /** Max Steps */
+            max_steps?: number | null;
+            /** Max Tool Calls */
+            max_tool_calls?: number | null;
+            /** Timeout Seconds */
+            timeout_seconds?: number | null;
+            /** Memory Turns */
+            memory_turns?: number | null;
+            /** Knowledge Top K */
+            knowledge_top_k?: number | null;
+        };
+        /** NoApprovalRequested */
+        NoApprovalRequested: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "no_approval_requested";
+        };
         /** OrchestrationPattern */
         OrchestrationPattern: {
             /**
@@ -1877,6 +2794,51 @@ export interface components {
             axes: {
                 [key: string]: string;
             };
+        };
+        /** OutputContains */
+        OutputContains: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "output_contains";
+            /** Value */
+            value: string;
+            /**
+             * Case Sensitive
+             * @default false
+             */
+            case_sensitive: boolean;
+        };
+        /** OutputMatchesRegex */
+        OutputMatchesRegex: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "output_matches_regex";
+            /** Pattern */
+            pattern: string;
+            /**
+             * Ignore Case
+             * @default false
+             */
+            ignore_case: boolean;
+        };
+        /** OutputNotContains */
+        OutputNotContains: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "output_not_contains";
+            /** Value */
+            value: string;
+            /**
+             * Case Sensitive
+             * @default false
+             */
+            case_sensitive: boolean;
         };
         /**
          * OutputTier
@@ -1972,6 +2934,19 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** PatternEntry */
+        PatternEntry: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
         /**
          * PermissionsSpec
          * @description What the agent is allowed to do. Enforced by the runtime, not the model.
@@ -1994,6 +2969,95 @@ export interface components {
              * @description Tool IDs that always wait for a human decision before they run.
              */
             require_approval?: string[];
+        };
+        /** PersonalTemplateDetailOut */
+        PersonalTemplateDetailOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Framework */
+            framework: string;
+            /** Runnable */
+            runnable: boolean;
+            /** Model */
+            model: string;
+            /** Agents */
+            agents: number;
+            /** Tasks */
+            tasks: number;
+            /** Tools */
+            tools: string[];
+            /** Knowledge */
+            knowledge: boolean;
+            /** Spec Hash */
+            spec_hash: string;
+            /** Source Agent Id */
+            source_agent_id: string | null;
+            /** Source Version */
+            source_version: number | null;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+            spec: components["schemas"]["ProjectSpec"];
+        };
+        /** PersonalTemplateIn */
+        PersonalTemplateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Agent Id */
+            agent_id?: string | null;
+            /** Version */
+            version?: number | null;
+            spec?: components["schemas"]["ProjectSpec"] | null;
+        };
+        /** PersonalTemplateOut */
+        PersonalTemplateOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Framework */
+            framework: string;
+            /** Runnable */
+            runnable: boolean;
+            /** Model */
+            model: string;
+            /** Agents */
+            agents: number;
+            /** Tasks */
+            tasks: number;
+            /** Tools */
+            tools: string[];
+            /** Knowledge */
+            knowledge: boolean;
+            /** Spec Hash */
+            spec_hash: string;
+            /** Source Agent Id */
+            source_agent_id: string | null;
+            /** Source Version */
+            source_version: number | null;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** PersonalTemplatePatch */
+        PersonalTemplatePatch: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
         };
         /** PlanIn */
         PlanIn: {
@@ -2034,6 +3098,107 @@ export interface components {
             usage?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** Preferences */
+        Preferences: {
+            new_agent?: components["schemas"]["NewAgentDefaults"];
+            ui?: components["schemas"]["UiPreferences"];
+            shortcuts?: components["schemas"]["ShortcutPreferences"];
+        };
+        /** PreferencesOut */
+        PreferencesOut: {
+            new_agent?: components["schemas"]["NewAgentDefaults"];
+            ui?: components["schemas"]["UiPreferences"];
+            shortcuts?: components["schemas"]["ShortcutPreferences"];
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Notices
+             * @default []
+             */
+            notices: string[];
+        };
+        /** PreviewCheckOut */
+        PreviewCheckOut: {
+            /** Area */
+            area: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "warn" | "err";
+            /** Message */
+            message: string;
+        };
+        /** PreviewFileOut */
+        PreviewFileOut: {
+            /** Path */
+            path: string;
+            /** Language */
+            language: string;
+            /** Size */
+            size: number;
+            /** Content */
+            content: string;
+        };
+        /** PreviewIn */
+        PreviewIn: {
+            spec: components["schemas"]["ProjectSpec"];
+        };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Spec Hash */
+            spec_hash: string;
+            /** Runnable */
+            runnable: boolean;
+            /** Errors */
+            errors: string[];
+            /** Warnings */
+            warnings: string[];
+            /** Files */
+            files: components["schemas"]["PreviewFileOut"][];
+            /** Manifest */
+            manifest: {
+                [key: string]: unknown;
+            };
+            /** Checks */
+            checks: components["schemas"]["PreviewCheckOut"][];
+        };
+        /** PrivacyOut */
+        PrivacyOut: {
+            product_analytics: components["schemas"]["ProductAnalyticsOut"];
+            error_reporting: components["schemas"]["RecordingOut"];
+            tracing: components["schemas"]["RecordingOut"];
+            audit_log: components["schemas"]["AuditLogOut"];
+            access_log: components["schemas"]["RecordingOut"];
+            retention: components["schemas"]["RetentionOut"];
+            /** Published Agents */
+            published_agents: number;
+        };
+        /** ProductAnalyticsOut */
+        ProductAnalyticsOut: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Controlled By
+             * @enum {string}
+             */
+            controlled_by: "operator" | "always";
+            /** Setting */
+            setting: string | null;
+            /**
+             * User Can Change
+             * @default false
+             */
+            user_can_change: boolean;
+            /** Detail */
+            detail: string;
+            /** Allowed Properties */
+            allowed_properties: string[];
+            /** Your Events */
+            your_events: {
+                [key: string]: number;
+            };
         };
         /**
          * ProjectSpec
@@ -2104,6 +3269,13 @@ export interface components {
             endpoint?: string | null;
             /** Published At */
             published_at?: string | null;
+            /** Version */
+            version?: number | null;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
         };
         /** PublishTargetOut */
         PublishTargetOut: {
@@ -2117,6 +3289,11 @@ export interface components {
             available: boolean;
             /** Reason */
             reason?: string | null;
+            /**
+             * Category
+             * @default download
+             */
+            category: string;
         };
         /** PublishedRunOut */
         PublishedRunOut: {
@@ -2158,6 +3335,25 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** RecordingOut */
+        RecordingOut: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Controlled By
+             * @enum {string}
+             */
+            controlled_by: "operator" | "always";
+            /** Setting */
+            setting: string | null;
+            /**
+             * User Can Change
+             * @default false
+             */
+            user_can_change: boolean;
+            /** Detail */
+            detail: string;
+        };
         /** RefreshIn */
         RefreshIn: {
             /** Refresh Token */
@@ -2172,6 +3368,17 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** RetentionOut */
+        RetentionOut: {
+            /** Run Retention Days */
+            run_retention_days: number;
+            /** Automatic Deletion */
+            automatic_deletion: boolean;
+            /** Detail */
+            detail: string;
+            /** Other Data */
+            other_data: string;
+        };
         /** RunError */
         RunError: {
             /** Code */
@@ -2182,10 +3389,48 @@ export interface components {
         /** RunIn */
         RunIn: {
             /**
+             * Expected Version
+             * @description Refuse with 409 version_mismatch unless this is the agent's current version (checked before the run is queued).
+             */
+            expected_version?: number | null;
+            /**
+             * Version
+             * @description Run this exact version instead of the current one.
+             */
+            version?: number | null;
+            /**
+             * Dry Run
+             * @description Refuse every tool that changes external systems. Nothing is sent and no approval is requested; read-only tools still run.
+             * @default false
+             */
+            dry_run: boolean;
+            /**
              * Input
              * @description What the agent should work on.
              */
             input: string;
+        };
+        /**
+         * RunOptions
+         * @description How a run is started: which version, and whether external writes are allowed.
+         */
+        RunOptions: {
+            /**
+             * Expected Version
+             * @description Refuse with 409 version_mismatch unless this is the agent's current version (checked before the run is queued).
+             */
+            expected_version?: number | null;
+            /**
+             * Version
+             * @description Run this exact version instead of the current one.
+             */
+            version?: number | null;
+            /**
+             * Dry Run
+             * @description Refuse every tool that changes external systems. Nothing is sent and no approval is requested; read-only tools still run.
+             * @default false
+             */
+            dry_run: boolean;
         };
         /** RunOut */
         RunOut: {
@@ -2220,6 +3465,8 @@ export interface components {
             conversation_id: string | null;
             /** Retry Of */
             retry_of: string | null;
+            /** Dry Run */
+            dry_run: boolean;
             /** Created At */
             created_at: string;
             /** Started At */
@@ -2295,6 +3542,27 @@ export interface components {
             /** Github Enabled */
             github_enabled: boolean;
         };
+        /** ShortcutPreferences */
+        ShortcutPreferences: {
+            /**
+             * Sequences
+             * @default true
+             */
+            sequences: boolean;
+        };
+        /** StatusIs */
+        StatusIs: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "status_is";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed" | "cancelled" | "timed_out";
+        };
         /** StatusOut */
         StatusOut: {
             /**
@@ -2302,6 +3570,23 @@ export interface components {
              * @default ok
              */
             status: string;
+        };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Input */
+            input: string | null;
+            /** Assertions */
+            assertions: (components["schemas"]["OutputContains"] | components["schemas"]["OutputNotContains"] | components["schemas"]["OutputMatchesRegex"] | components["schemas"]["StatusIs"] | components["schemas"]["MaxDurationMs"] | components["schemas"]["MaxTotalTokens"] | components["schemas"]["CitesAny"] | components["schemas"]["CitesDocument"] | components["schemas"]["ToolUsed"] | components["schemas"]["ToolNotUsed"] | components["schemas"]["NoApprovalRequested"])[];
+            /** Notes */
+            notes: string | null;
+            /** Origin */
+            origin: string;
+            /** Saved */
+            saved: boolean;
         };
         /** TaskSpec */
         TaskSpec: {
@@ -2402,6 +3687,61 @@ export interface components {
             /** Requires Approval */
             requires_approval: boolean;
         };
+        /** TestCaseIn */
+        TestCaseIn: {
+            /** Name */
+            name: string;
+            /**
+             * Input
+             * @description What the agent is asked in this case.
+             */
+            input: string;
+            /** Assertions */
+            assertions: (components["schemas"]["OutputContains"] | components["schemas"]["OutputNotContains"] | components["schemas"]["OutputMatchesRegex"] | components["schemas"]["StatusIs"] | components["schemas"]["MaxDurationMs"] | components["schemas"]["MaxTotalTokens"] | components["schemas"]["CitesAny"] | components["schemas"]["CitesDocument"] | components["schemas"]["ToolUsed"] | components["schemas"]["ToolNotUsed"] | components["schemas"]["NoApprovalRequested"])[];
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Source
+             * @default manual
+             * @enum {string}
+             */
+            source: "manual" | "suggested";
+        };
+        /** TestCaseOut */
+        TestCaseOut: {
+            /** Id */
+            id: string;
+            /** Agent Id */
+            agent_id: string;
+            /** Name */
+            name: string;
+            /** Input */
+            input: string;
+            /** Assertions */
+            assertions: (components["schemas"]["OutputContains"] | components["schemas"]["OutputNotContains"] | components["schemas"]["OutputMatchesRegex"] | components["schemas"]["StatusIs"] | components["schemas"]["MaxDurationMs"] | components["schemas"]["MaxTotalTokens"] | components["schemas"]["CitesAny"] | components["schemas"]["CitesDocument"] | components["schemas"]["ToolUsed"] | components["schemas"]["ToolNotUsed"] | components["schemas"]["NoApprovalRequested"])[];
+            /** Notes */
+            notes: string | null;
+            /** Source */
+            source: string;
+            /** Last Run Id */
+            last_run_id: string | null;
+            last_result: components["schemas"]["EvaluationOut"] | null;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** TestCasePatch */
+        TestCasePatch: {
+            /** Name */
+            name?: string | null;
+            /** Input */
+            input?: string | null;
+            /** Assertions */
+            assertions?: (components["schemas"]["OutputContains"] | components["schemas"]["OutputNotContains"] | components["schemas"]["OutputMatchesRegex"] | components["schemas"]["StatusIs"] | components["schemas"]["MaxDurationMs"] | components["schemas"]["MaxTotalTokens"] | components["schemas"]["CitesAny"] | components["schemas"]["CitesDocument"] | components["schemas"]["ToolUsed"] | components["schemas"]["ToolNotUsed"] | components["schemas"]["NoApprovalRequested"])[] | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** TestIn */
         TestIn: {
             /**
@@ -2431,6 +3771,16 @@ export interface components {
              */
             token_type: string;
             user: components["schemas"]["UserOut"];
+        };
+        /** ToolNotUsed */
+        ToolNotUsed: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "tool_not_used";
+            /** Tool */
+            tool: string;
         };
         /** ToolOut */
         ToolOut: {
@@ -2478,6 +3828,30 @@ export interface components {
             inputs?: {
                 [key: string]: string;
             };
+        };
+        /** ToolUsed */
+        ToolUsed: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "tool_used";
+            /** Tool */
+            tool: string;
+        };
+        /** UiPreferences */
+        UiPreferences: {
+            /**
+             * Landing
+             * @default auto
+             * @enum {string}
+             */
+            landing: "auto" | "projects" | "create";
+            /**
+             * Default Developer Mode
+             * @default false
+             */
+            default_developer_mode: boolean;
         };
         /** UnpairIn */
         UnpairIn: {
@@ -2619,6 +3993,35 @@ export interface components {
             active_runs: number;
             /** Worker Id */
             worker_id: string | null;
+        };
+        /** WorkspaceExportOut */
+        WorkspaceExportOut: {
+            /**
+             * Format
+             * @default agent-generator.workspace
+             * @constant
+             */
+            format: "agent-generator.workspace";
+            /**
+             * Format Version
+             * @default 1
+             * @constant
+             */
+            format_version: 1;
+            /** Exported At */
+            exported_at: string;
+            /** Server Version */
+            server_version: string;
+            account: components["schemas"]["ExportAccountOut"];
+            preferences: components["schemas"]["Preferences"];
+            /** Connections */
+            connections: components["schemas"]["ExportConnectionOut"][];
+            /** Agents */
+            agents: components["schemas"]["ExportAgentOut"][];
+            /** Personal Templates */
+            personal_templates: components["schemas"]["PersonalTemplateDetailOut"][];
+            /** Not Included */
+            not_included: string[];
         };
     };
     responses: never;
@@ -3007,6 +4410,259 @@ export interface operations {
             };
         };
     };
+    get_preferences_api_v1_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesOut"];
+                };
+            };
+        };
+    };
+    put_preferences_api_v1_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferences"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_personal_templates_api_v1_personal_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalTemplateOut"][];
+                };
+            };
+        };
+    };
+    create_personal_template_api_v1_personal_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonalTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalTemplateDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_personal_template_api_v1_personal_templates__template_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalTemplateDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_personal_template_api_v1_personal_templates__template_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_personal_template_api_v1_personal_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonalTemplatePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_workspace_api_v1_account_export_get: {
+        parameters: {
+            query?: {
+                /** @description Also include the original documents (base64). */
+                include_knowledge?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceExportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    privacy_api_v1_account_privacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyOut"];
+                };
+            };
+        };
+    };
     list_connections_api_v1_providers_get: {
         parameters: {
             query?: never;
@@ -3175,6 +4831,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiagnosticsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    frameworks_api_v1_frameworks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworksOut"];
+                };
+            };
+        };
+    };
+    preview_api_v1_agents_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
                 };
             };
             /** @description Validation Error */
@@ -3575,12 +5284,10 @@ export interface operations {
             };
         };
     };
-    export_agent_api_v1_agents__agent_id__export_get: {
+    export_formats_api_v1_agents__agent_id__export_formats_get: {
         parameters: {
             query?: {
                 version?: number | null;
-                /** @description Bundle this agent's documents so the export can answer from them. */
-                include_knowledge?: boolean;
             };
             header?: never;
             path: {
@@ -3590,13 +5297,53 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The project as a ZIP archive. */
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportFormatOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_agent_api_v1_agents__agent_id__export_get: {
+        parameters: {
+            query?: {
+                version?: number | null;
+                /** @description Bundle this agent's documents so the export can answer from them. */
+                include_knowledge?: boolean;
+                /** @description zip (default), vscode (ZIP with a VS Code workspace), colab (a notebook) or hf_space (ZIP with Hugging Face Space front matter). */
+                format?: "zip" | "vscode" | "colab" | "hf_space";
+                /** @description Licence id written to the Space front matter (hf_space only). */
+                license?: string | null;
+            };
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The project as a ZIP archive (or a notebook for format=colab). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/zip": unknown;
+                    "application/x-ipynb+json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -3643,7 +5390,10 @@ export interface operations {
     };
     publish_agent_api_v1_agents__agent_id__publish_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The version calls will run. Defaults to the current version. */
+                version?: number | null;
+            };
             header?: never;
             path: {
                 agent_id: string;
@@ -4071,6 +5821,16 @@ export interface operations {
                 status?: ("queued" | "preparing" | "running" | "waiting_for_approval" | "succeeded" | "failed" | "cancelled" | "timed_out" | "pending") | null;
                 /** @description Only runs that have not finished. */
                 active?: boolean;
+                /** @description run, chat, api or test. */
+                kind?: ("run" | "chat" | "api" | "test") | null;
+                /** @description Text to find in the run's input or output. */
+                q?: string | null;
+                /** @description Runs created at or after this ISO date or date-time. */
+                since?: string | null;
+                /** @description Runs created before this ISO date-time; a date includes the whole day. */
+                until?: string | null;
+                /** @description Only runs of this version number (needs agent_id). */
+                version?: number | null;
                 limit?: number;
                 offset?: number;
             };
@@ -4297,6 +6057,273 @@ export interface operations {
             };
         };
     };
+    list_cases_api_v1_agents__agent_id__test_cases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestCaseOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_case_api_v1_agents__agent_id__test_cases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestCaseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestCaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggestions_api_v1_agents__agent_id__test_cases_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_case_api_v1_agents__agent_id__test_cases__case_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestCaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_case_api_v1_agents__agent_id__test_cases__case_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_case_api_v1_agents__agent_id__test_cases__case_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestCasePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestCaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_case_api_v1_agents__agent_id__test_cases__case_id__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunOptions"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluate_case_api_v1_agents__agent_id__test_cases__case_id__evaluate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     invoke_api_v1_published__agent_id__runs_post: {
         parameters: {
             query?: never;
@@ -4481,6 +6508,70 @@ export interface operations {
             };
         };
     };
+    check_local_api_v1_ollabridge_local_get: {
+        parameters: {
+            query?: {
+                server_url?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_local_api_v1_ollabridge_local_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_marketplace_agents_api_v1_marketplace_agents_get: {
         parameters: {
             query?: {
@@ -4624,6 +6715,12 @@ export interface operations {
                 method?: string | null;
                 /** @description Substring match on path. */
                 path?: string | null;
+                /** @description Exact account name or id. */
+                actor?: string | null;
+                /** @description Status code class. */
+                status?: ("2xx" | "3xx" | "4xx" | "5xx") | null;
+                /** @description Paging: records listed after this record id. */
+                after_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -4638,6 +6735,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_draft_api_v1_drafts__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_draft_api_v1_drafts__draft_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftApprovalOut"];
                 };
             };
             /** @description Validation Error */

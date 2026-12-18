@@ -13,6 +13,13 @@ Endpoints (``/api/v1/ollabridge``) — the same verbs the demo Space serves:
 - ``GET  /status``  is this account paired, and against which server?
 - ``POST /unpair``  forget a pairing and its token
 - ``GET  /models``  models reachable through the paired (or configured) server
+- ``GET  /local``   look for a self-hosted gateway (default: this computer) and say what it needs
+- ``POST /local``   connect a self-hosted gateway: nothing when it trusts this computer, else a
+  pairing code from its dashboard or one of its API keys
+
+Two pairing protocols exist. OllaBridge Cloud exchanges codes at ``/device/pair-simple``; a
+self-hosted gateway (``ollabridge start``) publishes ``/pair/info`` and exchanges codes at
+``/pair``. The server is asked which one it is before a code is sent.
 
 The pre-1.0 paths under ``/api/ollabridge`` (``/pair``, ``/status``,
 ``/status/{project_id}``, ``/unpair``, ``/models``) are kept and accept the old
@@ -21,11 +28,11 @@ The pre-1.0 paths under ``/api/ollabridge`` (``/pair``, ``/status``,
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any, Literal
 
 import httpx
 import structlog
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import AliasChoices, BaseModel, Field
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,6 +56,13 @@ legacy_router = APIRouter(prefix="/api/ollabridge", include_in_schema=False)
 log = structlog.get_logger("ollabridge")
 
 KIND = "ollabridge"
+#: The gateway's default address on this computer. 127.0.0.1 rather than localhost: on
+#: Windows, localhost tries IPv6 first, which stalls every request to a gateway running in
+#: WSL by the TCP connect timeout (about 21 seconds).
+LOCAL_SERVER_URL = "http://127.0.0.1:11435"
+#: The device name this platform gives itself when it pairs with a self-hosted gateway.
+DEVICE_LABEL = "Agent Generator"
+Needs = Literal["nothing", "pairing_code", "api_key"]
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 Db = Annotated[AsyncSession, Depends(get_session)]
@@ -100,6 +114,41 @@ class UnpairIn(BaseModel):
     )
 
 
+class GatewayOut(BaseModel):
+    """A self-hosted OllaBridge gateway, as this server sees it."""
+
+    server_url: str
+    auth_mode: str
+    #: What connecting needs: nothing (the gateway trusts requests from this computer), a
+    #: pairing code from its dashboard, or one of its API keys.
+    needs: Needs
+    #: Models the gateway lists for this server (empty until a credential is given).
+    models: list[str] = []
+
+
+class LocalIn(BaseModel):
+    server_url: str = Field(
+        default=LOCAL_SERVER_URL,
+        min_length=8,
+        max_length=512,
+        description="The OllaBridge gateway on this computer or network.",
+    )
+    name: str = Field(default="OllaBridge (local)", min_length=1, max_length=80)
+    code: str | None = Field(
+        default=None,
+        min_length=4,
+        max_length=16,
+        description="Pairing code from the gateway's dashboard, when it requires pairing.",
+    )
+    api_key: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=4096,
+        description="One of the gateway's API keys, when it requires one.",
+    )
+    agent_id: str | None = None
+
+
 class PairingModelsOut(BaseModel):
     models: list[str]
     server_url: str
@@ -117,16 +166,91 @@ def _not_ollabridge() -> ApiError:
     )
 
 
+def _unreachable() -> ApiError:
+    return ApiError(502, "ollabridge_unreachable", "Could not reach the OllaBridge server.")
+
+
+def _not_a_gateway() -> ApiError:
+    return ApiError(
+        422,
+        "not_an_ollabridge_gateway",
+        "No OllaBridge gateway answers at that address. Check that OllaBridge is running "
+        "(ollabridge start) and that the address and port are right.",
+    )
+
+
+async def _gateway_info(root: str) -> dict[str, Any] | None:
+    """A self-hosted gateway's public ``/pair/info``; None when the server is not one."""
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            reply = await client.get(f"{root}/pair/info")
+    except httpx.HTTPError as exc:
+        raise _unreachable() from exc
+    if reply.status_code != 200:
+        return None
+    try:
+        payload = reply.json()
+    except ValueError:
+        return None  # e.g. a web page: not a gateway
+    if not isinstance(payload, dict) or not isinstance(payload.get("auth_mode"), str):
+        return None
+    return payload
+
+
+def _needs(info: dict[str, Any]) -> Needs:
+    if info.get("local_trust") is True:
+        return "nothing"
+    if info.get("pairing_enabled") is True or info.get("pairing") is True:
+        return "pairing_code"
+    return "api_key"
+
+
+def _token_from(reply: httpx.Response) -> str:
+    try:
+        payload = reply.json()
+    except ValueError as exc:
+        raise ApiError(
+            502, "ollabridge_failed", "OllaBridge returned an unreadable answer."
+        ) from exc
+    token = None
+    if isinstance(payload, dict) and payload.get("ok") is not False:
+        token = payload.get("token") or payload.get("access_token")
+    if not token:
+        raise ApiError(502, "ollabridge_failed", "OllaBridge did not return a token.")
+    return str(token)
+
+
+async def _exchange_with_gateway(root: str, code: str) -> str:
+    """Trade a pairing code for a device token at a self-hosted gateway (``POST /pair``)."""
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            reply = await client.post(f"{root}/pair", json={"code": code, "label": DEVICE_LABEL})
+    except httpx.HTTPError as exc:
+        raise _unreachable() from exc
+    if reply.status_code in (400, 401, 403, 404):
+        raise ApiError(
+            400,
+            "pairing_code_invalid",
+            "That pairing code is unknown or has expired. Generate a new one in the "
+            "OllaBridge dashboard.",
+        )
+    if reply.status_code >= 400:
+        log.warning("ollabridge.pair_failed", status=reply.status_code)
+        raise ApiError(502, "ollabridge_failed", f"OllaBridge answered HTTP {reply.status_code}.")
+    return _token_from(reply)
+
+
 async def _exchange(base_url: str, code: str) -> str:
-    """Trade a pairing code for a token at the OllaBridge server."""
-    url = f"{_server_root(base_url)}/device/pair-simple"
+    """Trade a pairing code for a token, in the protocol the server speaks."""
+    root = _server_root(base_url)
+    if await _gateway_info(root) is not None:
+        return await _exchange_with_gateway(root, code)
+    url = f"{root}/device/pair-simple"
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
             reply = await client.post(url, json={"code": code})
     except httpx.HTTPError as exc:
-        raise ApiError(
-            502, "ollabridge_unreachable", "Could not reach the OllaBridge server."
-        ) from exc
+        raise _unreachable() from exc
     if reply.status_code == 404 or (reply.status_code == 400 and "expired" in reply.text.lower()):
         raise ApiError(
             400,
@@ -136,18 +260,7 @@ async def _exchange(base_url: str, code: str) -> str:
     if reply.status_code >= 400:
         log.warning("ollabridge.pair_failed", status=reply.status_code)
         raise ApiError(502, "ollabridge_failed", f"OllaBridge answered HTTP {reply.status_code}.")
-    try:
-        payload = reply.json()
-    except ValueError as exc:
-        raise ApiError(
-            502, "ollabridge_failed", "OllaBridge returned an unreadable answer."
-        ) from exc
-    token = None
-    if isinstance(payload, dict):
-        token = payload.get("token") or payload.get("access_token")
-    if not token:
-        raise ApiError(502, "ollabridge_failed", "OllaBridge did not return a token.")
-    return str(token)
+    return _token_from(reply)
 
 
 async def _connections(session: AsyncSession, user: User) -> list[ProviderConnection]:
@@ -184,8 +297,21 @@ async def _pair(body: PairIn, user: User, session: AsyncSession, settings: Setti
     if body.agent_id:
         agent = await agent_service.get_agent(session, user, body.agent_id)
     token = await _exchange(base_url, body.code)
+    row = await _save(session, user, base_url=base_url, name=body.name, token=token, agent=agent)
+    return _paired(base_url, row, agent)
 
-    # Pairing the same server again refreshes its token instead of piling up connections.
+
+async def _save(
+    session: AsyncSession,
+    user: User,
+    *,
+    base_url: str,
+    name: str,
+    token: str | None,
+    agent: Project | None,
+) -> ProviderConnection:
+    """Store the server as an ``ollabridge`` connection, and its token if it has one."""
+    # Connecting the same server again refreshes it instead of piling up connections.
     existing = await model_gateway.list_connection_rows(session, user.id)
     row = next((r for r in existing if r.kind == KIND and r.base_url == base_url), None)
     if row is None:
@@ -196,17 +322,25 @@ async def _pair(body: PairIn, user: User, session: AsyncSession, settings: Setti
                 f"You can keep up to {MAX_CONNECTIONS} connections.",
             )
         row = ProviderConnection(
-            owner_id=user.id, name=body.name.strip(), kind=KIND, base_url=base_url, has_key=True
+            owner_id=user.id, name=name.strip(), kind=KIND, base_url=base_url, has_key=False
         )
         session.add(row)
         analytics.record(session, "connection_created", user.id, {"kind": KIND})
-    row.has_key = True
+    had_key = row.has_key
+    row.has_key = token is not None
     row.last_test = None
     await session.flush()
     if agent is not None:
         agent.connection_id = row.id
     await session.commit()  # before the secrets backend writes on its own connection
-    await get_secrets_backend().put(provider_scope(row.id), model_gateway.API_KEY_NAME, token)
+    if token is not None:
+        await get_secrets_backend().put(provider_scope(row.id), model_gateway.API_KEY_NAME, token)
+    elif had_key:
+        await delete_scope(provider_scope(row.id))
+    return row
+
+
+def _paired(base_url: str, row: ProviderConnection, agent: Project | None) -> PairOut:
     agent_id = agent.id if agent else None
     return PairOut(
         server_url=_server_root(base_url),
@@ -214,6 +348,69 @@ async def _pair(body: PairIn, user: User, session: AsyncSession, settings: Setti
         agent_id=agent_id,
         project_id=agent_id,
     )
+
+
+async def _local_gateway(server_url: str) -> tuple[str, dict[str, Any]]:
+    """Validate the address like any endpoint a user supplies, and ask the gateway about itself."""
+    base_url = await model_gateway.validate_model_url(server_url)
+    info = await _gateway_info(_server_root(base_url))
+    if info is None:
+        raise _not_a_gateway()
+    return base_url, info
+
+
+async def _check_local(server_url: str, user: User) -> GatewayOut:
+    limiter.check(f"ollabridge-local:{user.id}", 30)
+    base_url, info = await _local_gateway(server_url)
+    needs = _needs(info)
+    models: list[str] = []
+    if needs == "nothing":
+        models = await model_gateway.list_models(
+            model_gateway.ResolvedConnection(
+                id="", kind=KIND, name="OllaBridge", base_url=base_url, api_key=None
+            )
+        )
+    return GatewayOut(
+        server_url=_server_root(base_url),
+        auth_mode=str(info["auth_mode"]),
+        needs=needs,
+        models=models,
+    )
+
+
+async def _connect_local(body: LocalIn, user: User, session: AsyncSession) -> PairOut:
+    limiter.check(f"ollabridge-pair:{user.id}", 10)
+    base_url, info = await _local_gateway(body.server_url)
+    agent: Project | None = None
+    if body.agent_id:
+        agent = await agent_service.get_agent(session, user, body.agent_id)
+    token: str | None = None
+    if body.code:
+        token = await _exchange_with_gateway(_server_root(base_url), body.code)
+    elif body.api_key:
+        token = body.api_key
+    elif _needs(info) == "pairing_code":
+        raise ApiError(
+            400,
+            "ollabridge_needs_pairing",
+            "This OllaBridge gateway requires pairing: generate a code in its dashboard and "
+            "enter it here.",
+        )
+    elif _needs(info) == "api_key":
+        raise ApiError(
+            400,
+            "ollabridge_needs_key",
+            "This OllaBridge gateway requires one of its API keys. Enter one, or turn on local "
+            "trust or pairing in its dashboard.",
+        )
+    # Checked before anything is saved: a connection that cannot list models is not stored.
+    await model_gateway.list_models(
+        model_gateway.ResolvedConnection(
+            id="", kind=KIND, name=body.name, base_url=base_url, api_key=token
+        )
+    )
+    row = await _save(session, user, base_url=base_url, name=body.name, token=token, agent=agent)
+    return _paired(base_url, row, agent)
 
 
 async def _drop(session: AsyncSession, user: User, rows: list[ProviderConnection]) -> None:
@@ -325,6 +522,26 @@ async def models(
 ) -> PairingModelsOut:
     """Models reachable through the paired (or configured) OllaBridge server."""
     return await _models(connection_id, user, session, settings)
+
+
+@router.get("/local", response_model=GatewayOut)
+async def check_local(
+    user: CurrentUser,
+    server_url: Annotated[str, Query(min_length=8, max_length=512)] = LOCAL_SERVER_URL,
+) -> GatewayOut:
+    """Look for a self-hosted OllaBridge gateway and say what connecting to it needs."""
+    return await _check_local(server_url, user)
+
+
+@router.post("/local", response_model=PairOut, status_code=201)
+async def connect_local(body: LocalIn, user: CurrentUser, session: Db) -> PairOut:
+    """Connect a self-hosted OllaBridge gateway as a model connection.
+
+    A gateway that trusts this computer needs nothing. Otherwise send a pairing code from
+    its dashboard (exchanged here for a device token, stored encrypted) or one of its API
+    keys. The credential is checked by listing models before anything is saved.
+    """
+    return await _connect_local(body, user, session)
 
 
 # ── pre-1.0 paths ────────────────────────────────────────────────────

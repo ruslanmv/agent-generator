@@ -1,18 +1,21 @@
-// Create: describe the job → review and edit the draft → create the agent.
+// Create: describe the job → (customize step by step) → review → create the agent.
 //
 // The draft is planned by the chosen model (or, if the user picks no model, by simple
-// keyword rules — and the screen says so). Nothing is saved until "Create agent"; the
-// specification shown is exactly the one stored as version 1.
+// keyword rules — and the screen says so). The fast path goes straight from the
+// description to the review; every step stays one click away. Nothing is saved until
+// "Create agent"; the specification shown is exactly the one stored as version 1, and the
+// preview is generated from it by the same code that creates the agent.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { agents } from '@/api/endpoints';
-import type { Plan, Spec } from '@/api/types';
+import type { NewAgentDefaults } from '@/api/settings';
+import type { Spec } from '@/api/types';
+import { studio } from '@/api/studio';
 import { ModelPicker, type ModelChoice } from '@/components/ModelPicker';
 import { Icon } from '@/components/icons/Icon';
 import { Button } from '@/components/primitives/Button';
 import { Input } from '@/components/primitives/Input';
-import { SpecEditor } from '@/components/spec/SpecEditor';
 import { InlineError, Notice } from '@/components/ui/feedback';
 import { Field, Select, Textarea } from '@/components/ui/forms';
 import { Page, Panel } from '@/components/ui/layout';
@@ -20,10 +23,20 @@ import { useToast } from '@/components/ui/Toast';
 import { usePrefs } from '@/lib/prefs';
 import { useCapabilities } from '@/lib/session';
 import { displayName, setModel } from '@/lib/spec-edit';
-import { useAction } from '@/lib/useAsync';
+import { applyNewAgentDefaults, initialModelChoice } from '@/lib/new-agent-defaults';
+import { usePreferences } from '@/lib/preferences';
+import { useProjects } from '@/lib/project-context';
+import { setFramework } from '@/lib/spec-structure';
+import { useAsync, useAction } from '@/lib/useAsync';
+import { useDocumentTitle } from '@/lib/use-document-title';
 import { tokens } from '@/styles/tokens';
-
-const DRAFT_KEY = 'ag.create.draft';
+import { WIZARD_STEPS, clearDraft, loadDraft, saveDraft, type Draft, type StepId } from './draft';
+import { FrameworkStep } from './FrameworkStep';
+import { ReviewStep } from './ReviewStep';
+import { SafetyStep } from './SafetyStep';
+import { TeamStep } from './TeamStep';
+import { ToolsStep } from './ToolsStep';
+import './wizard.css';
 
 const EXAMPLES = [
   'Answer questions about our HR policies from the PDFs I upload, and say which document each answer comes from.',
@@ -31,57 +44,83 @@ const EXAMPLES = [
   'Look at the sales CSV I upload and explain revenue by region and product.',
 ];
 
-interface Draft {
-  prompt: string;
-  choice: ModelChoice;
-  planner: 'auto' | 'model' | 'rules';
-  plan: Plan | null;
-  spec: Spec | null;
-  name: string;
-}
+type Update = (change: Partial<Draft>) => void;
 
-function loadDraft(): Draft {
-  try {
-    const raw = sessionStorage.getItem(DRAFT_KEY);
-    if (raw) return JSON.parse(raw) as Draft;
-  } catch {
-    /* ignore a corrupt draft */
+/**
+ * Apply the account's new-agent defaults to a freshly drafted specification and say what
+ * changed. A default framework goes through the catalogue, so options it does not
+ * support (such as an artifact format) are adjusted the same way as in the wizard.
+ */
+async function withAccountDefaults(
+  spec: Spec,
+  defaults: NewAgentDefaults | undefined,
+): Promise<{ spec: Spec; applied: string[] }> {
+  if (!defaults) return { spec, applied: [] };
+  let next = applyNewAgentDefaults(spec, { ...defaults, framework: null });
+  const applied: string[] = [];
+  if (JSON.stringify(next.limits) !== JSON.stringify(spec.limits)) applied.push('limits per run');
+  if (JSON.stringify(next.memory) !== JSON.stringify(spec.memory)) applied.push('memory');
+  if (JSON.stringify(next.knowledge) !== JSON.stringify(spec.knowledge)) applied.push('passages per document search');
+  if (defaults.framework && defaults.framework !== spec.framework) {
+    const entry = (await studio.frameworks()).frameworks.find((f) => f.spec_id === defaults.framework);
+    if (entry) {
+      next = setFramework(next, entry);
+      applied.push(`framework (${entry.name})`);
+    }
   }
-  return { prompt: '', choice: { connectionId: '', model: '' }, planner: 'auto', plan: null, spec: null, name: '' };
+  return { spec: next, applied };
 }
 
 export function CreatePage() {
   const [draft, setDraft] = useState<Draft>(loadDraft);
-  const update = useCallback((change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change })), []);
+  const update = useCallback<Update>((change) => setDraft((d) => ({ ...d, ...change })), []);
+  useEffect(() => saveDraft(draft), [draft]);
 
+  // Offer the account's new-agent defaults once per draft, never over the user's own choice.
+  const { status, preferences } = usePreferences();
   useEffect(() => {
-    try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    } catch {
-      /* storage full or unavailable */
-    }
-  }, [draft]);
+    if (status !== 'ready' || !preferences || draft.defaultsSeeded) return;
+    const untouched = !draft.plan && !draft.choice.connectionId && !draft.choice.model;
+    const defaults = preferences.new_agent;
+    update({
+      defaultsSeeded: true,
+      ...(untouched ? { choice: initialModelChoice(defaults), planner: defaults.planner ?? 'auto' } : {}),
+    });
+  }, [status, preferences, draft.defaultsSeeded, draft.plan, draft.choice, update]);
+  useDocumentTitle('Create');
 
-  if (draft.plan && draft.spec) return <Review draft={draft} update={update} />;
-  return <Describe draft={draft} update={update} />;
+  if (!draft.plan || !draft.spec || draft.step === 'describe') return <Describe draft={draft} update={update} />;
+  return <Wizard draft={draft} update={update} />;
 }
 
-function Describe({ draft, update }: { draft: Draft; update: (d: Partial<Draft>) => void }) {
+function Describe({ draft, update }: { draft: Draft; update: Update }) {
   const { developer } = usePrefs();
+  // Account defaults are applied to the drafted spec, so drafting waits until they are
+  // known; if they cannot be loaded, the page says the draft starts without them.
+  const { status: defaultsStatus, preferences } = usePreferences();
   const onChoice = useCallback((choice: ModelChoice) => update({ choice }), [update]);
+  const hasDraft = Boolean(draft.plan && draft.spec);
+  const usesModel = Boolean(draft.choice.connectionId && draft.choice.model);
+  // "auto" picks the model when one is chosen; a fixed planner (Developer mode, or the
+  // account default) is sent as is, and the server reports an error rather than switching.
+  const planner = draft.planner === 'auto' ? (usesModel ? 'model' : 'rules') : draft.planner;
   const plan = useAction(async () => {
-    const usesModel = Boolean(draft.choice.connectionId && draft.choice.model);
     const result = await agents.plan({
       prompt: draft.prompt.trim(),
-      planner: developer ? draft.planner : usesModel ? 'model' : 'rules',
+      planner,
       connection_id: draft.choice.connectionId || null,
       model: draft.choice.model || null,
     });
     let spec = result.spec;
     if (usesModel && spec.llm?.model !== draft.choice.model) spec = setModel(spec, draft.choice.model);
-    update({ plan: result, spec, name: displayName(spec) });
+    const { spec: withDefaults, applied } = await withAccountDefaults(spec, preferences?.new_agent);
+    update({ plan: result, spec: withDefaults, name: displayName(withDefaults), step: 'review', appliedDefaults: applied });
   });
-  const canSubmit = draft.prompt.trim().length >= 8 && !plan.busy && (!draft.choice.connectionId || Boolean(draft.choice.model));
+  const canSubmit =
+    draft.prompt.trim().length >= 8 &&
+    !plan.busy &&
+    defaultsStatus !== 'loading' &&
+    (!draft.choice.connectionId || Boolean(draft.choice.model));
 
   return (
     <Page width={820}>
@@ -90,6 +129,21 @@ function Describe({ draft, update }: { draft: Draft; update: (d: Partial<Draft>)
       <p className="ag-body" style={{ margin: '0 0 24px', color: tokens.ink3, maxWidth: 620 }}>
         Describe the job in a sentence or two. You&apos;ll review and edit everything before the agent is created.
       </p>
+
+      {hasDraft && (
+        <div style={{ marginBottom: 20 }}>
+          <Notice
+            title="You have a draft in progress"
+            action={
+              <Button size="sm" variant="ghost" onClick={() => update({ step: 'review' })}>
+                Back to the draft
+              </Button>
+            }
+          >
+            Drafting again replaces it.
+          </Notice>
+        </div>
+      )}
 
       <form
         onSubmit={(e) => {
@@ -117,15 +171,8 @@ function Describe({ draft, update }: { draft: Draft; update: (d: Partial<Draft>)
                 key={example}
                 type="button"
                 onClick={() => update({ prompt: example })}
-                style={{
-                  border: `1px solid ${tokens.border}`,
-                  background: '#fff',
-                  padding: '4px 10px',
-                  fontSize: 12,
-                  color: tokens.ink2,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
+                className="ag-pill ag-pill-wrap"
+                style={{ cursor: 'pointer', background: tokens.panel }}
               >
                 {example.length > 64 ? `${example.slice(0, 62)}…` : example}
               </button>
@@ -141,6 +188,11 @@ function Describe({ draft, update }: { draft: Draft; update: (d: Partial<Draft>)
                 Without a model, the draft is made from keywords in your description — no AI is used for it. You can still edit it, and choose a model to run the agent later.
               </div>
             )}
+            {!developer && draft.planner !== 'auto' && (
+              <div className="ag-small">
+                Drafting: {draft.planner === 'model' ? 'with the chosen model only' : 'from keyword rules only'} (your default in Settings → Defaults).
+              </div>
+            )}
             {developer && (
               <Field label="Planner" hint="Auto uses the model when one is chosen. There is no silent fallback: if the model fails, you see the error.">
                 <Select value={draft.planner} onChange={(e) => update({ planner: e.target.value as Draft['planner'] })}>
@@ -153,13 +205,18 @@ function Describe({ draft, update }: { draft: Draft; update: (d: Partial<Draft>)
           </div>
         </Panel>
 
+        {defaultsStatus === 'error' && (
+          <div className="ag-small" role="status">
+            Your new-agent defaults (Settings → Defaults) could not be loaded, so this draft starts without them.
+          </div>
+        )}
         <InlineError error={plan.error} />
         <div className="ag-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-          <Link to="/templates" style={{ color: tokens.accent, fontSize: 14 }}>
+          <Link to="/marketplace" style={{ color: tokens.accent, fontSize: 14 }}>
             Or start from a template <Icon name="arrow" size={12} />
           </Link>
           <Button type="submit" variant="primary" disabled={!canSubmit}>
-            {plan.busy ? 'Drafting…' : 'Draft my agent'} <Icon name="arrow" size={14} />
+            {plan.busy ? 'Drafting…' : defaultsStatus === 'loading' ? 'Loading your defaults…' : 'Draft my agent'} <Icon name="arrow" size={14} />
           </Button>
         </div>
       </form>
@@ -167,17 +224,35 @@ function Describe({ draft, update }: { draft: Draft; update: (d: Partial<Draft>)
   );
 }
 
-function Review({ draft, update }: { draft: Draft; update: (d: Partial<Draft>) => void }) {
+function Wizard({ draft, update }: { draft: Draft; update: Update }) {
   const capabilities = useCapabilities();
   const { developer } = usePrefs();
   const navigate = useNavigate();
+  const projects = useProjects();
   const toast = useToast();
+  const catalogue = useAsync(() => studio.frameworks(), []);
   const plan = draft.plan!;
   const spec = draft.spec!;
+  const step = draft.step as Exclude<StepId, 'describe'>;
+  const index = WIZARD_STEPS.findIndex((s) => s.id === step);
+  const current = WIZARD_STEPS[index] ?? WIZARD_STEPS[WIZARD_STEPS.length - 1];
+  const framework = useMemo(() => catalogue.data?.frameworks.find((f) => f.spec_id === spec.framework), [catalogue.data, spec.framework]);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  const setSpec = useCallback((next: typeof spec) => update({ spec: next }), [update]);
+  const goTo = useCallback((next: StepId) => update({ step: next }), [update]);
   const onChoice = useCallback(
     (choice: ModelChoice) => update({ choice, spec: choice.model ? setModel(spec, choice.model) : spec }),
     [update, spec],
   );
+
+  useEffect(() => {
+    // Move focus to the step heading so keyboard and screen-reader users land on the new step.
+    heading.current?.focus({ preventScroll: false });
+    window.scrollTo({ top: 0 });
+    // On narrow screens the step bar scrolls sideways: keep the current step in view.
+    document.querySelector('.ag-wizard-steps [aria-current="step"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [step]);
 
   const create = useAction(async () => {
     const agent = await agents.create({
@@ -186,66 +261,101 @@ function Review({ draft, update }: { draft: Draft; update: (d: Partial<Draft>) =
       connection_id: draft.choice.connectionId || null,
       planner: plan.planner,
     });
-    sessionStorage.removeItem(DRAFT_KEY);
+    clearDraft();
     toast('Agent created');
-    navigate(`/agents/${agent.id}`);
+    void projects.reload();
+    navigate(`/projects/${agent.id}`);
   });
 
+  const identity = (
+    <Panel title="Name and model">
+      <div className="ag-stack">
+        <Field label="Name" htmlFor="agent-name">
+          <Input id="agent-name" value={draft.name} maxLength={80} onChange={(e) => update({ name: e.target.value })} />
+        </Field>
+        <ModelPicker value={draft.choice} onChange={onChoice} allowNone noneLabel="Choose later" />
+      </div>
+    </Panel>
+  );
+
   return (
-    <Page width={900}>
-      <button
-        type="button"
-        onClick={() => update({ plan: null, spec: null })}
-        style={{ background: 'none', border: 'none', color: tokens.ink3, cursor: 'pointer', padding: 0, fontSize: 13, marginBottom: 14 }}
-      >
-        <Icon name="arrow-l" size={12} /> Back to the description
-      </button>
-      <h1 className="ag-h2" style={{ margin: '0 0 6px' }}>Review your agent</h1>
-      <p className="ag-body" style={{ margin: '0 0 20px', color: tokens.ink3 }}>
-        Check what it will do and what it may access. Nothing is saved until you create it.
+    <Page width={980}>
+      <div className="ag-eyebrow" style={{ marginBottom: 10 }}>Create an agent</div>
+      <h1 ref={heading} tabIndex={-1} className="ag-h2" style={{ margin: '0 0 6px', outline: 'none' }}>
+        {current.title}
+      </h1>
+      <p className="ag-body" style={{ margin: '0 0 18px', color: tokens.ink3 }}>
+        {step === 'review'
+          ? 'Check what it will do and what it may access. Nothing is saved until you create it.'
+          : 'Changes apply to the draft right away. Nothing is saved until you create the agent.'}
       </p>
 
-      <div className="ag-stack" style={{ gap: 20 }}>
-        <Notice tone={plan.planner === 'model' ? 'info' : 'warn'} title={plan.planner === 'model' ? 'Designed by your model' : 'Drafted from keywords'}>
-          {plan.detail}
-          {developer && plan.usage && (
-            <span className="ag-mono" style={{ display: 'block', fontSize: 11, marginTop: 4 }}>
-              usage {JSON.stringify(plan.usage)}
-            </span>
-          )}
-        </Notice>
-        {plan.warnings.length > 0 && (
-          <Notice tone="warn" title="Worth checking">
-            <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{plan.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
-          </Notice>
-        )}
-        {plan.errors.length > 0 && (
-          <Notice tone="err" title="This draft cannot run yet">
-            <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{plan.errors.map((w) => <li key={w}>{w}</li>)}</ul>
-          </Notice>
-        )}
+      <nav aria-label="Creation steps">
+        <ol className="ag-wizard-steps">
+          <li>
+            <button type="button" onClick={() => goTo('describe')}>
+              <span className="ag-wizard-num" aria-hidden>
+                <Icon name="check" size={10} />
+              </span>
+              Describe
+            </button>
+          </li>
+          {WIZARD_STEPS.map((s, i) => (
+            <li key={s.id}>
+              <button type="button" aria-current={s.id === step ? 'step' : undefined} onClick={() => goTo(s.id)}>
+                <span className="ag-wizard-num" aria-hidden>
+                  {i + 1}
+                </span>
+                {s.label}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
 
-        <Panel title="Name and model">
-          <div className="ag-stack">
-            <Field label="Name" htmlFor="agent-name">
-              <Input id="agent-name" value={draft.name} maxLength={80} onChange={(e) => update({ name: e.target.value })} />
-            </Field>
-            <ModelPicker value={draft.choice} onChange={onChoice} allowNone noneLabel="Choose later" />
+      {step === 'framework' && <FrameworkStep spec={spec} onChange={setSpec} catalogue={catalogue} developer={developer} />}
+      {step === 'team' && <TeamStep spec={spec} onChange={setSpec} catalog={capabilities.tools} developer={developer} />}
+      {step === 'tools' && <ToolsStep spec={spec} onChange={setSpec} catalog={capabilities.tools} />}
+      {step === 'safety' && <SafetyStep spec={spec} onChange={setSpec} catalog={capabilities.tools} onEditTools={() => goTo('tools')} />}
+      {step === 'review' && (
+        <ReviewStep
+          spec={spec}
+          plan={plan}
+          catalog={capabilities.tools}
+          framework={framework}
+          developer={developer}
+          onChange={setSpec}
+          goTo={goTo}
+          identity={identity}
+          appliedDefaults={draft.appliedDefaults}
+        />
+      )}
+
+      <div className="ag-wizard-footer">
+        <Button variant="ghost" onClick={() => goTo(index > 0 ? WIZARD_STEPS[index - 1].id : 'describe')} disabled={create.busy}>
+          <Icon name="arrow-l" size={13} /> {index > 0 ? WIZARD_STEPS[index - 1].label : 'Description'}
+        </Button>
+        {step === 'review' ? (
+          <div className="ag-row" style={{ gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <Button variant="ghost" onClick={() => goTo('framework')} disabled={create.busy}>
+              Customize step by step
+            </Button>
+            <Button variant="primary" onClick={() => void create.run()} disabled={create.busy || !draft.name.trim()}>
+              {create.busy ? 'Creating…' : 'Create agent'}
+            </Button>
           </div>
-        </Panel>
-
-        <SpecEditor spec={spec} onChange={(next) => update({ spec: next })} catalog={capabilities.tools} developer={developer} />
-
-        <InlineError error={create.error} />
-        <div className="ag-row" style={{ justifyContent: 'flex-end', gap: 10, paddingBottom: 24 }}>
-          <Button variant="ghost" onClick={() => update({ plan: null, spec: null })} disabled={create.busy}>
-            Back
-          </Button>
-          <Button variant="primary" onClick={() => void create.run()} disabled={create.busy || !draft.name.trim()}>
-            {create.busy ? 'Creating…' : 'Create agent'}
-          </Button>
-        </div>
+        ) : (
+          <div className="ag-row" style={{ gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <Button variant="quiet" onClick={() => goTo('review')}>
+              Skip to review
+            </Button>
+            <Button variant="primary" onClick={() => goTo(WIZARD_STEPS[index + 1].id)}>
+              Next: {WIZARD_STEPS[index + 1].label} <Icon name="arrow" size={13} />
+            </Button>
+          </div>
+        )}
       </div>
+      {step === 'review' && <InlineError error={create.error} />}
     </Page>
   );
 }

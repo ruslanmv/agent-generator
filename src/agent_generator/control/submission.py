@@ -7,12 +7,14 @@ run identically regardless of how the output arrived.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from agent_generator.artifacts.canonical import normalize_newlines
 from agent_generator.contracts.validation import DependencyChange
 
 # Directories never scanned (noise / vendored / VCS).
@@ -135,4 +137,81 @@ def from_patch(diff: str) -> Submission:
     return Submission(changed_paths=tuple(dict.fromkeys(changed)), files=files, has_full_tree=False)
 
 
-__all__ = ["Submission", "from_request", "scan_repo", "scan_zip", "from_patch"]
+@dataclass(frozen=True)
+class ChangedFileEvidence:
+    """What was actually found on disk for one changed path.
+
+    ``state`` is ``text`` (content scanned), ``binary`` or ``too_large`` (hashed but not
+    scanned) or ``deleted`` (absent from the working tree). ``sha256`` digests the
+    LF-normalized text or the raw bytes; it is ``None`` for a deleted path.
+    """
+
+    path: str
+    state: str
+    sha256: str | None
+
+
+def _workspace_relative(root: Path, raw: str) -> str:
+    candidate = Path(raw)
+    full = candidate if candidate.is_absolute() else root / candidate
+    resolved = full.resolve()
+    if resolved != root and root not in resolved.parents:
+        raise ValueError(f"{raw}: outside the workspace {root}")
+    return resolved.relative_to(root).as_posix()
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def scan_changed(
+    root: str | Path, paths: list[str] | tuple[str, ...]
+) -> tuple[Submission, list[ChangedFileEvidence]]:
+    """Read the changed files from a working tree so checks see their real content.
+
+    Paths are relative to ``root`` (absolute paths must lie inside it; symlinks may not
+    escape it). A path that does not exist is recorded as deleted. Only the listed files
+    are read, so the result is scoped to the change set, not the whole tree.
+    """
+    base = Path(root).resolve()
+    files: dict[str, str] = {}
+    evidence: dict[str, ChangedFileEvidence] = {}
+    for raw in paths:
+        rel = _workspace_relative(base, raw)
+        if rel == "." or rel in evidence:
+            continue
+        full = base / rel
+        if not full.exists():
+            evidence[rel] = ChangedFileEvidence(rel, "deleted", None)
+            continue
+        if not full.is_file():
+            raise ValueError(f"{raw}: not a file")
+        if full.stat().st_size > _MAX_BYTES:
+            evidence[rel] = ChangedFileEvidence(rel, "too_large", _sha256_file(full))
+            continue
+        data = full.read_bytes()
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            evidence[rel] = ChangedFileEvidence(rel, "binary", hashlib.sha256(data).hexdigest())
+            continue
+        files[rel] = text
+        digest = hashlib.sha256(normalize_newlines(text).encode("utf-8")).hexdigest()
+        evidence[rel] = ChangedFileEvidence(rel, "text", digest)
+    submission = Submission(changed_paths=tuple(evidence), files=files, has_full_tree=False)
+    return submission, list(evidence.values())
+
+
+__all__ = [
+    "ChangedFileEvidence",
+    "Submission",
+    "from_request",
+    "scan_changed",
+    "scan_repo",
+    "scan_zip",
+    "from_patch",
+]

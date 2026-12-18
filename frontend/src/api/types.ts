@@ -24,6 +24,8 @@ export type Diagnostics = S['DiagnosticsOut'];
 export type DiagnosticCheck = S['CheckOut'];
 export type PairingStatus = S['PairingStatusOut'];
 export type PairResult = S['PairOut'];
+export type LocalGateway = S['GatewayOut'];
+export type LocalGatewayInput = S['LocalIn'];
 
 export type Spec = S['ProjectSpec'];
 export type SpecAgent = S['AgentSpec'];

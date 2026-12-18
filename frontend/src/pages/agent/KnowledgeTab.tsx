@@ -35,7 +35,7 @@ export function KnowledgeTab({ agent, reload: reloadAgent }: AgentTabProps) {
       <Page width={820}>
         <Notice title="Documents are turned off for this agent">
           Turn on “Answer from my documents” in the{' '}
-          <Link to={`/agents/${agent.id}/tools`} style={{ color: tokens.accent }}>Tools</Link> tab. That creates a new version of the agent with document search.
+          <Link to={`/projects/${agent.id}/tools`} style={{ color: tokens.accent }}>Tools</Link> tab. That creates a new version of the agent with document search.
         </Notice>
       </Page>
     );

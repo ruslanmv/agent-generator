@@ -1,7 +1,9 @@
 """Call a published agent with its own API key.
 
 This is the hosted publishing target: ``POST /api/v1/agents/{id}/publish`` returns an
-endpoint and a key; holders of that key can run the agent — and nothing else.
+endpoint and a key; holders of that key can run the agent — and nothing else. Calls run the
+version pinned at publish time (agents published before pinning existed follow the
+current version).
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.agents import hash_publish_key
 from app.api.runs import CitationOut, RunError, RunStatus, UsageOut
+from app.db.models.platform import AgentVersion
 from app.db.models.project import Project
 from app.db.models.run import Run
 from app.db.models.user import User
@@ -63,6 +66,21 @@ async def _authorize(request: Request, session: AsyncSession, agent_id: str) -> 
     return agent
 
 
+async def _version_to_run(session: AsyncSession, agent: Project) -> AgentVersion:
+    """The pinned version; the current one only for rows published before pinning."""
+    if agent.published_version_id is None:
+        return await agent_service.get_version(session, agent)
+    version = await session.get(AgentVersion, agent.published_version_id)
+    if version is None or version.agent_id != agent.id:
+        raise ApiError(
+            409,
+            "published_version_missing",
+            "The version this endpoint was published with no longer exists. "
+            "The owner must publish the agent again.",
+        )
+    return version
+
+
 def _out(run: Run) -> PublishedRunOut:
     result = run.result or {}
     return PublishedRunOut(
@@ -100,7 +118,7 @@ async def invoke(agent_id: str, body: InvokeIn, request: Request, session: Db) -
         raise ApiError(
             401, "invalid_api_key", "The API key is missing or not valid for this agent."
         )
-    version = await agent_service.get_version(session, agent)
+    version = await _version_to_run(session, agent)
     run = await execution.enqueue_run(session, owner, agent, version, text=body.input, kind="api")
     await session.commit()
     execution.nudge()

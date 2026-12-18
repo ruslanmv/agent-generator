@@ -22,8 +22,8 @@ export function Stepper({ steps, current }: StepperProps) {
                 alignItems: 'center',
                 justifyContent: 'center',
                 border: `1px solid ${active || done ? tokens.ink : tokens.border}`,
-                background: active || done ? tokens.ink : '#fff',
-                color: active || done ? '#fff' : tokens.muted,
+                background: active || done ? tokens.accent : tokens.panel,
+                color: active || done ? tokens.onAccent : tokens.muted,
                 fontSize: 11,
               }}
             >

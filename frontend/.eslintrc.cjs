@@ -14,7 +14,7 @@ module.exports = {
     // Context hooks live next to their provider; that file reloads fully on edit, which is fine.
     'react-refresh/only-export-components': [
       'warn',
-      { allowConstantExport: true, allowExportNames: ['useSession', 'useCapabilities', 'usePrefs', 'useToast'] },
+      { allowConstantExport: true, allowExportNames: ['useSession', 'useCapabilities', 'usePrefs', 'useToast', 'useProjects', 'useSelectProject', 'usePreferences'] },
     ],
     '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
   },

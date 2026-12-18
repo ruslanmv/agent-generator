@@ -23,19 +23,18 @@ from typing import Callable, Optional
 from agent_generator import __version__
 from agent_generator.contracts import (
     BatchPlan,
-    ChangedFile,
     IdeaRequest,
     QualityLevel,
     ValidationReport,
-    ValidationRequest,
     ValidationViolation,
 )
+from agent_generator.control.snapshot import change_set_hash
+from agent_generator.control.submission import scan_changed
 from agent_generator.mb import (
     Store,
     _coder,
     _commit_ref,
     _engine,
-    _synthetic_tree_hash,
 )
 
 _EXIT = {"approved": 0, "not-run": 0, "needs-repair": 1, "rejected": 2}
@@ -199,6 +198,16 @@ def tool_prompt(
     }
 
 
+def _content_summary(evidence: list) -> dict:
+    """Which listed files had their content scanned, and which did not (and why)."""
+    return {
+        "files": [{"path": e.path, "state": e.state, "sha256": e.sha256} for e in evidence],
+        "scanned": sorted(e.path for e in evidence if e.state == "text"),
+        "deleted": sorted(e.path for e in evidence if e.state == "deleted"),
+        "not_scanned": sorted(e.path for e in evidence if e.state in ("binary", "too_large")),
+    }
+
+
 def tool_check(
     project_path: str,
     batch_id: Optional[str] = None,
@@ -229,19 +238,33 @@ def tool_check(
             "next_tool": "matrix_repair",
         }
 
+    # Validate the files' real content from the project directory, not just their names.
+    try:
+        submission, evidence = scan_changed(project_path, changed)
+    except (ValueError, OSError) as exc:
+        return {
+            "status": "error",
+            "exit_code": 2,
+            "issues": [],
+            "files_checked": [],
+            "message": f"Cannot read the changed files: {exc}",
+            "next_tool": "matrix_check",
+        }
+    changed = [e.path for e in evidence]
     report = _engine().validate_ai_coder_patch(
         bundle_id=project["project_id"],
         blueprint=blueprint,
-        request=ValidationRequest(
-            bundle_id=project["project_id"],
-            mode="patch",
-            changed_files=[ChangedFile(path=p) for p in changed],
-        ),
+        request=submission,
     )
     status = report.status.value
     store.batch_dir(ordinal).mkdir(parents=True, exist_ok=True)
     (store.batch_dir(ordinal) / "validation.json").write_text(
         report.model_dump_json(indent=2), encoding="utf-8"
+    )
+    content = _content_summary(evidence)
+    (store.batch_dir(ordinal) / "evidence.json").write_text(
+        json.dumps({"change_set_hash": change_set_hash(evidence), **content}, indent=2),
+        encoding="utf-8",
     )
     meta = store.load_batch(ordinal)
     meta["status"] = status
@@ -266,6 +289,8 @@ def tool_check(
         "exit_code": _EXIT.get(status, 2),
         "issues": issues,
         "files_checked": sorted(changed),
+        "content": content,
+        "scope": "changed-files",
         "score": report.score,
         "next_tool": "matrix_commit" if ui == "passed" else "matrix_repair",
     }
@@ -373,16 +398,35 @@ def tool_commit(
         files = data.get("files_changed") or data.get("changed_files") or []
 
     val_path = store.batch_dir(ordinal) / "validation.json"
-    if val_path.exists():
-        rep = ValidationReport.model_validate_json(val_path.read_text(encoding="utf-8"))
-        if rep.status.value != "approved":
-            return {
-                "status": "error",
-                "message": f"validation is {rep.status.value}; run matrix_check/matrix_repair until passed.",
-            }
+    evidence_path = store.batch_dir(ordinal) / "evidence.json"
+    if not val_path.exists() or not evidence_path.exists():
+        return {
+            "status": "error",
+            "message": "This batch has not been checked; run matrix_check first.",
+        }
+    rep = ValidationReport.model_validate_json(val_path.read_text(encoding="utf-8"))
+    if rep.status.value != "approved":
+        return {
+            "status": "error",
+            "message": f"validation is {rep.status.value}; run matrix_check/matrix_repair until passed.",
+        }
+    checked = json.loads(evidence_path.read_text(encoding="utf-8"))
+    if not files:
+        files = [f["path"] for f in checked.get("files", [])]
+    # Commit exactly what was validated: the files' content now must match the check.
+    try:
+        _, evidence = scan_changed(project_path, files)
+    except (ValueError, OSError) as exc:
+        return {"status": "error", "message": f"Cannot read the changed files: {exc}"}
+    tree_hash = change_set_hash(evidence)
+    if tree_hash != checked.get("change_set_hash"):
+        return {
+            "status": "error",
+            "message": "The files differ from what matrix_check validated; run matrix_check again.",
+        }
+    files = [e.path for e in evidence]
 
     commit_no = project["next_commit_no"]
-    tree_hash = _synthetic_tree_hash(files)
     ref = _commit_ref(project["project_id"], commit_no, tree_hash)
     store.save_commit(
         commit_no,
@@ -394,7 +438,9 @@ def tool_commit(
             "validation_status": "approved",
             "summary": meta["title"],
             "tree_hash": tree_hash,
+            "hash_scope": "changed-files",
             "changed": sorted(files),
+            "files": checked.get("files", []),
         },
     )
     # MCP-facing flat commit record under .matrix/commits/NNN.json
@@ -414,6 +460,7 @@ def tool_commit(
                 "model": model,
                 "files_changed": sorted(files),
                 "tree_hash": tree_hash,
+                "hash_scope": "changed-files",
                 "created_at": _now(),
             },
             indent=2,

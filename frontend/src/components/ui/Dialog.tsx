@@ -49,8 +49,9 @@ export function Dialog({
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(22,22,22,.45)',
-        zIndex: 60,
+        background: 'var(--ag-backdrop)',
+        zIndex: 80,
+        animation: 'ag-fade 120ms ease-out',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -64,21 +65,26 @@ export function Dialog({
         aria-label={title}
         tabIndex={-1}
         style={{
-          background: '#fff',
+          background: tokens.panel,
+          color: tokens.ink,
           width: '100%',
           maxWidth: width,
-          maxHeight: 'calc(100vh - 32px)',
+          maxHeight: 'calc(100dvh - 32px)',
           display: 'flex',
           flexDirection: 'column',
-          border: `1px solid ${tokens.borderStrong}`,
+          border: `1px solid ${tokens.border}`,
+          borderRadius: tokens.radiusXl,
+          boxShadow: tokens.shadowLg,
           outline: 'none',
+          overflow: 'hidden',
+          animation: 'ag-pop 150ms ease-out',
         }}
       >
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            padding: '14px 18px',
+            padding: '16px 20px',
             borderBottom: `1px solid ${tokens.border}`,
           }}
         >
@@ -89,17 +95,19 @@ export function Dialog({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: tokens.ink3 }}
+            className="ag-iconbtn"
+            style={{ width: 30, height: 30 }}
           >
             <Icon name="x" size={14} />
           </button>
         </div>
-        <div style={{ padding: 18, overflow: 'auto', flex: 1 }}>{children}</div>
+        <div style={{ padding: 20, overflow: 'auto', flex: 1 }}>{children}</div>
         {footer && (
           <div
             style={{
-              padding: '12px 18px',
+              padding: '12px 20px',
               borderTop: `1px solid ${tokens.border}`,
+              background: tokens.surface,
               display: 'flex',
               justifyContent: 'flex-end',
               gap: 8,

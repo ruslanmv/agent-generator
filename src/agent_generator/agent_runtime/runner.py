@@ -64,8 +64,12 @@ def run_agent(
     approvals: ApprovalHandler | None = None,
     env: Mapping[str, str] | None = None,
     tool_mode: str = "auto",
+    dry_run: bool = False,
 ) -> dict[str, Any]:
     """Execute the agent on ``user_input`` and return the result.
+
+    ``dry_run`` refuses every tool that changes external systems (catalogue ``writes``);
+    the refusal is reported to the model and in the trace, and no approval is requested.
 
     Raises :class:`~.executor.RunError` or :class:`~.llm.LLMError` on failure — a run either
     produces a real result or fails loudly.
@@ -104,11 +108,21 @@ def run_agent(
         files_dir=Path(files_dir) if files_dir else None,
         approvals=guarded_approvals if approvals is not None else None,
         cite=state.cite,
+        dry_run=dry_run,
     )
     executor = TaskExecutor(spec, client, toolbox, sink, state)
     prior = trim_history(spec, history)
 
     sink.emit("status", status="running")
+    if dry_run:
+        sink.emit(
+            "notice",
+            code="dry_run",
+            message=(
+                "Dry run: tools that change external systems are blocked and nothing is sent. "
+                "Read-only tools still run."
+            ),
+        )
     outputs = run_workflow(
         spec,
         lambda task, upstream: executor.run_task(task, text, history=prior, upstream=upstream),

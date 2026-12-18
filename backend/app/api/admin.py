@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
@@ -17,6 +17,7 @@ from app.db.models.project import Project
 from app.db.models.run import Run
 from app.db.models.user import User
 from app.db.session import get_session
+from app.errors import ApiError
 from app.security.deps import require_admin
 from app.services import execution
 from app.settings import Settings, get_settings
@@ -113,12 +114,37 @@ async def list_audit_events(
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     method: Annotated[str | None, Query()] = None,
     path: Annotated[str | None, Query(description="Substring match on path.")] = None,
+    actor: Annotated[
+        str | None, Query(max_length=128, description="Exact account name or id.")
+    ] = None,
+    status: Annotated[
+        Literal["2xx", "3xx", "4xx", "5xx"] | None, Query(description="Status code class.")
+    ] = None,
+    after_id: Annotated[
+        str | None,
+        Query(max_length=36, description="Paging: records listed after this record id."),
+    ] = None,
 ) -> list[AuditOut]:
-    stmt = select(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(limit)
+    stmt = (
+        select(AuditEvent).order_by(AuditEvent.created_at.desc(), AuditEvent.id.desc()).limit(limit)
+    )
     if method:
         stmt = stmt.where(AuditEvent.method == method.upper())
     if path:
         stmt = stmt.where(AuditEvent.path.contains(path))
+    if actor:
+        stmt = stmt.where((AuditEvent.actor_username == actor) | (AuditEvent.actor_id == actor))
+    if status:
+        low = int(status[0]) * 100
+        stmt = stmt.where(AuditEvent.status_code >= low, AuditEvent.status_code < low + 100)
+    if after_id:
+        anchor = await session.get(AuditEvent, after_id)
+        if anchor is None:
+            raise ApiError(404, "audit_event_not_found", "That audit record does not exist.")
+        stmt = stmt.where(
+            (AuditEvent.created_at < anchor.created_at)
+            | ((AuditEvent.created_at == anchor.created_at) & (AuditEvent.id < anchor.id))
+        )
     rows = (await session.execute(stmt)).scalars().all()
     return [
         AuditOut(

@@ -56,6 +56,8 @@ async def test_diagnostics_exercise_the_real_endpoint(client, alice, model):
     # Three chat requests reached the endpoint: plain, streaming, tool call.
     assert len(model.requests) == 3
     assert model.requests[1]["stream"] is True and "tools" in model.requests[2]
+    # Room for reasoning models to answer: with 16 tokens they replied with nothing.
+    assert all(r["max_tokens"] >= 256 for r in model.requests)
 
 
 async def test_diagnostics_warn_when_the_model_answers_in_text_instead_of_calling_the_tool(

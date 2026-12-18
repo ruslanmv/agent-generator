@@ -1,0 +1,8 @@
+/* Marketplace: filter toolbar and detail lists. Colours come from the theme tokens. */
+.ag-mk-toolbar { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
+.ag-mk-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--ag-ink2); }
+.ag-mk-list li + li { margin-top: 2px; }
+@media (max-width: 640px) {
+  .ag-mk-toolbar > * { flex: 1 1 100%; max-width: none !important; }
+  .ag-mk-toolbar .ag-select { width: 100% !important; }
+}

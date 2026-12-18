@@ -10,10 +10,12 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from agent_generator import __version__ as ENGINE_VERSION
 from agent_generator.agent_runtime import RUNTIME_VERSION
+from agent_generator.agent_runtime.tools import required_credentials
 from agent_generator.application import build_service
 from agent_generator.application.runtime_project import (
     RUNNABLE_FRAMEWORK,
@@ -24,17 +26,19 @@ from agent_generator.application.runtime_project import (
 )
 from agent_generator.domain.project_spec import ProjectSpec
 from pydantic import ValidationError
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
 from app.db.base import iso
-from app.db.models.platform import AgentVersion, KnowledgeFile
+from app.db.models.platform import AgentVersion, KnowledgeFile, ProviderConnection
 from app.db.models.project import Project
 from app.db.models.run import Run
+from app.db.models.test_case import TestCase
 from app.db.models.user import User
 from app.errors import ApiError
-from app.secrets import delete_scope
+from app.secrets import delete_scope, get_secrets_backend
+from app.services import knowledge, model_gateway
 from app.settings import get_settings
 
 
@@ -118,6 +122,112 @@ def generate_blocking(spec: ProjectSpec) -> GeneratedVersion:
 async def count_agents(session: AsyncSession, owner_id: str) -> int:
     stmt = select(func.count()).select_from(Project).where(Project.owner_id == owner_id)
     return int((await session.execute(stmt)).scalar_one())
+
+
+async def check_connection(session: AsyncSession, user: User, connection_id: str | None) -> None:
+    """Refuse a model connection the user cannot use (missing, not theirs, or unavailable)."""
+    if not connection_id:
+        return
+    if connection_id == model_gateway.MANAGED_ID:
+        if model_gateway.managed_connection(get_settings()) is None:
+            raise ApiError(
+                409, "model_not_configured", "Managed models are not available on this server."
+            )
+        return
+    await model_gateway.get_connection_row(session, user.id, connection_id)
+
+
+async def list_agents(
+    session: AsyncSession,
+    user: User,
+    *,
+    q: str | None = None,
+    limit: int = 100,
+    after: tuple[datetime, str] | None = None,
+) -> list[tuple[Project, AgentVersion | None]]:
+    """The user's agents, most recently changed first, with their current versions.
+
+    ``after`` is a keyset position ``(updated_at, id)``: only agents ordered after it
+    are returned (used for cursor pagination).
+    """
+    stmt = (
+        select(Project)
+        .where(Project.owner_id == user.id)
+        .order_by(Project.updated_at.desc(), Project.id.desc())
+        .limit(limit)
+    )
+    if q:
+        needle = f"%{q.strip()}%"
+        stmt = stmt.where(Project.name.ilike(needle) | Project.description.ilike(needle))
+    if after is not None:
+        updated_at, agent_id = after
+        stmt = stmt.where(
+            or_(
+                Project.updated_at < updated_at,
+                and_(Project.updated_at == updated_at, Project.id < agent_id),
+            )
+        )
+    agents = list((await session.execute(stmt)).scalars().all())
+    ids = [a.current_version_id for a in agents if a.current_version_id]
+    versions: dict[str, AgentVersion] = {}
+    if ids:
+        rows = (
+            (await session.execute(select(AgentVersion).where(AgentVersion.id.in_(ids))))
+            .scalars()
+            .all()
+        )
+        versions = {row.id: row for row in rows}
+    return [(a, versions.get(a.current_version_id or "")) for a in agents]
+
+
+async def describe_agent(session: AsyncSession, user: User, agent: Project) -> dict[str, Any]:
+    """Everything the agent page shows: summary, current version, bindings and setup.
+
+    Secret *names* only — values never leave the secrets backend.
+    """
+    version: AgentVersion | None = None
+    if agent.current_version_id:
+        version = await get_version(session, agent)
+    summary = agent_summary(agent, version)
+    spec = json.loads(version.spec_json) if version else {}
+    required = required_credentials(spec) if version and version.runnable else []
+    stored = {record.key for record in await get_secrets_backend().list(agent.id)}
+    files, _ = await knowledge.usage(session, agent.id)
+
+    connection: dict[str, str] | None = None
+    setup: list[str] = []
+    if agent.connection_id == model_gateway.MANAGED_ID:
+        managed = model_gateway.managed_connection(get_settings())
+        if managed is not None:
+            connection = {"id": managed.id, "name": managed.name, "kind": managed.kind}
+    elif agent.connection_id:
+        row = await session.get(ProviderConnection, agent.connection_id)
+        if row is not None and row.owner_id == user.id:
+            connection = {"id": row.id, "name": row.name, "kind": row.kind}
+    if version is None:
+        setup.append("This agent has no specification. Create a new agent from its description.")
+    elif not version.runnable:
+        setup.append("This agent can be exported, but only LangGraph agents can run here.")
+    else:
+        if connection is None:
+            setup.append("Choose a model connection.")
+        if not (spec.get("llm") or {}).get("model"):
+            setup.append("Choose a model.")
+        if (spec.get("knowledge") or {}).get("enabled") and files == 0:
+            setup.append("Upload at least one document.")
+        missing = [name for name in required if name not in stored]
+        if missing:
+            setup.append("Add the secret " + ", ".join(missing) + " to enable all tools.")
+    return {
+        **summary,
+        "current_version": version_detail(version) if version else None,
+        "connection": connection,
+        "secrets_required": required,
+        "secrets_set": sorted(stored),
+        "knowledge_files": files,
+        "setup_needed": setup,
+        "publish_key_hint": agent.publish_key_hint,
+    }
 
 
 async def get_agent(session: AsyncSession, user: User, agent_id: str) -> Project:
@@ -247,6 +357,7 @@ async def delete_agent(session: AsyncSession, agent: Project) -> None:
     # Explicit child deletes so the result does not depend on database cascade support.
     await session.execute(delete(KnowledgeFile).where(KnowledgeFile.agent_id == agent_id))
     await session.execute(delete(Run).where(Run.project_id == agent_id))
+    await session.execute(delete(TestCase).where(TestCase.agent_id == agent_id))
     await session.execute(delete(AgentVersion).where(AgentVersion.agent_id == agent_id))
     await session.execute(delete(Project).where(Project.id == agent_id))
     # Commit first: the secrets backend uses its own connection, and SQLite allows

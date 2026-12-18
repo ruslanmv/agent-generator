@@ -65,7 +65,7 @@ from app.db.models.user import User
 from app.db.session import affected_rows, get_sessionmaker
 from app.errors import ApiError
 from app.secrets import get_secrets_backend
-from app.services import analytics, knowledge, model_gateway
+from app.services import analytics, drafts, knowledge, model_gateway
 from app.settings import get_settings
 
 log = structlog.get_logger("execution")
@@ -110,8 +110,14 @@ async def enqueue_run(
     kind: str = "run",
     conversation_id: str | None = None,
     retry_of: str | None = None,
+    dry_run: bool = False,
 ) -> Run:
-    """Validate and queue a run. Raises :class:`ApiError` when it cannot be accepted."""
+    """Validate and queue a run. Raises :class:`ApiError` when it cannot be accepted.
+
+    The run is pinned to ``version`` (its id is stored on the row and the worker loads the
+    specification by that id), so it executes exactly that version even if the agent is
+    edited while the run waits in the queue.
+    """
     settings = get_settings()
     if settings.worker_mode == "off":
         raise ApiError(503, "execution_disabled", "Running agents is switched off on this server.")
@@ -179,6 +185,7 @@ async def enqueue_run(
         model=model,
         connection_id=agent.connection_id,
         retry_of=retry_of,
+        dry_run=dry_run,
     )
     session.add(run)
     await session.flush()
@@ -523,6 +530,7 @@ class Supervisor:
                 await session.execute(
                     delete(RevokedToken).where(RevokedToken.expires_at < utcnow())
                 )
+                await drafts.cleanup(session)
                 if settings.retention_days > 0:
                     old = utcnow() - timedelta(days=settings.retention_days)
                     await session.execute(
@@ -599,6 +607,7 @@ class Supervisor:
                     "env": env,
                     "tool_mode": "auto",
                     "approvals": True,
+                    "dry_run": bool(run.dry_run),
                 }
                 if (spec.get("knowledge") or {}).get("enabled"):
                     index_path, files_dir = await knowledge.materialize(

@@ -53,6 +53,9 @@ class Project(Base, TimestampMixin):
     publish_key_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     publish_key_hint: Mapped[str | None] = mapped_column(String(16), nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    #: The version published calls run. Set when publishing; ``None`` for rows published
+    #: before pinning existed (those calls follow the current version).
+    published_version_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
     owner: Mapped[User] = relationship(lazy="joined")
     files: Mapped[list[ProjectFile]] = relationship(

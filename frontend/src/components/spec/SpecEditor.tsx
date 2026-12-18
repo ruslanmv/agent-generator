@@ -152,6 +152,7 @@ export function ToolsEditor({ spec, onChange, catalog }: { spec: Spec; onChange:
                 <div key={tool.name} style={{ display: 'flex', gap: 12, padding: '12px 14px', borderBottom: `1px solid ${tokens.border}`, alignItems: 'flex-start' }}>
                   <Checkbox
                     checked={on}
+                    label={`Use ${tool.title}`}
                     onChange={(next) => onChange(next ? addTool(spec, tool, catalog) : removeTool(spec, tool.name, catalog))}
                   />
                   <div style={{ flex: 1, minWidth: 0 }}>

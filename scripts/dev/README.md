@@ -13,6 +13,7 @@ virtualenv themselves, and work from Git Bash on Windows as well as Linux/macOS.
 | `check_migrations.py [db-url]` | Migrates a fresh database and compares it, column by column, with the ORM models. Run from `backend/`. |
 | `probe_model.py [--base-url --model]` | Checks an OpenAI-compatible endpoint: model list, chat, tool calling, streaming. API key from `AG_PROBE_KEY`. Standard library only. |
 | `smoke_agent.py "question"` | Runs the reference Document Assistant against a real model and prints every runtime event. |
+| `mcp_smoke.py` | Starts a temporary local server with `AG_MCP_ENABLED=true` and checks the MCP gateway over a real loopback socket with the MCP SDK client: plan, Studio approval, create, replay, export, hash equality and refusals. Needs the backend's `mcp` extra. |
 | `export_project.py OUT_DIR [--spec file] [--test]` | Generates an exported project, checks determinism and manifest checksums, and optionally runs the project's own tests in an isolated interpreter. |
 | `screenshots.py [--out --base-url --model]` | Starts a temporary server, creates real content through the API with a real model (default: local Ollama `qwen2.5:3b`) and saves the README/docs screenshots with Playwright. Needs `frontend/dist` and Playwright + Chromium in the venv. |
 | `unused_frontend.py` | Lists frontend source files that nothing imports (starting from `src/main.tsx`). Review before deleting. |

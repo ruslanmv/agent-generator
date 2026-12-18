@@ -42,7 +42,7 @@ export function ToolsTab({ agent, onAgent }: AgentTabProps) {
           {dirty && (
             <div
               className="ag-row"
-              style={{ position: 'sticky', bottom: 0, background: '#fff', borderTop: `1px solid ${tokens.border}`, padding: '12px 0', justifyContent: 'flex-end', flexWrap: 'wrap' }}
+              style={{ position: 'sticky', bottom: 0, background: tokens.panel, borderTop: `1px solid ${tokens.border}`, padding: '12px 0', justifyContent: 'flex-end', flexWrap: 'wrap' }}
             >
               <span className="ag-small" style={{ flex: 1 }}>Saving creates version {(agent.version ?? 0) + 1}. Earlier versions stay unchanged.</span>
               <InlineError error={save.error} />

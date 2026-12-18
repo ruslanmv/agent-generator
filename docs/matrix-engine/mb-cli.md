@@ -50,9 +50,17 @@ $ mb check MATRIX_BLUEPRINT.yaml             # an immutable contract file
 MATRIX_STATUS: rejected  ·  RMD-002: forbidden contract file modified
 ```
 
-A passing check produces a **Matrix Commit** — an immutable checkpoint carrying the prompt
-snapshot, the standards lock, the file manifest, the diff from its parent, and the validation
-result. That is the "git for AI" primitive.
+`mb check <files…>` reads the listed files from the working tree, so the checks see their
+real content (for example, a committed private key is caught). It checks **only the listed
+files**: it prints how many text files it scanned, which paths were deleted (absent from the
+working tree) and which were hashed but not scanned (binary or over 512 kB). Use
+`mb check --repo .` to validate the whole tree.
+
+A passing check records a local **Matrix Commit** in `.mb/commits/NNN/manifest.json`: the
+batch, parent commit, validation status, the changed paths with each file's state and
+SHA-256, and a `tree_hash` with its `hash_scope` — `changed-files` (a digest of the listed
+files' paths, states and content digests) or `full-tree` (with `--repo`). The hash is always
+computed from content, never from file names alone. Paths outside the workspace are refused.
 
 ## The `.mb/` workspace
 

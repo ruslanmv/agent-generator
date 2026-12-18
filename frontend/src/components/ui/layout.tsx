@@ -29,7 +29,7 @@ export function PageHeader({
 }) {
   return (
     <div className="ag-page-header">
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ flex: '1 1 20rem', minWidth: 0 }}>
         {eyebrow && <div className="ag-eyebrow" style={{ marginBottom: 6 }}>{eyebrow}</div>}
         <h1 className="ag-h2" style={{ margin: 0 }}>{title}</h1>
         {subtitle && (
@@ -49,26 +49,20 @@ export function Panel({
   children,
   padded = true,
   style,
+  id,
 }: {
   title?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   padded?: boolean;
   style?: CSSProperties;
+  id?: string;
 }) {
   return (
-    <section style={{ border: `1px solid ${tokens.border}`, background: '#fff', ...style }}>
+    <section className="ag-panel" id={id} style={style}>
       {(title || actions) && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            padding: '12px 16px',
-            borderBottom: `1px solid ${tokens.border}`,
-          }}
-        >
-          <div className="ag-h4" style={{ flex: 1 }}>{title}</div>
+        <div className="ag-panel-head">
+          <div className="ag-h4" style={{ flex: 1, minWidth: 0 }}>{title}</div>
           {actions}
         </div>
       )}
@@ -180,17 +174,9 @@ export function CopyButton({ text, label = 'Copy' }: { text: string; label?: str
           /* clipboard unavailable — the text is still selectable */
         }
       }}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 6,
-        background: 'none',
-        border: `1px solid ${tokens.border}`,
-        padding: '4px 8px',
-        cursor: 'pointer',
-        fontSize: 12,
-        color: tokens.ink2,
-      }}
+      className="ag-btn ag-btn-ghost ag-btn-sm"
+      style={{ height: 26, padding: '0 8px', fontSize: 12 }}
+      aria-live="polite"
     >
       <Icon name={copied ? 'check' : 'copy'} size={12} />
       {copied ? 'Copied' : label}
@@ -212,6 +198,7 @@ export function CodeBlock({ children, maxHeight = 360 }: { children: string; max
         overflow: 'auto',
         maxHeight,
         whiteSpace: 'pre',
+        borderRadius: tokens.radius,
       }}
     >
       {children}

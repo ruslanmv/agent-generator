@@ -16,10 +16,10 @@ from typing import Any, ClassVar
 
 import pytest
 from agent_generator.testing.scripted_model import MODEL_ID, error_reply, text_reply, tool_reply
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.db.base import utcnow
-from app.db.models.run import Run
+from app.db.models.run import Run, RunEvent
 from app.db.session import get_sessionmaker
 from app.services import execution
 
@@ -107,6 +107,53 @@ async def test_event_stream_delivers_everything_then_ends(client, supervisor, al
     assert seen[-1] == ("end", {"status": "succeeded"})
     assert "".join(d["text"] for n, d in seen if n == "token") == "one two three four"
     assert [n for n, _ in seen].count("result") == 1
+
+
+async def test_event_stream_does_not_end_before_the_last_events(client, alice, model, monkeypatch):
+    """A run that finishes between the stream's reads must still deliver its last events.
+
+    Regression: the stream read the events and then the status. When the final commit
+    (last events and terminal status together) landed between the two, the stream saw a
+    finished run, sent ``end`` and never delivered the result.
+    """
+    from app.api import runs as runs_api
+
+    agent = await create_agent(client, alice, model)
+    run = await _start(client, alice, agent["id"])  # no supervisor: it stays queued
+    real_read = runs_api._read_events
+    finished = False
+
+    async def read_then_finish(session: Any, run_id: str, after: int, limit: int) -> Any:
+        nonlocal finished
+        events = await real_read(session, run_id, after, limit)
+        if not finished:
+            finished = True
+            async with get_sessionmaker()() as db:
+                last = (
+                    await db.execute(
+                        select(func.max(RunEvent.seq)).where(RunEvent.run_id == run_id)
+                    )
+                ).scalar_one() or 0
+                db.add(execution._event_row(run_id, last + 1, "result", {"output": "done"}))
+                await db.execute(
+                    update(Run)
+                    .where(Run.id == run_id)
+                    .values(status="succeeded", finished_at=utcnow())
+                )
+                await db.commit()
+        return events
+
+    monkeypatch.setattr(runs_api, "_read_events", read_then_finish)
+    seen: list[str] = []
+    async with client.stream(
+        "GET", f"/api/v1/runs/{run['id']}/events/stream", headers=alice
+    ) as stream:
+        async for line in stream.aiter_lines():
+            if line.startswith("event: "):
+                seen.append(line[7:])
+    assert finished
+    assert seen.count("result") == 1
+    assert seen[-1] == "end"
 
 
 async def test_tools_run_and_their_results_are_recorded(client, supervisor, alice, model):

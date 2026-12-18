@@ -645,6 +645,9 @@ class AgentGenerator:
             return scan_zip(zip_path)
         if patch is not None:
             return from_patch(patch)
+        if isinstance(request, Submission):
+            # Already read from disk (e.g. ``scan_changed``): validate exactly that content.
+            return request
         if request is not None:
             return from_request(request)
         return Submission()

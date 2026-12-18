@@ -1,59 +1,84 @@
 // Design tokens for Agent Generator.
-// Aesthetic: clean enterprise light. Sharp corners (0–2px), tight grid,
-// neutral palette with a single deep cobalt accent.
 //
-// These are the source of truth. CSS variables in global.css are derived
-// from this object so component code can pick the form that fits best.
+// Every value is a CSS custom property defined in global.css, so the same inline style
+// follows the active theme (light / dark), accent and density without re-rendering.
+// The literal palettes live in global.css (`:root`, `[data-theme='dark']`); keep the two
+// in step when adding a token.
+
+const v = (name: string) => `var(--ag-${name})`;
 
 export const tokens = {
   // Surfaces
-  bg: '#ffffff',
-  surface: '#f4f4f4',
-  surface2: '#e8e8e8',
-  border: '#dcdcdc',
-  borderStrong: '#c6c6c6',
+  bg: v('bg'), // application background
+  panel: v('panel'), // cards, panels, dialogs, inputs
+  surface: v('surface'), // subtle fills, hover rows
+  surface2: v('surface2'),
+  border: v('border'),
+  borderStrong: v('border-strong'),
+  sidebar: v('sidebar'),
 
   // Ink
-  ink: '#161616',
-  ink2: '#393939',
-  ink3: '#525252',
-  muted: '#6f6f6f',
-  faint: '#a8a8a8',
+  ink: v('ink'),
+  ink2: v('ink2'),
+  ink3: v('ink3'),
+  muted: v('muted'),
+  faint: v('faint'),
+  onAccent: v('on-accent'),
 
-  // Accent (cobalt) + supports
-  accent: '#0a3df0',
-  accentHi: '#dbe4ff',
-  accentDim: '#001d6c',
+  // Accent
+  accent: v('accent'),
+  accentHi: v('accent-hi'),
+  accentDim: v('accent-dim'),
 
-  // Status
-  ok: '#198038',
-  warn: '#b28600',
-  err: '#da1e28',
+  // Status: strong colour, soft background, readable foreground
+  ok: v('ok'),
+  okBg: v('ok-bg'),
+  okFg: v('ok-fg'),
+  warn: v('warn'),
+  warnBg: v('warn-bg'),
+  warnFg: v('warn-fg'),
+  err: v('err'),
+  errBg: v('err-bg'),
+  errFg: v('err-fg'),
 
   // Console
-  termBg: '#0d0d0d',
-  termInk: '#e6e6e6',
-  termDim: '#8d8d8d',
-  termOk: '#42be65',
-  termAcc: '#78a9ff',
-  termWarn: '#f1c21b',
-  termErr: '#fa4d56',
+  termBg: v('term-bg'),
+  termInk: v('term-ink'),
+  termDim: v('term-dim'),
+  termOk: v('term-ok'),
+  termAcc: v('term-acc'),
+  termWarn: v('term-warn'),
+  termErr: v('term-err'),
+
+  // Shape and depth
+  radiusSm: v('radius-sm'),
+  radius: v('radius'),
+  radiusLg: v('radius-lg'),
+  radiusXl: v('radius-xl'),
+  shadowSm: v('shadow-sm'),
+  shadow: v('shadow'),
+  shadowLg: v('shadow-lg'),
+
+  // Density-dependent sizes
+  controlH: v('control-h'),
+  controlHSm: v('control-h-sm'),
 
   // Type
-  sans: '"IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif',
-  serif: '"IBM Plex Serif", Georgia, serif',
-  mono: '"IBM Plex Mono", "JetBrains Mono", ui-monospace, Menlo, monospace',
+  sans: v('sans'),
+  serif: v('serif'),
+  mono: v('mono'),
 } as const;
 
 export type Tokens = typeof tokens;
 
-// Curated accents for the theming tweak panel (Batch 8 will wire this up).
+// Accent swatches. `value` is the light-theme colour; dark theme derives a lighter tint
+// (`dark`) so text and focus rings keep their contrast on dark surfaces.
 export const ACCENTS = [
-  { id: 'cobalt', label: 'Cobalt', value: '#0a3df0', dim: '#001d6c', hi: '#dbe4ff' },
-  { id: 'teal', label: 'Teal', value: '#007d79', dim: '#004144', hi: '#9ef0f0' },
-  { id: 'magenta', label: 'Magenta', value: '#a8327d', dim: '#510224', hi: '#ffd6e8' },
-  { id: 'amber', label: 'Amber', value: '#b28600', dim: '#684e00', hi: '#fcf4d6' },
-  { id: 'graphite', label: 'Graphite', value: '#393939', dim: '#161616', hi: '#e8e8e8' },
+  { id: 'cobalt', label: 'Cobalt', value: '#2b55e6', dim: '#1c3bb0', hi: '#e8eeff', dark: '#7c9bff' },
+  { id: 'teal', label: 'Teal', value: '#0f7b76', dim: '#0a524f', hi: '#e0f5f3', dark: '#4fd1c5' },
+  { id: 'magenta', label: 'Magenta', value: '#b0337f', dim: '#7a1f57', hi: '#fde8f3', dark: '#f17ab8' },
+  { id: 'amber', label: 'Amber', value: '#a15c00', dim: '#6e3f00', hi: '#fff3dc', dark: '#f5b54a' },
+  { id: 'graphite', label: 'Graphite', value: '#3b4352', dim: '#1f2530', hi: '#eceef2', dark: '#b9c1cf' },
 ] as const;
 
 export type AccentId = (typeof ACCENTS)[number]['id'];

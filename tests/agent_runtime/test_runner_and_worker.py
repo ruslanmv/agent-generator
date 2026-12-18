@@ -428,3 +428,27 @@ def test_exported_project_passes_its_own_tests_in_a_clean_process(tmp_path):
         timeout=60,
     )
     assert info.returncode == 0 and "research-crew" in info.stdout
+
+
+def test_worker_dry_run_job_blocks_writes_without_asking(model, tmp_path):
+    spec = with_tools(make_spec(), "send_webhook")
+    spec["permissions"] = {"network": True, "external_write": True, "require_approval": []}
+    proc = _spawn(_write_spec(tmp_path, spec))
+    model.script(
+        tool_reply("send_webhook", {"summary": "escalate", "message": "please help"}),
+        text_reply("Nothing was sent."),
+    )
+    job = {
+        "input": "escalate this",
+        "llm": {"base_url": model.base_url, "model": MODEL_ID},
+        "approvals": True,
+        "env": {"AGENT_WEBHOOK_URL": "https://hooks.example.com/x"},
+        "dry_run": True,
+    }
+    # No approval decision is ever written: a dry run must not wait for one.
+    out, _ = proc.communicate(json.dumps(job) + "\n", timeout=60)
+    events = [json.loads(line) for line in out.splitlines() if line.strip()]
+    kinds = [e["type"] for e in events]
+    assert "approval_request" not in kinds
+    assert next(e for e in events if e["type"] == "tool_result")["outcome"] == "blocked_dry_run"
+    assert proc.returncode == 0 and events[-1]["type"] == "result"

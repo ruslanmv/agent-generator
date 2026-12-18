@@ -1,10 +1,13 @@
 // Golden path through the real app: connect a model, create an agent, chat with it, give
-// an agent documents and get a cited answer, find the runs in Activity.
+// an agent documents and get a cited answer, find the runs in History.
 //
 // The server is the real backend serving the built web app (see ../serve.py). The only
 // stand-in is the model: a scripted TEST DOUBLE that answers deterministically, so these
 // tests prove the product's plumbing — not answer quality.
 
+import { mkdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 const MODEL_URL = process.env.E2E_MODEL_URL ?? 'http://127.0.0.1:9911/v1';
@@ -15,6 +18,20 @@ const RUN = Date.now().toString(36);
 const ANSWER = { timeout: 45_000 };
 const tag = (info: { project: { name: string }; repeatEachIndex: number }) =>
   `${info.project.name}-${info.repeatEachIndex} ${RUN}`;
+
+/**
+ * The test-double connection for this project and run, added on first use. Tests in a
+ * project run in order, so they share it: an account keeps at most 20 connections, and a
+ * reused server (E2E_NO_SERVER) would otherwise fill up after a few runs.
+ */
+async function testModel(page: Page, info: { project: { name: string }; repeatEachIndex: number }): Promise<string> {
+  const name = `Test double ${tag(info)}`;
+  const response = await page.request.get('/api/v1/providers');
+  expect(response.ok()).toBe(true);
+  const { connections } = (await response.json()) as { connections: { name: string }[] };
+  if (!connections.some((c) => c.name === name)) await addTestModel(page, name);
+  return name;
+}
 
 async function addTestModel(page: Page, name: string) {
   await page.goto('/settings/models');
@@ -38,11 +55,40 @@ async function chooseModel(page: Page, connection: string) {
   else await model.fill(MODEL_ID);
 }
 
+/**
+ * Both browser projects run at the same time as the same local user, so a test that changes
+ * account-wide settings would see the other project's changes. Such tests take this lock
+ * (a directory, which only one process can create) and run one at a time.
+ */
+async function withAccountLock<T>(body: () => Promise<T>): Promise<T> {
+  const lock = join(tmpdir(), 'agent-generator-e2e-account.lock');
+  const deadline = Date.now() + 90_000;
+  for (;;) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch {
+      // A lock left by a crashed run is removed after a minute.
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > 60_000) rmSync(lock, { recursive: true, force: true });
+      } catch {
+        /* released in the meantime */
+      }
+      if (Date.now() > deadline) throw new Error('Timed out waiting for the account settings lock');
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  }
+  try {
+    return await body();
+  } finally {
+    rmSync(lock, { recursive: true, force: true });
+  }
+}
+
 test.describe.configure({ mode: 'serial' });
 
 test('describe → review → create → chat', async ({ page }, info) => {
-  const connection = `Test double ${tag(info)}`;
-  await addTestModel(page, connection);
+  const connection = await testModel(page, info);
 
   await page.goto('/create');
   await expect(page.getByRole('heading', { name: 'What would you like to automate?' })).toBeVisible();
@@ -55,9 +101,10 @@ test('describe → review → create → chat', async ({ page }, info) => {
   await expect(create).toBeVisible(ANSWER);
   await page.getByLabel('Name').fill(`Product helper ${tag(info)}`);
   await create.click();
-  await expect(page).toHaveURL(/\/agents\/[^/]+(\/chat)?$/);
+  await expect(page).toHaveURL(/\/projects\/[^/]+$/);
 
   // Chat with the real runtime (the test double answers).
+  await page.getByRole('link', { name: 'Chat', exact: true }).click();
   await page.getByLabel('Message').fill('What do you do? [[notools]]');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.locator('.ag-answer').last()).toContainText('Scripted answer to: What do you do?', ANSWER);
@@ -65,16 +112,15 @@ test('describe → review → create → chat', async ({ page }, info) => {
 });
 
 test('template → upload a document → cited answer → activity', async ({ page }, info) => {
-  const connection = `Docs model ${tag(info)}`;
-  await addTestModel(page, connection);
+  const connection = await testModel(page, info);
 
-  await page.goto('/templates');
+  await page.goto('/templates'); // v0.2 address: must land in the Marketplace
   await page.getByRole('button', { name: /Use this template/ }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name').fill(`Handbook ${tag(info)}`);
   await page.locator('#mp-connection').selectOption({ label: `${connection} · Local` });
   await dialog.getByRole('button', { name: 'Create agent' }).click();
-  await expect(page).toHaveURL(/\/agents\/[^/]+(\/chat)?$/);
+  await expect(page).toHaveURL(/\/projects\/[^/]+$/);
 
   // Upload a document in the Knowledge tab.
   await page.getByRole('link', { name: 'Knowledge' }).click();
@@ -87,25 +133,176 @@ test('template → upload a document → cited answer → activity', async ({ pa
   await expect(page.getByText('ready', { exact: true })).toBeVisible(ANSWER);
 
   // Ask: the agent searches the document and cites it.
-  await page.getByRole('link', { name: 'Chat' }).click();
+  await page.getByRole('link', { name: 'Chat', exact: true }).click();
   await page.getByLabel('Message').fill('How many days of paid leave do employees get?');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.locator('.ag-answer').last()).toContainText('25 days', ANSWER);
   await expect(page.getByText('handbook.md').last()).toBeVisible();
 
-  // The run is listed in Activity and opens with its steps.
-  await page.getByRole('link', { name: 'Activity' }).first().click();
+  // The run is listed in the project's Activity tab and opens with its steps.
+  await page.getByRole('link', { name: 'Activity', exact: true }).first().click();
   await page.locator('table a', { hasText: 'How many days of paid leave' }).first().click();
   await expect(page.getByText('returned a result', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('Done', { exact: true }).first()).toBeVisible();
 });
 
-test('signed-in shell: navigation works on this screen size', async ({ page, viewport }) => {
-  await page.goto('/agents');
-  await expect(page.getByRole('heading', { name: 'My Agents' })).toBeVisible();
-  const nav = viewport && viewport.width < 768 ? page.locator('.ag-bottom-nav') : page.locator('.ag-rail');
-  await nav.getByRole('link', { name: 'Templates' }).click();
-  await expect(page.getByRole('heading', { name: 'Templates' })).toBeVisible();
-  await nav.getByRole('link', { name: 'Settings' }).click();
+test('signed-in shell: every destination is reachable on this screen size', async ({ page, viewport }) => {
+  await page.goto('/agents'); // v0.2.1 address: must land in Projects
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+  const phone = Boolean(viewport && viewport.width < 768);
+  const go = async (label: string) => {
+    if (phone) {
+      await page.locator('.ag-bottom-nav').getByRole('button', { name: 'More' }).click();
+      await page.getByRole('dialog', { name: 'All destinations' }).getByRole('link', { name: label, exact: true }).click();
+    } else {
+      await page.locator('.ag-sidebar').getByRole('link', { name: label, exact: true }).click();
+    }
+  };
+  await go('History');
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+  await go('Marketplace');
+  await expect(page).toHaveURL(/\/marketplace/);
+  await go('Settings');
   await expect(page.getByText('Model connections')).toBeVisible();
+  // Old bookmarks keep their place.
+  await page.goto('/activity');
+  await expect(page).toHaveURL(/\/history$/);
+});
+
+test('command palette opens with the keyboard and navigates', async ({ page, viewport }) => {
+  test.skip(Boolean(viewport && viewport.width < 768), 'keyboard shortcut is a desktop interaction');
+  await page.goto('/projects');
+  await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  // The shortcut listener attaches just after first paint; under load the first press can
+  // arrive before it, so press again until the palette opens.
+  await expect(async () => {
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+    await expect(palette).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await palette.getByRole('combobox').fill('history');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/history$/);
+});
+
+test('guided creation: customize the steps, then preview the generated project', async ({ page }) => {
+  await page.goto('/create');
+  await page.locator('#prompt').fill('Research a topic on the web and write a short briefing with numbered sources.');
+  const connection = page.locator('#mp-connection');
+  if (await connection.isVisible()) await connection.selectOption({ label: 'No model (draft from keywords)' });
+  await page.getByRole('button', { name: /Draft my agent/ }).click();
+
+  // Fast path lands on the review; the server generated a preview of the exact spec.
+  await expect(page.getByRole('heading', { name: 'Review your agent' })).toBeVisible();
+  await expect(page.getByText('preview ready')).toBeVisible(ANSWER);
+
+  await page.getByRole('button', { name: 'Customize step by step' }).click();
+  await expect(page.getByRole('heading', { name: 'Framework and structure' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^LangGraph/ })).toHaveAttribute('aria-checked', 'true');
+  // Frameworks without a generator are explained, never selectable.
+  await expect(page.getByRole('radio', { name: /^AutoGen/ })).toBeDisabled();
+
+  await page.getByRole('button', { name: /Next: Agents & tasks/ }).click();
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await page.locator('#task-step').fill('Check the briefing for claims without a source.');
+  await page.locator('#task-out-step').fill('A list of unsupported claims');
+  await page.getByRole('button', { name: /Next: Tools & memory/ }).click();
+  await expect(page.getByRole('heading', { name: 'Tools, documents and memory' })).toBeVisible();
+  await page.getByRole('button', { name: /Next: Safety & limits/ }).click();
+  await expect(page.getByRole('heading', { name: 'Safety and limits' })).toBeVisible();
+  await page.getByRole('button', { name: /Next: Review/ }).click();
+
+  await expect(page.getByText('Check the briefing for claims without a source.')).toBeVisible();
+  await expect(page.getByText('preview ready')).toBeVisible(ANSWER);
+  await page.getByRole('tab', { name: /^Files/ }).click();
+  const files = page.getByRole('navigation', { name: 'Generated files' });
+  await expect(files.getByRole('button', { name: /Dockerfile/ })).toBeVisible();
+  await page.getByRole('tab', { name: 'Checks' }).click();
+  await expect(page.getByText('Specification hash')).toBeVisible();
+});
+
+test('pipeline: add a step in the list view and save it as a new version', async ({ page }) => {
+  await page.goto('/create');
+  await page.locator('#prompt').fill('Summarize a pasted text into three bullet points.');
+  const connection = page.locator('#mp-connection');
+  if (await connection.isVisible()) await connection.selectOption({ label: 'No model (draft from keywords)' });
+  await page.getByRole('button', { name: /Draft my agent/ }).click();
+  await page.getByLabel('Name').fill('Pipeline edit check');
+  await page.getByRole('button', { name: 'Create agent' }).click();
+  await expect(page).toHaveURL(/\/projects\/[^/]+$/);
+  const agentId = new URL(page.url()).pathname.split('/').pop();
+
+  await page.goto(`/pipeline/${agentId}`);
+  await page.getByRole('radio', { name: 'List', exact: true }).click();
+  await page.getByRole('button', { name: 'Add step' }).click();
+  const step = page.locator('details.pl-list-item[open][data-selected="true"]');
+  await step.getByLabel('What this step does').fill('Check the bullet points against the original text.');
+  await step.getByLabel('What it produces').fill('Corrected bullet points');
+
+  await page.getByRole('button', { name: /Review & save/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save as a new version' });
+  await dialog.getByRole('button', { name: 'Save new version' }).click();
+  // The server stored version 2, and its hash equals the browser's hash of the reviewed draft.
+  await expect(page.getByText('Saved as version 2').first()).toBeVisible(ANSWER);
+  await expect(page.getByText('It matches the draft you reviewed.')).toBeVisible();
+});
+
+test('account defaults reach a new agent and are named in the review', async ({ page }) => {
+  // Account defaults are shared by both projects: change them under the lock.
+  await withAccountLock(async () => {
+    await page.goto('/settings/defaults');
+    await page.locator('#def-max_steps').fill('3');
+    await page.getByRole('button', { name: 'Save defaults' }).click();
+    await expect(page.getByText('Defaults saved')).toBeVisible();
+    try {
+      await page.goto('/create');
+      await page.locator('#prompt').fill('Turn meeting notes into a list of action items.');
+      const connection = page.locator('#mp-connection');
+      if (await connection.isVisible()) await connection.selectOption({ label: 'No model (draft from keywords)' });
+      await page.getByRole('button', { name: /Draft my agent/ }).click();
+      await expect(page.getByText('Your defaults were applied')).toBeVisible();
+      await expect(page.getByText(/3 turns per step/)).toBeVisible();
+    } finally {
+      // One local user is shared by every test: put the account defaults back.
+      await page.goto('/settings/defaults');
+      await page.getByRole('button', { name: 'Clear all' }).click();
+      await page.getByRole('button', { name: 'Save defaults' }).click();
+      await expect(page.getByText('Defaults saved')).toBeVisible();
+    }
+  });
+});
+
+test('test lab: a case passes on a real run, then opens in the Run console', async ({ page }, info) => {
+  const connection = await testModel(page, info);
+  await page.goto('/marketplace');
+  await page.getByRole('button', { name: /Use this template/ }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Name').fill(`Lab ${tag(info)}`);
+  await page.locator('#mp-connection').selectOption({ label: `${connection} · Local` });
+  await dialog.getByRole('button', { name: 'Create agent' }).click();
+  await expect(page).toHaveURL(/\/projects\/[^/]+$/);
+  const agentId = new URL(page.url()).pathname.split('/')[2];
+
+  // Write a case: its input and what the answer must contain. Saved on the server.
+  await page.goto(`/test/${agentId}`);
+  await expect(page.getByRole('heading', { name: 'Test Lab' })).toBeVisible();
+  await page.getByRole('button', { name: 'New case' }).first().click();
+  const editor = page.getByRole('dialog');
+  await editor.locator('#tc-name').fill('Says what it does');
+  await editor.locator('#tc-input').fill('What do you do? [[notools]]');
+  await editor.locator('#tc-a0-type').selectOption('output_contains');
+  await editor.locator('#tc-a0-v').fill('Scripted answer');
+  await editor.getByRole('button', { name: 'Save test case' }).click();
+  await expect(page.getByText('Says what it does')).toBeVisible();
+
+  // Running it starts a fresh real run, then the server evaluates the assertions.
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.getByText('Passed 1/1')).toBeVisible(ANSWER);
+
+  // The run it used opens in the Run console with its answer.
+  await page.getByRole('button', { name: /Details/ }).first().click();
+  await page.getByRole('link', { name: 'Open in Run console' }).click();
+  await expect(page).toHaveURL(new RegExp(`/run/${agentId}\\?run=`));
+  await expect(page.getByText('Scripted answer to: What do you do?').first()).toBeVisible(ANSWER);
 });

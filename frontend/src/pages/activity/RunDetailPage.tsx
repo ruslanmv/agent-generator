@@ -1,24 +1,38 @@
 // One run: what was asked, each step it took, approvals, the answer, usage and errors.
 // Live runs stream; finished runs replay their stored events.
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { runs } from '@/api/endpoints';
 import { isTerminal } from '@/api/types';
 import { Icon } from '@/components/icons/Icon';
 import { Button } from '@/components/primitives/Button';
+import { Pill } from '@/components/primitives/Pill';
+import { DownloadTraceButton } from '@/components/run/DownloadTrace';
+import { RunSummary } from '@/components/run/RunSummary';
 import { Citations, RunTimeline } from '@/components/run/RunTimeline';
-import { liveText } from '@/lib/run-events';
+import { TraceTree } from '@/components/run/TraceTree';
 import { ErrorState, InlineError, Loading, Notice } from '@/components/ui/feedback';
 import { Markdown } from '@/components/ui/Markdown';
-import { KeyValue, Page, PageHeader, Panel, RunStatusPill } from '@/components/ui/layout';
+import { Page, PageHeader, Panel, RunStatusPill } from '@/components/ui/layout';
 import { useToast } from '@/components/ui/Toast';
-import { dateTime, duration } from '@/lib/format';
+import { dateTime } from '@/lib/format';
+import { KIND_LABEL } from '@/lib/history-query';
 import { usePrefs } from '@/lib/prefs';
+import { liveText } from '@/lib/run-events';
 import { useCapabilities } from '@/lib/session';
+import { toolNamer } from '@/lib/trace';
 import { useAction, useAsync } from '@/lib/useAsync';
 import { useRunStream } from '@/lib/useRunStream';
+import type { RunKind } from '@/api/operate';
 import { tokens } from '@/styles/tokens';
+
+const APPROVAL_STATUS: Record<string, string> = {
+  pending: 'waiting for a decision',
+  approved: 'approved',
+  declined: 'declined',
+  expired: 'expired',
+};
 
 export function RunDetailPage() {
   const { runId = '' } = useParams();
@@ -28,6 +42,7 @@ export function RunDetailPage() {
   const { tools: catalog } = useCapabilities();
   const navigate = useNavigate();
   const toast = useToast();
+  const toolName = useMemo(() => toolNamer(catalog, null), [catalog]);
 
   // Refresh the stored run when the stream reports a new status (output, usage, approvals).
   const reload = run.reload;
@@ -41,7 +56,7 @@ export function RunDetailPage() {
   });
   const retry = useAction(async () => {
     const next = await runs.retry(runId);
-    navigate(`/activity/${next.id}`);
+    navigate(`/history/${next.id}`);
   });
 
   if (run.loading) return <Page><Loading /></Page>;
@@ -51,22 +66,28 @@ export function RunDetailPage() {
   const finished = isTerminal(status);
   const streamingText = finished ? '' : liveText(stream.events);
   const multiTask = new Set(stream.events.filter((e) => e.type === 'task_started').map((e) => (e.data as { task_id?: string }).task_id)).size > 1;
+  const kind = KIND_LABEL[r.kind as RunKind] ?? r.kind;
 
   return (
-    <Page width={980}>
+    <Page width={1180}>
       <PageHeader
-        eyebrow={<Link to="/activity" style={{ color: tokens.muted }}>Activity</Link>}
+        eyebrow={<Link to="/history" style={{ color: tokens.muted }}>History</Link>}
         title={
           <span className="ag-row" style={{ gap: 12, flexWrap: 'wrap' }}>
             {r.agent_name} <RunStatusPill status={status} />
+            {r.dry_run && <Pill variant="warn">dry run</Pill>}
           </span>
         }
-        subtitle={`${dateTime(r.created_at)} · ${r.kind === 'api' ? 'API call' : r.kind === 'chat' ? 'Chat' : 'Run'}${r.version ? ` · version ${r.version}` : ''}`}
+        subtitle={`${dateTime(r.created_at)} · ${r.kind === 'api' ? 'API call' : kind}${r.version ? ` · version ${r.version}` : ''}`}
         actions={
           <>
-            <Button size="sm" variant="ghost" onClick={() => navigate(`/agents/${r.agent_id}`)}>
-              Open agent
-            </Button>
+            <Link to={`/projects/${r.agent_id}`} className="ag-btn ag-btn-ghost ag-btn-sm">
+              Open project
+            </Link>
+            <Link to={`/run/${r.agent_id}?run=${encodeURIComponent(r.id)}`} className="ag-btn ag-btn-ghost ag-btn-sm">
+              <Icon name="terminal" size={12} /> Open in Run console
+            </Link>
+            <DownloadTraceButton runId={r.id} />
             {!finished && (
               <Button size="sm" variant="ghost" onClick={() => void cancel.run()} disabled={cancel.busy}>
                 <Icon name="stop" size={12} /> {cancel.busy ? 'Cancelling…' : 'Cancel'}
@@ -82,8 +103,13 @@ export function RunDetailPage() {
       />
       <InlineError error={cancel.error ?? retry.error} />
 
-      <div className="ag-split">
+      <div className="ag-split ag-split-wide">
         <div className="ag-stack" style={{ gap: 20 }}>
+          {r.dry_run && (
+            <Notice tone="warn" title="Dry run">
+              Tools that change external systems were blocked and nothing was sent. Read-only tools ran normally.
+            </Notice>
+          )}
           <Panel title="Request">
             <div style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>{r.input}</div>
           </Panel>
@@ -119,35 +145,61 @@ export function RunDetailPage() {
               {r.citations.length > 0 && <Citations citations={r.citations} />}
             </Panel>
           )}
+          {r.status !== 'succeeded' && r.citations.length > 0 && (
+            <Panel title="Sources">
+              <Citations citations={r.citations} />
+            </Panel>
+          )}
           {r.error && (
             <Notice tone="err" title={r.status === 'timed_out' ? 'The run took too long' : 'The run failed'}>
               {r.error.message}
-              {developer && <div className="ag-mono" style={{ fontSize: 11, marginTop: 4 }}>{r.error.code}</div>}
+              <div className="ag-mono" style={{ fontSize: 11, marginTop: 4 }}>{r.error.code}</div>
             </Notice>
+          )}
+          {r.approvals.length > 0 && (
+            <Panel title="Approvals">
+              <ul className="ag-stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 10 }}>
+                {r.approvals.map((a) => (
+                  <li key={a.id} style={{ fontSize: 13 }}>
+                    <div className="ag-row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                      <Icon name="lock" size={12} stroke={tokens.warn} />
+                      <span>{toolName(a.tool)}</span>
+                      <Pill variant={a.status === 'approved' ? 'ok' : a.status === 'pending' ? 'warn' : 'default'}>
+                        {APPROVAL_STATUS[a.status] ?? a.status}
+                      </Pill>
+                      <span className="ag-small">{dateTime(a.created_at)}</span>
+                    </div>
+                    {a.reason && <div className="ag-small" style={{ marginTop: 2 }}>{a.reason}</div>}
+                    {developer && (
+                      <pre className="ag-mono" style={{ margin: '4px 0 0', fontSize: 11, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: tokens.muted }}>
+                        {JSON.stringify(a.arguments, null, 2)}
+                      </pre>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {status === 'waiting_for_approval' && (
+                <div className="ag-small" style={{ marginTop: 10 }}>Decide in the steps above. Nothing happens unless you allow it.</div>
+              )}
+            </Panel>
           )}
         </div>
 
-        <Panel title="Details">
-          <KeyValue
-            rows={[
-              ['Status', <RunStatusPill key="s" status={status} />],
-              ['Started', dateTime(r.started_at)],
-              ['Finished', dateTime(r.finished_at)],
-              ['Duration', duration(r.duration_ms)],
-              ['Model', r.model ?? '—'],
-              ['Tool calls', String(r.tool_calls)],
-              [
-                'Tokens',
-                r.usage?.total_tokens != null
-                  ? `${r.usage.total_tokens} (${r.usage.prompt_tokens ?? 0} in · ${r.usage.completion_tokens ?? 0} out)${r.usage.measured === false ? ' · estimated' : ''}`
-                  : '—',
-              ],
-              ...(r.usage?.model_calls != null ? ([['Model calls', String(r.usage.model_calls)]] as [string, string][]) : []),
-              ...(r.retry_of ? ([['Retry of', <Link key="r" to={`/activity/${r.retry_of}`} style={{ color: tokens.accent }}>earlier run</Link>]] as [string, JSX.Element][]) : []),
-              ...(developer ? ([['Run id', <span key="i" className="ag-mono" style={{ fontSize: 11 }}>{r.id}</span>]] as [string, JSX.Element][]) : []),
-            ]}
-          />
-        </Panel>
+        <div className="ag-stack" style={{ gap: 20 }}>
+          <Panel title="Details">
+            <RunSummary run={r} status={status} events={stream.events} developer={developer} />
+          </Panel>
+          <Panel title="Trace">
+            <TraceTree events={stream.events} developer={developer} toolName={toolName} />
+            <div className="ag-small" style={{ marginTop: 10 }}>
+              Step times come from the event timestamps and are approximate.{' '}
+              <Link to={`/run/${r.agent_id}?run=${encodeURIComponent(r.id)}`} className="ag-link">
+                Open in Run console
+              </Link>{' '}
+              for the full event console.
+            </div>
+          </Panel>
+        </div>
       </div>
     </Page>
   );
