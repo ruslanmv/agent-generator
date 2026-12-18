@@ -42,12 +42,12 @@ from agent_generator import __version__
 from agent_generator.contracts import (
     BatchPlan,
     BlueprintResult,
-    ChangedFile,
     IdeaRequest,
     QualityLevel,
     ValidationReport,
-    ValidationRequest,
 )
+from agent_generator.control.snapshot import change_set_hash
+from agent_generator.control.submission import ChangedFileEvidence, scan_changed
 from agent_generator.engine import AgentGenerator
 
 console = Console()
@@ -206,8 +206,25 @@ def _emit_prompt(text: str, *, copy: bool, file: Optional[Path], store: Store) -
         console.print(text)
 
 
-def _synthetic_tree_hash(changed: list[str]) -> str:
-    return "sha256:" + hashlib.sha256("\n".join(sorted(changed)).encode("utf-8")).hexdigest()
+def _print_evidence(evidence: list[ChangedFileEvidence]) -> None:
+    """Say exactly what a change-set check looked at, so it is never mistaken for more."""
+    counts = {
+        state: sum(1 for e in evidence if e.state == state)
+        for state in ("text", "binary", "too_large", "deleted")
+    }
+    console.print(
+        f"  content   scanned {counts['text']} text file(s)"
+        + (f"; {counts['deleted']} deleted (not in the working tree)" if counts["deleted"] else "")
+        + (
+            f"; {counts['binary'] + counts['too_large']} hashed but not scanned (binary or over 512 kB)"
+            if counts["binary"] or counts["too_large"]
+            else ""
+        )
+    )
+    for e in evidence:
+        if e.state != "text":
+            console.print(f"            [dim]{e.state:<9} {e.path}[/]")
+    console.print("  scope     listed files only; `mb check --repo .` checks the whole tree")
 
 
 def _commit_ref(project_id: str, commit_no: int, tree_hash: str) -> str:
@@ -511,17 +528,20 @@ def check(
         raise typer.Exit(code=_check_watch(store, ordinal, changed_paths))
     engine = _engine()
     request = None
+    evidence: list[ChangedFileEvidence] = []
     if repo is None:
         if not changed_paths:
             console.print(
                 "[red]Provide changed files (e.g. `--changed a.py b.py`) or --repo <dir>.[/]"
             )
             raise typer.Exit(code=2)
-        request = ValidationRequest(
-            bundle_id=project["project_id"],
-            mode="patch",
-            changed_files=[ChangedFile(path=p) for p in changed_paths],
-        )
+        # Read the listed files from the working tree so the checks see real content.
+        try:
+            request, evidence = scan_changed(Path.cwd(), changed_paths)
+        except (ValueError, OSError) as exc:
+            console.print(f"[red]Cannot read the changed files: {exc}[/]")
+            raise typer.Exit(code=2) from None
+        changed_paths = [e.path for e in evidence]
 
     report = engine.validate_ai_coder_patch(
         bundle_id=project["project_id"],
@@ -540,11 +560,11 @@ def check(
     meta["status"] = status
 
     if status == "approved":
-        tree_hash = (
-            engine.bundle_tree_hash(repo_path=repo)
-            if repo is not None
-            else _synthetic_tree_hash(changed_paths)
-        )
+        if repo is not None:
+            tree_hash, hash_scope = engine.bundle_tree_hash(repo_path=repo), "full-tree"
+        else:
+            # Content-addressed over the listed files' real state, never over their names.
+            tree_hash, hash_scope = change_set_hash(evidence), "changed-files"
         commit_no = project["next_commit_no"]
         ref = _commit_ref(project["project_id"], commit_no, tree_hash)
         store.save_commit(
@@ -557,7 +577,12 @@ def check(
                 "validation_status": "approved",
                 "summary": meta["title"],
                 "tree_hash": tree_hash,
+                "hash_scope": hash_scope,
                 "changed": sorted(changed_paths),
+                "files": [
+                    {"path": e.path, "state": e.state, "sha256": e.sha256}
+                    for e in sorted(evidence, key=lambda e: e.path)
+                ],
             },
         )
         project["current_commit_ref"] = ref
@@ -573,6 +598,8 @@ def check(
 
     color = _STATUS_COLOR.get(status, "white")
     console.print(f"[{color}]MATRIX_STATUS: {status}[/]  score={report.score}")
+    if evidence:
+        _print_evidence(evidence)
     for v in report.violations:
         loc = f" ({v.path})" if v.path else ""
         console.print(f"  - [{v.severity}] {v.rule_id}: {v.message}{loc}")

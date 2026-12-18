@@ -1,74 +1,32 @@
 import type { InputHTMLAttributes } from 'react';
-import { tokens } from '@/styles/tokens';
+import { Icon } from '@/components/icons/Icon';
 
-export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      {...props}
-      style={{
-        height: 36,
-        padding: '0 12px',
-        border: `1px solid ${tokens.border}`,
-        background: '#fff',
-        font: `14px/1 ${tokens.sans}`,
-        color: tokens.ink,
-        outline: 'none',
-        borderRadius: 0,
-        width: '100%',
-        ...props.style,
-      }}
-      onFocus={(e) => {
-        e.currentTarget.style.borderColor = tokens.ink;
-        props.onFocus?.(e);
-      }}
-      onBlur={(e) => {
-        e.currentTarget.style.borderColor = tokens.border;
-        props.onBlur?.(e);
-      }}
-    />
-  );
+export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} className={className ? `ag-input ${className}` : 'ag-input'} />;
 }
 
 interface CheckboxProps {
   checked: boolean;
   onChange?: (next: boolean) => void;
   disabled?: boolean;
+  label?: string;
+  id?: string;
 }
 
-export function Checkbox({ checked, onChange, disabled }: CheckboxProps) {
+/** An accessible checkbox. Give it `label` when no visible <label> names it. */
+export function Checkbox({ checked, onChange, disabled, label, id }: CheckboxProps) {
   return (
-    <span
+    <button
+      type="button"
+      id={id}
       role="checkbox"
       aria-checked={checked}
-      aria-disabled={disabled}
-      onClick={() => !disabled && onChange?.(!checked)}
-      style={{
-        width: 14,
-        height: 14,
-        border: `1px solid ${checked ? tokens.ink : tokens.borderStrong}`,
-        background: checked ? tokens.ink : '#fff',
-        display: 'inline-block',
-        flexShrink: 0,
-        position: 'relative',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.45 : 1,
-      }}
+      aria-label={label}
+      disabled={disabled}
+      className="ag-check"
+      onClick={() => onChange?.(!checked)}
     >
-      {checked && (
-        <span
-          style={{
-            content: '""',
-            position: 'absolute',
-            left: 3,
-            top: 0,
-            width: 5,
-            height: 9,
-            border: 'solid #fff',
-            borderWidth: '0 1.5px 1.5px 0',
-            transform: 'rotate(45deg)',
-          }}
-        />
-      )}
-    </span>
+      {checked && <Icon name="check" size={11} stroke="currentColor" style={{ strokeWidth: 2.4 }} />}
+    </button>
   );
 }

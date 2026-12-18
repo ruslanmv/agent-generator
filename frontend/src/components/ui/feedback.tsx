@@ -60,6 +60,8 @@ export function EmptyState({
     <div
       style={{
         border: `1px dashed ${tokens.borderStrong}`,
+        borderRadius: tokens.radiusLg,
+        background: tokens.panel,
         padding: '40px 24px',
         textAlign: 'center',
         display: 'flex',
@@ -84,8 +86,9 @@ export function ErrorState({ error, onRetry, title }: { error: unknown; onRetry?
     <div
       role="alert"
       style={{
-        border: `1px solid ${tokens.err}`,
-        background: '#fff1f1',
+        border: `1px solid color-mix(in srgb, ${tokens.err} 35%, transparent)`,
+        background: tokens.errBg,
+        borderRadius: tokens.radiusLg,
         padding: '16px 18px',
         display: 'flex',
         gap: 12,
@@ -94,7 +97,7 @@ export function ErrorState({ error, onRetry, title }: { error: unknown; onRetry?
     >
       <Icon name="warning" size={16} stroke={tokens.err} style={{ marginTop: 2 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="ag-h4" style={{ color: '#a2191f' }}>{title ?? "Couldn't load this"}</div>
+        <div className="ag-h4" style={{ color: tokens.errFg }}>{title ?? "Couldn't load this"}</div>
         <div className="ag-body" style={{ marginTop: 4 }}>{message}</div>
         {requestId && (
           <div className="ag-small ag-mono" style={{ marginTop: 6 }}>
@@ -143,9 +146,9 @@ type Tone = 'info' | 'ok' | 'warn' | 'err';
 
 const TONES: Record<Tone, { bg: string; border: string; fg: string; icon: IconName }> = {
   info: { bg: tokens.accentHi, border: 'transparent', fg: tokens.accentDim, icon: 'info' },
-  ok: { bg: '#defbe6', border: 'transparent', fg: '#0e6027', icon: 'check' },
-  warn: { bg: '#fcf4d6', border: 'transparent', fg: '#684e00', icon: 'warning' },
-  err: { bg: '#fff1f1', border: 'transparent', fg: '#a2191f', icon: 'warning' },
+  ok: { bg: tokens.okBg, border: 'transparent', fg: tokens.okFg, icon: 'check' },
+  warn: { bg: tokens.warnBg, border: 'transparent', fg: tokens.warnFg, icon: 'warning' },
+  err: { bg: tokens.errBg, border: 'transparent', fg: tokens.errFg, icon: 'warning' },
 };
 
 export function Notice({
@@ -167,6 +170,7 @@ export function Notice({
         background: t.bg,
         border: `1px solid ${t.border}`,
         color: t.fg,
+        borderRadius: tokens.radius,
         padding: '12px 14px',
         display: 'flex',
         gap: 10,

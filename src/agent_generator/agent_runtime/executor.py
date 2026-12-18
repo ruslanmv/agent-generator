@@ -21,7 +21,7 @@ from typing import Any, Mapping
 
 from .events import EventSink
 from .llm import ERROR_TOOLS_UNSUPPORTED, ChatClient, LLMError, ToolCall, Usage
-from .tools import PermissionDenied, ToolBox, ToolError
+from .tools import DryRunBlocked, PermissionDenied, ToolBox, ToolError
 
 _MAX_TOOL_OUTPUT_FOR_MODEL = 12_000
 _MAX_TOOL_OUTPUT_FOR_EVENT = 4_000
@@ -397,6 +397,8 @@ class TaskExecutor:
                 raise ToolError(call.parse_error)
             result = self._toolbox.execute(agent_id, call.name, call.arguments, task_id=task_id)
             ok, text, sources = True, result.content, result.sources
+        except DryRunBlocked as exc:
+            ok, text, outcome = False, f"Blocked in dry run: {exc}", "blocked_dry_run"
         except PermissionDenied as exc:
             ok, text, outcome = False, f"Not allowed: {exc}", "denied"
         except ToolError as exc:

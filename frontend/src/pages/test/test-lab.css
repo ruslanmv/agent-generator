@@ -1,0 +1,65 @@
+/* Test Lab: toolbar, case list, results, suggestions, compare and the case editor. */
+
+.tl-grow { flex: 1; }
+.tl-toolbar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.tl-toolbar > div:first-child { min-width: 220px; }
+.tl-dry { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ag-ink2); cursor: pointer; padding-bottom: 6px; max-width: 420px; }
+.tl-progress { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ag-ink2); }
+.tl-progress progress { width: 220px; height: 8px; accent-color: var(--ag-accent); }
+
+/* cases */
+.tl-cases { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tl-case { border: 1px solid var(--ag-border); background: var(--ag-panel); border-radius: var(--ag-radius-lg); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--ag-shadow-sm); }
+.tl-case-main { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.tl-case-input { margin: 4px 0 2px; font-size: 13px; color: var(--ag-ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 640px; }
+.tl-case-state { min-width: 120px; display: flex; justify-content: flex-end; }
+.tl-case-actions { display: flex; gap: 4px; align-items: center; }
+.tl-case-details { border-top: 1px solid var(--ag-border); padding-top: 12px; }
+.tl-case-cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+.tl-results { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tl-result-label { font-size: 13px; color: var(--ag-ink); margin-bottom: 2px; }
+.tl-verdict { display: flex; flex-direction: column; gap: 2px; }
+.tl-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; color: var(--ag-ink2); margin-top: 4px; }
+
+/* suggestions */
+.tl-suggestions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.tl-card { border: 1px solid var(--ag-border); background: var(--ag-panel); border-radius: var(--ag-radius-lg); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.tl-card-input { font-size: 13px; color: var(--ag-ink); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--ag-surface); border-radius: var(--ag-radius); padding: 8px 10px; }
+.tl-missing { color: var(--ag-warn-fg); }
+.tl-card-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ag-ink3); }
+.tl-notes { white-space: pre-wrap; }
+
+/* compare */
+.tl-compare-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tl-compare { min-width: 640px; }
+.tl-compare th[scope='row'] { font-weight: 500; color: var(--ag-ink2); white-space: nowrap; background: transparent; font-size: 13px; }
+.tl-compare td { overflow-wrap: anywhere; }
+.tl-differs { background: var(--ag-warn-bg); }
+.tl-differs-mark { color: var(--ag-warn-fg); font-size: 11px; }
+.tl-compare-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+/* editor */
+.tl-fieldset { border: 1px solid var(--ag-border); border-radius: var(--ag-radius); padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tl-fieldset legend { font-size: 13px; font-weight: 500; color: var(--ag-ink2); padding: 0 4px; }
+.tl-assertions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.tl-assertion { display: flex; flex-direction: column; gap: 4px; }
+.tl-assertion-row { display: grid; grid-template-columns: minmax(170px, 220px) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.tl-inline { display: flex; gap: 10px; align-items: center; }
+.tl-inline .ag-input { flex: 1; min-width: 0; }
+.tl-check { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--ag-ink3); white-space: nowrap; cursor: pointer; }
+.tl-problem { font-size: 12px; color: var(--ag-err); }
+.tl-problems ul { margin: 0; padding-left: 18px; color: var(--ag-err); }
+
+@media (max-width: 900px) {
+  .tl-case-cols, .tl-compare-cols, .tl-compare-pick { grid-template-columns: minmax(0, 1fr); }
+  .tl-case-state { justify-content: flex-start; min-width: 0; }
+}
+
+@media (max-width: 640px) {
+  .tl-assertion-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .tl-assertion-value { grid-column: 1 / -1; grid-row: 2; }
+  .tl-inline { flex-wrap: wrap; }
+  .tl-case-input { white-space: normal; }
+  .tl-suggestions { grid-template-columns: minmax(0, 1fr); }
+  .tl-progress progress { width: 100%; }
+}

@@ -1,0 +1,129 @@
+/* Run console: rail | centre | summary and trace. Each column scrolls on its own on wide
+   screens; narrower screens stack the columns and the page scrolls. */
+
+.rc {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr) 360px;
+}
+.rc-rail, .rc-main, .rc-side { min-height: 0; overflow: auto; }
+.rc-rail {
+  border-right: 1px solid var(--ag-border);
+  background: var(--ag-surface);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.rc-main { padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.rc-side {
+  border-left: 1px solid var(--ag-border);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.rc-side-empty { padding: 8px 4px; }
+.rc-h { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ag-muted); margin: 0 0 8px; }
+.rc-grow { flex: 1; }
+
+/* rail */
+.rc-task-title { font-size: 13px; color: var(--ag-ink2); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rc-recent { display: flex; flex-direction: column; gap: 8px; }
+.rc-runs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rc-run {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--ag-radius);
+  padding: 8px 10px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.rc-run:hover { background: var(--ag-panel); border-color: var(--ag-border); }
+.rc-run[aria-current='true'] { background: var(--ag-panel); border-color: var(--ag-accent); box-shadow: var(--ag-shadow-sm); }
+.rc-run-input { font-size: 13px; color: var(--ag-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-run-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 11px; color: var(--ag-muted); }
+.rc-narrow { display: none; }
+
+/* composer */
+.rc-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--ag-border);
+  background: var(--ag-panel);
+  border-radius: var(--ag-radius-lg);
+  padding: 12px;
+  box-shadow: var(--ag-shadow-sm);
+}
+.rc-composer-top, .rc-composer-bottom { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rc-composer .ag-textarea { min-height: 72px; resize: vertical; }
+.rc-dry { gap: 8px; font-size: 13px; color: var(--ag-ink2); cursor: pointer; }
+
+.rc-transcript { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow: auto; }
+.rc-turn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--ag-border);
+  background: var(--ag-surface);
+  border-radius: var(--ag-radius);
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.rc-turn[aria-current='true'] { border-color: var(--ag-accent); }
+.rc-turn-q { font-size: 13px; font-weight: 500; color: var(--ag-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rc-turn-a { font-size: 13px; color: var(--ag-ink3); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* selected run */
+.rc-empty {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border: 1px dashed var(--ag-border-strong);
+  border-radius: var(--ag-radius-lg);
+  padding: 20px;
+  color: var(--ag-ink3);
+  font-size: 14px;
+}
+.rc-run-head { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.rc-run-title { margin-top: 6px; font-size: 15px; font-weight: 500; color: var(--ag-ink); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: pre-wrap; }
+.rc-answer { border: 1px solid var(--ag-border); border-radius: var(--ag-radius-lg); padding: 12px 14px; background: var(--ag-panel); }
+.rc-main .op-console { flex: 1 0 auto; min-height: 320px; }
+.rc-main .op-console-body { max-height: 62vh; }
+
+/* 1024–1360: the summary and trace move under the console. */
+@media (max-width: 1360px) {
+  .rc { grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: auto auto; overflow: auto; }
+  .rc-rail { grid-row: 1 / span 2; }
+  /* The grid scrolls as a whole, so each row takes its content's height. */
+  .rc-main, .rc-side { overflow: visible; min-height: auto; }
+  .rc-side { grid-column: 2; border-left: none; padding-top: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .rc-side-empty { display: none; }
+}
+
+/* Tablet and phone: one column; recent runs become a menu. */
+@media (max-width: 900px) {
+  /* The page scrolls: neither the console nor its columns may shrink below their content,
+     or they would spill over each other. */
+  .rc { display: flex; flex-direction: column; overflow: visible; flex: 1 0 auto; }
+  .rc > * { flex-shrink: 0; }
+  .rc-rail { border-right: none; border-bottom: 1px solid var(--ag-border); gap: 14px; padding: 12px 16px; overflow: visible; }
+  .rc-wide { display: none; }
+  .rc-narrow { display: block; }
+  .rc-main { padding: 12px 16px 16px; overflow: visible; }
+  /* stretch: the summary and trace take the screen's width, not their longest line's. */
+  .rc-side { display: flex; align-items: stretch; padding: 0 16px 24px; overflow: visible; }
+  .rc-hint { display: none; }
+}

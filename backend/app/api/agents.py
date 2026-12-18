@@ -8,18 +8,10 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import io
 import json
 import secrets as pysecrets
-import zipfile
 from typing import Annotated, Any, Literal
 
-from agent_generator.agent_runtime.tools import required_credentials
-from agent_generator.application.runtime_planning import (
-    PlanningError,
-    plan_with_model,
-    plan_with_rules,
-)
 from agent_generator.domain.project_spec import ProjectSpec
 from agent_generator.starter_templates import STARTER_TEMPLATES, instantiate
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -28,36 +20,21 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.base import iso, utcnow
-from app.db.models.platform import AgentVersion, ProviderConnection
+from app.db.models.platform import AgentVersion
 from app.db.models.project import Project
 from app.db.models.user import User
 from app.db.session import get_session
 from app.errors import ApiError
-from app.secrets import get_secrets_backend
 from app.security.deps import get_current_user
-from app.security.ratelimit import limiter
 from app.services import agents as agent_service
-from app.services import analytics, knowledge, model_gateway
+from app.services import analytics, exports, planning
+from app.services import export_formats as formats
 from app.settings import Settings, get_settings
 
 router = APIRouter(prefix="/api/v1/agents", tags=["agents"])
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 Db = Annotated[AsyncSession, Depends(get_session)]
-
-_PROVIDER_ERROR_CODES = {
-    "provider_auth_failed",
-    "model_not_found",
-    "provider_rate_limited",
-    "provider_unavailable",
-    "provider_unreachable",
-    "provider_timeout",
-    "provider_bad_request",
-    "provider_bad_response",
-    "tools_unsupported",
-}
-# Fixed timestamp so the same version always exports byte-identical archives.
-_ZIP_EPOCH = (2020, 1, 1, 0, 0, 0)
 
 
 # ── schemas ──────────────────────────────────────────────────────────
@@ -166,6 +143,8 @@ class FileOut(BaseModel):
     path: str
     size: int
     language: str
+    #: ``sha256:<hex>`` of the UTF-8 content, to compare versions without downloading files.
+    sha256: str
 
 
 class FileContentOut(BaseModel):
@@ -180,80 +159,28 @@ class PublishOut(BaseModel):
     key_hint: str | None = None
     endpoint: str | None = None
     published_at: str | None = None
+    #: The version calls run. With ``pinned`` it stays fixed until the agent is published
+    #: again; without (published before pinning existed) calls follow the current version.
+    version: int | None = None
+    pinned: bool = False
+
+
+class ExportFormatOut(BaseModel):
+    id: formats.ExportFormat
+    name: str
+    description: str
+    available: bool
+    #: Why this version cannot be exported in this format (when not available).
+    reason: str | None = None
+    filename: str
+    media_type: str
 
 
 # ── helpers ──────────────────────────────────────────────────────────
 
 
-async def _check_connection(session: AsyncSession, user: User, connection_id: str | None) -> None:
-    if not connection_id:
-        return
-    if connection_id == model_gateway.MANAGED_ID:
-        if model_gateway.managed_connection(get_settings()) is None:
-            raise ApiError(
-                409, "model_not_configured", "Managed models are not available on this server."
-            )
-        return
-    await model_gateway.get_connection_row(session, user.id, connection_id)
-
-
-async def _versions_by_id(session: AsyncSession, ids: list[str]) -> dict[str, AgentVersion]:
-    if not ids:
-        return {}
-    rows = (
-        (await session.execute(select(AgentVersion).where(AgentVersion.id.in_(ids))))
-        .scalars()
-        .all()
-    )
-    return {row.id: row for row in rows}
-
-
 async def _detail(session: AsyncSession, user: User, agent: Project) -> AgentDetailOut:
-    version: AgentVersion | None = None
-    if agent.current_version_id:
-        version = await agent_service.get_version(session, agent)
-    summary = agent_service.agent_summary(agent, version)
-    spec = json.loads(version.spec_json) if version else {}
-    required = required_credentials(spec) if version and version.runnable else []
-    stored = {record.key for record in await get_secrets_backend().list(agent.id)}
-    files, _ = await knowledge.usage(session, agent.id)
-
-    connection: ConnectionRef | None = None
-    setup: list[str] = []
-    if agent.connection_id == model_gateway.MANAGED_ID:
-        managed = model_gateway.managed_connection(get_settings())
-        if managed is not None:
-            connection = ConnectionRef(id=managed.id, name=managed.name, kind=managed.kind)
-    elif agent.connection_id:
-        row = await session.get(ProviderConnection, agent.connection_id)
-        if row is not None and row.owner_id == user.id:
-            connection = ConnectionRef(id=row.id, name=row.name, kind=row.kind)
-    if version is None:
-        setup.append("This agent has no specification. Create a new agent from its description.")
-    elif not version.runnable:
-        setup.append("This agent can be exported, but only LangGraph agents can run here.")
-    else:
-        if connection is None:
-            setup.append("Choose a model connection.")
-        if not (spec.get("llm") or {}).get("model"):
-            setup.append("Choose a model.")
-        if (spec.get("knowledge") or {}).get("enabled") and files == 0:
-            setup.append("Upload at least one document.")
-        missing = [name for name in required if name not in stored]
-        if missing:
-            setup.append("Add the secret " + ", ".join(missing) + " to enable all tools.")
-    return AgentDetailOut(
-        **summary,
-        current_version=VersionDetailOut(**agent_service.version_detail(version))
-        if version
-        else None,
-        connection=connection,
-        secrets_required=required,
-        secrets_set=sorted(stored),
-        knowledge_files=files,
-        setup_needed=setup,
-        publish_key_hint=agent.publish_key_hint,
-    )
+    return AgentDetailOut(**await agent_service.describe_agent(session, user, agent))
 
 
 def _language(path: str) -> str:
@@ -272,19 +199,8 @@ def _language(path: str) -> str:
     return "text"
 
 
-def _zip_blocking(root: str, files: dict[str, str], extra: dict[str, bytes]) -> bytes:
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        entries: dict[str, bytes] = {
-            path: content.encode("utf-8") for path, content in files.items()
-        }
-        entries.update(extra)
-        for path in sorted(entries):
-            info = zipfile.ZipInfo(f"{root}/{path}", date_time=_ZIP_EPOCH)
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o644 << 16
-            archive.writestr(info, entries[path])
-    return buffer.getvalue()
+def _sha256(content: str) -> str:
+    return "sha256:" + hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
 # ── plan ─────────────────────────────────────────────────────────────
@@ -297,37 +213,14 @@ async def plan_agent(body: PlanIn, user: CurrentUser, session: Db) -> PlanOut:
     The response says which planner produced the draft. A model failure is an error —
     it is never silently replaced by the keyword planner.
     """
-    settings = get_settings()
-    limiter.check(f"plan:{user.id}", settings.rate_limit_plan_per_minute)
-    use_model = body.planner == "model" or (
-        body.planner == "auto" and bool(body.connection_id and body.model)
+    outcome = await planning.plan(
+        session,
+        user,
+        prompt=body.prompt,
+        planner=body.planner,
+        connection_id=body.connection_id,
+        model=body.model,
     )
-    try:
-        if use_model:
-            if not (body.connection_id and body.model):
-                raise ApiError(
-                    422,
-                    "model_required",
-                    "Choose a model connection and a model to design with a model.",
-                )
-            connection = await model_gateway.resolve_connection(
-                session, user.id, body.connection_id
-            )
-            client = connection.client(body.model)
-            outcome = await asyncio.to_thread(
-                plan_with_model, body.prompt, client, model=body.model
-            )
-        else:
-            outcome = await asyncio.to_thread(plan_with_rules, body.prompt, model=body.model or "")
-            if body.planner == "auto":
-                outcome.detail = (
-                    "No model was selected, so this draft was made from keywords in your "
-                    "description. Choose a model to have it designed by a model."
-                )
-    except PlanningError as exc:
-        status = 502 if exc.code in _PROVIDER_ERROR_CODES else 422
-        raise ApiError(status, exc.code, exc.message) from exc
-    analytics.record(session, "agent_planned", user.id, {"planner": outcome.planner})
     return PlanOut(
         spec=outcome.spec,
         planner=outcome.planner,
@@ -348,7 +241,7 @@ async def create_agent(body: AgentCreateIn, user: CurrentUser, session: Db) -> A
         raise ApiError(
             422, "spec_or_template_required", "Send either a specification or a template id."
         )
-    await _check_connection(session, user, body.connection_id)
+    await agent_service.check_connection(session, user, body.connection_id)
     template_id: str | None = None
     if body.template_id is not None:
         if body.template_id not in STARTER_TEMPLATES:
@@ -390,23 +283,8 @@ async def list_agents(
     ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 100,
 ) -> list[AgentOut]:
-    stmt = (
-        select(Project)
-        .where(Project.owner_id == user.id)
-        .order_by(Project.updated_at.desc())
-        .limit(limit)
-    )
-    if q:
-        needle = f"%{q.strip()}%"
-        stmt = stmt.where(Project.name.ilike(needle) | Project.description.ilike(needle))
-    agents = list((await session.execute(stmt)).scalars().all())
-    versions = await _versions_by_id(
-        session, [a.current_version_id for a in agents if a.current_version_id]
-    )
-    return [
-        AgentOut(**agent_service.agent_summary(a, versions.get(a.current_version_id or "")))
-        for a in agents
-    ]
+    rows = await agent_service.list_agents(session, user, q=q, limit=limit)
+    return [AgentOut(**agent_service.agent_summary(agent, version)) for agent, version in rows]
 
 
 @router.get("/{agent_id}", response_model=AgentDetailOut)
@@ -423,7 +301,7 @@ async def update_agent(
     if body.name is not None:
         agent.name = body.name.strip()[:128] or agent.name
     if body.connection_id is not None:
-        await _check_connection(session, user, body.connection_id or None)
+        await agent_service.check_connection(session, user, body.connection_id or None)
         agent.connection_id = body.connection_id or None
     if body.spec is not None:
         await agent_service.update_spec(session, user, agent, body.spec, note=body.note)
@@ -520,7 +398,12 @@ async def list_files(
     agent = await agent_service.get_agent(session, user, agent_id)
     row = await agent_service.get_version(session, agent, version, with_files=True)
     return [
-        FileOut(path=path, size=len(content.encode("utf-8")), language=_language(path))
+        FileOut(
+            path=path,
+            size=len(content.encode("utf-8")),
+            language=_language(path),
+            sha256=_sha256(content),
+        )
         for path, content in sorted(row.files.items())
     ]
 
@@ -541,11 +424,43 @@ async def get_file(
     return FileContentOut(path=path, content=row.files[path])
 
 
+@router.get("/{agent_id}/export/formats", response_model=list[ExportFormatOut])
+async def export_formats(
+    agent_id: str,
+    user: CurrentUser,
+    session: Db,
+    version: Annotated[int | None, Query(ge=1)] = None,
+) -> list[ExportFormatOut]:
+    """Which download formats this version can be exported in, and why not when it cannot."""
+    agent = await agent_service.get_agent(session, user, agent_id)
+    row = await agent_service.get_version(session, agent, version, with_files=True)
+    project = exports.stored_project(row)
+    reasons = await asyncio.to_thread(formats.availability, project)
+    out: list[ExportFormatOut] = []
+    for fmt in formats.FORMATS:
+        name, description = formats.describe(fmt)
+        out.append(
+            ExportFormatOut(
+                id=fmt,
+                name=name,
+                description=description,
+                available=reasons[fmt] is None,
+                reason=reasons[fmt],
+                filename=formats.filename(project, fmt),
+                media_type=formats.media_type(fmt),
+            )
+        )
+    return out
+
+
 @router.get(
     "/{agent_id}/export",
     response_class=Response,
     responses={
-        200: {"content": {"application/zip": {}}, "description": "The project as a ZIP archive."}
+        200: {
+            "content": {"application/zip": {}, "application/x-ipynb+json": {}},
+            "description": "The project as a ZIP archive (or a notebook for format=colab).",
+        }
     },
 )
 async def export_agent(
@@ -556,31 +471,42 @@ async def export_agent(
     include_knowledge: Annotated[
         bool, Query(description="Bundle this agent's documents so the export can answer from them.")
     ] = False,
+    fmt: Annotated[
+        formats.ExportFormat,
+        Query(
+            alias="format",
+            description="zip (default), vscode (ZIP with a VS Code workspace), colab "
+            "(a notebook) or hf_space (ZIP with Hugging Face Space front matter).",
+        ),
+    ] = "zip",
+    license_id: Annotated[
+        str | None,
+        Query(
+            alias="license",
+            pattern=formats.LICENSE_PATTERN,
+            description="Licence id written to the Space front matter (hf_space only).",
+        ),
+    ] = None,
 ) -> Response:
-    """Download the generated project. Secrets are never included."""
+    """Download the generated project. Secrets are never included.
+
+    The same version and format always produce byte-identical output. The
+    ``X-Agent-Spec-Hash`` header carries the version's specification hash.
+    """
     agent = await agent_service.get_agent(session, user, agent_id)
     row = await agent_service.get_version(session, agent, version, with_files=True)
-    spec = json.loads(row.spec_json)
-    extra: dict[str, bytes] = {}
-    if include_knowledge:
-        index = await knowledge.build_index(session, agent.id)
-        payload = {"version": 1, "chunks": [chunk.__dict__ for chunk in index.chunks]}
-        extra["knowledge/index.json"] = json.dumps(payload, ensure_ascii=False, indent=1).encode(
-            "utf-8"
-        )
-        for file in await knowledge._ready_files(session, agent.id, with_data=True):
-            if file.filename.lower().endswith(".csv"):
-                extra[f"knowledge/files/{file.filename}"] = file.data
-    root = str(spec.get("name") or "agent")
-    data = await asyncio.to_thread(_zip_blocking, root, dict(row.files), extra)
-    analytics.record(session, "agent_exported", user.id, {"framework": agent.framework})
-    filename = f"{root}-v{row.number}.zip"
+    archive = await exports.build_export(
+        session, agent, row, fmt=fmt, include_knowledge=include_knowledge, license_id=license_id
+    )
+    analytics.record(
+        session, "agent_exported", user.id, {"framework": agent.framework, "format": fmt}
+    )
     return Response(
-        content=data,
-        media_type="application/zip",
+        content=archive.data,
+        media_type=archive.media_type,
         headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "X-Agent-Spec-Hash": row.spec_hash,
+            "Content-Disposition": f'attachment; filename="{archive.filename}"',
+            "X-Agent-Spec-Hash": archive.spec_hash,
         },
     )
 
@@ -592,6 +518,18 @@ def hash_publish_key(key: str) -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()
 
 
+async def _published_version(session: AsyncSession, agent: Project) -> tuple[int | None, bool]:
+    """``(number, pinned)`` of the version published calls run."""
+    if agent.published_version_id:
+        row = await session.get(AgentVersion, agent.published_version_id)
+        if row is not None and row.agent_id == agent.id:
+            return row.number, True
+    if agent.current_version_id:
+        row = await session.get(AgentVersion, agent.current_version_id)
+        return (row.number if row else None), False
+    return None, False
+
+
 @router.post("/{agent_id}/publish", response_model=PublishOut)
 async def publish_agent(
     agent_id: str,
@@ -599,14 +537,20 @@ async def publish_agent(
     user: CurrentUser,
     session: Db,
     settings: Annotated[Settings, Depends(get_settings)],
+    version: Annotated[
+        int | None,
+        Query(ge=1, description="The version calls will run. Defaults to the current version."),
+    ] = None,
 ) -> PublishOut:
-    """Publish the agent as an API endpoint with its own key.
+    """Publish the agent as an API endpoint with its own key, pinned to one version.
 
-    Publishing again replaces the key (the old one stops working).
+    Calls with the key run exactly the pinned version, even after the agent is edited.
+    Publishing again replaces the key (the old one stops working) and pins the version
+    given (or the current one).
     """
     agent = await agent_service.get_agent(session, user, agent_id)
-    version = await agent_service.get_version(session, agent)
-    if not version.runnable:
+    pinned = await agent_service.get_version(session, agent, version)
+    if not pinned.runnable:
         raise ApiError(
             409, "agent_not_runnable", "Only runnable agents can be published as an API."
         )
@@ -616,6 +560,7 @@ async def publish_agent(
     agent.publish_key_hash = hash_publish_key(key)
     agent.publish_key_hint = key[-4:]
     agent.published_at = utcnow()
+    agent.published_version_id = pinned.id
     analytics.record(session, "agent_published", user.id, {"target": "api"})
     base = str(request.base_url).rstrip("/")
     return PublishOut(
@@ -624,6 +569,8 @@ async def publish_agent(
         key_hint=agent.publish_key_hint,
         endpoint=f"{base}/api/v1/published/{agent.id}/runs",
         published_at=iso(agent.published_at),
+        version=pinned.number,
+        pinned=True,
     )
 
 
@@ -634,12 +581,15 @@ async def publish_status(
     agent = await agent_service.get_agent(session, user, agent_id)
     if agent.publish_key_hash is None:
         return PublishOut(published=False)
+    number, pinned = await _published_version(session, agent)
     base = str(request.base_url).rstrip("/")
     return PublishOut(
         published=True,
         key_hint=agent.publish_key_hint,
         endpoint=f"{base}/api/v1/published/{agent.id}/runs",
         published_at=iso(agent.published_at),
+        version=number,
+        pinned=pinned,
     )
 
 
@@ -649,4 +599,5 @@ async def unpublish_agent(agent_id: str, user: CurrentUser, session: Db) -> Publ
     agent.publish_key_hash = None
     agent.publish_key_hint = None
     agent.published_at = None
+    agent.published_version_id = None
     return PublishOut(published=False)

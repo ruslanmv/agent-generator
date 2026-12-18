@@ -8,17 +8,19 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.base import iso, utcnow
 from app.db.models.platform import AgentVersion, RunApproval
+from app.db.models.project import Project
 from app.db.models.run import OPEN_STATES, TERMINAL_STATES, WAITING, Run, RunEvent
 from app.db.models.user import User
 from app.db.session import get_session, get_sessionmaker
@@ -46,14 +48,46 @@ RunStatus = Literal[
     "pending",
 ]
 
+RunKind = Literal["run", "chat", "api", "test"]
 
-class RunIn(BaseModel):
+
+class RunOptions(BaseModel):
+    """How a run is started: which version, and whether external writes are allowed."""
+
+    expected_version: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            "Refuse with 409 version_mismatch unless this is the agent's current version "
+            "(checked before the run is queued)."
+        ),
+    )
+    version: int | None = Field(
+        default=None,
+        ge=1,
+        description="Run this exact version instead of the current one.",
+    )
+    dry_run: bool = Field(
+        default=False,
+        description=(
+            "Refuse every tool that changes external systems. Nothing is sent and no "
+            "approval is requested; read-only tools still run."
+        ),
+    )
+
+
+class RunIn(RunOptions):
     input: str = Field(min_length=1, description="What the agent should work on.")
 
 
 class ChatIn(BaseModel):
     message: str = Field(min_length=1)
     conversation_id: str | None = Field(default=None, max_length=36)
+    expected_version: int | None = Field(
+        default=None,
+        ge=1,
+        description="Refuse with 409 version_mismatch unless this is the current version.",
+    )
 
 
 class RunError(BaseModel):
@@ -105,6 +139,8 @@ class RunOut(BaseModel):
     model: str | None
     conversation_id: str | None
     retry_of: str | None
+    #: Tools that change external systems were refused in this run.
+    dry_run: bool
     created_at: str
     started_at: str | None
     finished_at: str | None
@@ -223,6 +259,7 @@ async def _serialize(
                 model=run.model,
                 conversation_id=run.conversation_id,
                 retry_of=run.retry_of,
+                dry_run=bool(run.dry_run),
                 created_at=iso(run.created_at) or "",
                 started_at=iso(run.started_at),
                 finished_at=iso(run.finished_at),
@@ -248,7 +285,34 @@ async def _one(session: AsyncSession, run: Run) -> RunOut:
     return (await _serialize(session, [run]))[0]
 
 
-async def _start(
+async def resolve_run_version(
+    session: AsyncSession,
+    agent: Project,
+    *,
+    expected_version: int | None = None,
+    version: int | None = None,
+) -> AgentVersion:
+    """The version a new run will execute, after the optional expected-version check.
+
+    The check happens before the run is queued. The run row then stores the version id and
+    the worker loads the specification by that id, so a run never executes a version other
+    than the one checked here, even if the agent is edited while it waits in the queue.
+    """
+    current = await agent_service.get_version(session, agent)
+    if expected_version is not None and current.number != expected_version:
+        raise ApiError(
+            409,
+            "version_mismatch",
+            f"This agent is now at version {current.number}, not version {expected_version}. "
+            "Reload it and try again.",
+            details={"current_version": current.number, "expected_version": expected_version},
+        )
+    if version is None or version == current.number:
+        return current
+    return await agent_service.get_version(session, agent, version)
+
+
+async def queue_run(
     session: AsyncSession,
     user: User,
     agent_id: str,
@@ -257,10 +321,21 @@ async def _start(
     kind: str,
     conversation_id: str | None = None,
     retry_of: str | None = None,
+    expected_version: int | None = None,
+    version: int | None = None,
+    dry_run: bool = False,
+    link: Callable[[Run], None] | None = None,
 ) -> RunOut:
+    """Check ownership, limits and version, queue the run and commit.
+
+    ``link`` is called with the new run before the commit, so a caller can record a
+    reference to it (a test case's latest run) in the same transaction.
+    """
     limiter.check(f"runs:{user.id}", get_settings().rate_limit_runs_per_minute)
     agent = await agent_service.get_agent(session, user, agent_id)
-    version = await agent_service.get_version(session, agent)
+    pinned = await resolve_run_version(
+        session, agent, expected_version=expected_version, version=version
+    )
     if conversation_id is not None:
         owned = (
             await session.execute(
@@ -279,12 +354,15 @@ async def _start(
         session,
         user,
         agent,
-        version,
+        pinned,
         text=text,
         kind=kind,
         conversation_id=conversation_id,
         retry_of=retry_of,
+        dry_run=dry_run,
     )
+    if link is not None:
+        link(run)
     await session.commit()
     execution.nudge()
     await session.refresh(run)
@@ -296,15 +374,33 @@ async def _start(
 
 @router.post("/agents/{agent_id}/runs", response_model=RunOut, status_code=202)
 async def start_run(agent_id: str, body: RunIn, user: CurrentUser, session: Db) -> RunOut:
-    """Queue a run of the agent's current version. Follow it with the events endpoints."""
-    return await _start(session, user, agent_id, body.input, kind="run")
+    """Queue a run of the agent's current version (or of ``version``).
+
+    Follow it with the events endpoints.
+    """
+    return await queue_run(
+        session,
+        user,
+        agent_id,
+        body.input,
+        kind="run",
+        expected_version=body.expected_version,
+        version=body.version,
+        dry_run=body.dry_run,
+    )
 
 
 @router.post("/agents/{agent_id}/chat", response_model=RunOut, status_code=202)
 async def chat(agent_id: str, body: ChatIn, user: CurrentUser, session: Db) -> RunOut:
     """Send a chat message to the real agent. Earlier turns of the conversation are its memory."""
-    return await _start(
-        session, user, agent_id, body.message, kind="chat", conversation_id=body.conversation_id
+    return await queue_run(
+        session,
+        user,
+        agent_id,
+        body.message,
+        kind="chat",
+        conversation_id=body.conversation_id,
+        expected_version=body.expected_version,
     )
 
 
@@ -387,6 +483,36 @@ async def get_conversation(
 # ── inspect ──────────────────────────────────────────────────────────
 
 
+def _parse_when(value: str, *, name: str, end: bool) -> datetime:
+    """An ISO date or date-time as naive UTC (the storage convention).
+
+    A date alone means the start of that day (UTC); as the end of a range it includes the
+    whole day.
+    """
+    text = value.strip()
+    try:
+        if len(text) == 10:
+            day = date.fromisoformat(text)
+            start = datetime(day.year, day.month, day.day)
+            return start + timedelta(days=1) if end else start
+        moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ApiError(
+            422,
+            "invalid_date",
+            f"'{name}' must be an ISO date (2026-12-31) or date-time (2026-12-31T08:00:00Z).",
+        ) from exc
+    if moment.tzinfo is not None:
+        moment = moment.astimezone(UTC).replace(tzinfo=None)
+    return moment
+
+
+def _contains(text: str) -> str:
+    """A LIKE pattern that matches ``text`` literally (``%`` and ``_`` are escaped)."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
 @router.get("/runs", response_model=list[RunOut])
 async def list_runs(
     user: CurrentUser,
@@ -394,6 +520,25 @@ async def list_runs(
     agent_id: Annotated[str | None, Query()] = None,
     status: Annotated[RunStatus | None, Query()] = None,
     active: Annotated[bool, Query(description="Only runs that have not finished.")] = False,
+    kind: Annotated[RunKind | None, Query(description="run, chat, api or test.")] = None,
+    q: Annotated[
+        str | None,
+        Query(max_length=200, description="Text to find in the run's input or output."),
+    ] = None,
+    since: Annotated[
+        str | None,
+        Query(max_length=40, description="Runs created at or after this ISO date or date-time."),
+    ] = None,
+    until: Annotated[
+        str | None,
+        Query(
+            max_length=40,
+            description="Runs created before this ISO date-time; a date includes the whole day.",
+        ),
+    ] = None,
+    version: Annotated[
+        int | None, Query(ge=1, description="Only runs of this version number (needs agent_id).")
+    ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[RunOut]:
@@ -405,6 +550,23 @@ async def list_runs(
         stmt = stmt.where(Run.status == status)
     if active:
         stmt = stmt.where(Run.status.in_(OPEN_STATES))
+    if kind:
+        stmt = stmt.where(Run.kind == kind)
+    if q and q.strip():
+        pattern = _contains(q.strip())
+        stmt = stmt.where(
+            or_(Run.prompt.ilike(pattern, escape="\\"), Run.output.ilike(pattern, escape="\\"))
+        )
+    if since:
+        stmt = stmt.where(Run.created_at >= _parse_when(since, name="since", end=False))
+    if until:
+        stmt = stmt.where(Run.created_at < _parse_when(until, name="until", end=True))
+    if version is not None:
+        if not agent_id:
+            raise ApiError(422, "agent_required", "Filtering by version needs agent_id.")
+        stmt = stmt.join(AgentVersion, AgentVersion.id == Run.version_id).where(
+            AgentVersion.number == version
+        )
     runs = list((await session.execute(stmt.limit(limit).offset(offset))).scalars().all())
     return await _serialize(session, runs)
 
@@ -476,11 +638,14 @@ async def stream_events(
         cursor = after
         idle = 0.0
         while True:
+            # Status first: the last events and the terminal status are committed together,
+            # so a run seen as finished here has all its events visible to the next read.
+            # Reading them the other way round can end the stream without the result.
             async with get_sessionmaker()() as db:
-                events = await _read_events(db, target, cursor, 500)
                 status = (
                     await db.execute(select(Run.status).where(Run.id == target))
                 ).scalar_one_or_none()
+                events = await _read_events(db, target, cursor, 500)
             for event in events:
                 cursor = event.seq
                 yield _sse(event.type, {"seq": event.seq, "at": event.at, **event.data}, event.seq)
@@ -521,18 +686,22 @@ async def cancel_run(run_id: str, user: CurrentUser, session: Db) -> RunOut:
 
 @router.post("/runs/{run_id}/retry", response_model=RunOut, status_code=202)
 async def retry_run(run_id: str, user: CurrentUser, session: Db) -> RunOut:
-    """Run the same input again on the agent's current version, as a new run."""
+    """Run the same input again on the agent's current version, as a new run.
+
+    A dry run is retried as a dry run.
+    """
     run = await _load_run(session, user, run_id)
     if run.status not in TERMINAL_STATES:
         raise ApiError(409, "run_still_active", "This run has not finished yet.")
-    return await _start(
+    return await queue_run(
         session,
         user,
         run.project_id,
         run.prompt or "",
-        kind=run.kind if run.kind in ("run", "chat") else "run",
+        kind=run.kind if run.kind in ("run", "chat", "test") else "run",
         conversation_id=run.conversation_id,
         retry_of=run.id,
+        dry_run=bool(run.dry_run),
     )
 
 

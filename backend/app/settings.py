@@ -133,6 +133,23 @@ class Settings(BaseSettings):
     matrix_hub_url: AnyHttpUrl | None = None
     ollabridge_url: AnyHttpUrl | None = None
 
+    # ── MCP gateway (v0.3.0, M1) ────────────────────────────────────────
+    #: Serve the Model Context Protocol tools at ``/mcp``. Off by default. In this
+    #: release it is served only in ``local`` auth mode and only to loopback clients;
+    #: any other auth mode answers 503 until OAuth (milestone M2) exists.
+    #: See docs/roadmap/v0.3.0/adr/ADR-001-mcp-sdk-transport.md.
+    mcp_enabled: bool = False
+    #: Requests per minute for one principal at ``/mcp`` (all tools together).
+    mcp_rate_limit_per_minute: int = Field(default=120, ge=1)
+    #: Largest accepted ``/mcp`` request body.
+    mcp_max_body_bytes: int = Field(default=256 * 1024, ge=4096, le=4 * 1024 * 1024)
+    #: Upper bound for one tool call, model planning included.
+    mcp_tool_timeout_seconds: int = Field(default=180, ge=5, le=900)
+    #: How long a planned draft can be reviewed and approved.
+    draft_ttl_seconds: int = Field(default=30 * 60, ge=60, le=24 * 60 * 60)
+    #: How long an approval stays usable (never longer than its draft).
+    draft_approval_ttl_seconds: int = Field(default=10 * 60, ge=30, le=60 * 60)
+
     # ── operations ──────────────────────────────────────────────────────
     #: When set, ``/metrics`` requires ``Authorization: Bearer <token>``.
     metrics_token: str | None = None

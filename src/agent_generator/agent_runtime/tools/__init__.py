@@ -9,7 +9,9 @@ specification grants tools to agents by id; nothing outside this catalogue is re
 * network tools need ``permissions.network``;
 * tools that change the outside world need ``permissions.external_write``;
 * sensitive tools wait for a human decision;
-* a run-wide tool-call budget.
+* a run-wide tool-call budget;
+* in a *dry run*, tools that change the outside world are refused before anything is sent
+  (and before any approval is requested).
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import threading
 from typing import Any, Callable, Mapping
 
 from .base import (
+    DryRunBlocked,
     PermissionDenied,
     ToolContext,
     ToolDefinition,
@@ -133,6 +136,7 @@ class ToolBox:
         files_dir: Any = None,
         approvals: ApprovalHandler | None = None,
         cite: Callable[[dict[str, Any]], int] | None = None,
+        dry_run: bool = False,
     ) -> None:
         self._spec = spec
         self._env = env
@@ -140,6 +144,8 @@ class ToolBox:
         self._files_dir = files_dir
         self._approvals = approvals
         self._cite = cite
+        #: Refuse every tool whose catalogue entry has ``writes=True``.
+        self.dry_run = bool(dry_run)
         self._permissions: Mapping[str, Any] = spec.get("permissions") or {}
         self._budget = int((spec.get("limits") or {}).get("max_tool_calls", 16))
         self._used = 0
@@ -201,6 +207,13 @@ class ToolBox:
         """Run one tool call. Raises :class:`PermissionDenied` or :class:`ToolError`."""
         definition = self.authorize(agent_id, tool_id)
         cleaned = validate_arguments(definition.parameters, arguments)
+        if self.dry_run and definition.writes:
+            # Decided from the reviewed catalogue, never from model output. Checked before
+            # the approval step, so a dry run never asks a person to approve anything.
+            raise DryRunBlocked(
+                f"'{tool_id}' changes external systems, so it was not run and nothing was "
+                "sent. Describe what you would have done instead."
+            )
         with self._lock:
             if self._used >= self._budget:
                 raise PermissionDenied(
@@ -235,6 +248,7 @@ class ToolBox:
 
 __all__ = [
     "ApprovalHandler",
+    "DryRunBlocked",
     "PermissionDenied",
     "TOOL_CATALOG",
     "ToolBox",

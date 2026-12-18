@@ -63,6 +63,9 @@ async def test_catalogue_endpoint() -> None:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as client:
         r = await client.get("/api/v1/compatibility/catalogue")
     assert r.status_code == 200
+    # Legacy static table: deprecated in favour of the engine-derived catalogue.
+    assert r.headers["Deprecation"] == "true"
+    assert "/api/v1/frameworks" in r.headers["Link"]
     body = r.json()
     assert {h["id"] for h in body["hyperscalers"]} == {"azure", "aws", "gcp", "ibm", "on_prem"}
     assert len(body["frameworks"]) == 8
@@ -84,5 +87,6 @@ async def test_diagnose_endpoint() -> None:
             },
         )
     assert r.status_code == 200
+    assert r.headers["Deprecation"] == "true"
     rows = r.json()
     assert any(row["category"] == "Framework" and row["value"] == "LangGraph" for row in rows)

@@ -1,0 +1,73 @@
+/* Creation wizard. Uses the design tokens from styles/global.css. */
+
+.ag-wizard-steps {
+  display: flex; gap: 2px; list-style: none; margin: 0 0 24px; padding: 0;
+  overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--ag-border);
+}
+.ag-wizard-steps::-webkit-scrollbar { display: none; }
+.ag-wizard-steps button {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: -1px;
+  background: none; border: none; border-bottom: 2px solid transparent; color: var(--ag-muted);
+  font: 500 14px/1.2 var(--ag-sans); cursor: pointer; white-space: nowrap;
+  transition: color var(--ag-motion), border-color var(--ag-motion);
+}
+.ag-wizard-steps button:hover { color: var(--ag-ink); }
+.ag-wizard-steps button[aria-current='step'] { color: var(--ag-ink); border-bottom-color: var(--ag-accent); }
+.ag-wizard-num {
+  width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center;
+  justify-content: center; font-size: 11px; border: 1px solid var(--ag-border-strong); color: var(--ag-ink3);
+  flex-shrink: 0;
+}
+.ag-wizard-steps button[aria-current='step'] .ag-wizard-num {
+  background: var(--ag-accent); border-color: var(--ag-accent); color: var(--ag-on-accent);
+}
+
+.ag-wizard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.ag-wizard-grid .ag-card { padding: 16px; gap: 8px; }
+.ag-card:disabled { opacity: .62; cursor: not-allowed; box-shadow: none; }
+.ag-card:disabled:hover { border-color: var(--ag-border); box-shadow: none; }
+
+.ag-wizard-group { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ag-muted); }
+
+.ag-wizard-item {
+  border: 1px solid var(--ag-border); border-radius: var(--ag-radius-lg); background: var(--ag-panel);
+  padding: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.ag-wizard-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; }
+.ag-wizard-checks { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.ag-wizard-checks label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ag-ink2); cursor: pointer; }
+
+.ag-wizard-summary { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr) auto; gap: 0; }
+.ag-wizard-summary > * { padding: 12px 0; border-bottom: 1px solid var(--ag-border); }
+.ag-wizard-summary > :nth-last-child(-n + 3) { border-bottom: none; }
+.ag-wizard-summary dt { font-size: 13px; color: var(--ag-muted); padding-right: 16px; }
+.ag-wizard-summary dd { margin: 0; font-size: 14px; color: var(--ag-ink); min-width: 0; }
+.ag-wizard-summary > div { padding: 6px 0; text-align: right; }
+
+.ag-wizard-footer {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 16px 0 24px; border-top: 1px solid var(--ag-border); margin-top: 8px;
+}
+
+.ag-preview { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 12px; align-items: start; }
+.ag-preview-list { border: 1px solid var(--ag-border); border-radius: var(--ag-radius); background: var(--ag-panel); max-height: 560px; overflow: auto; }
+.ag-preview-list button {
+  display: flex; width: 100%; justify-content: space-between; gap: 8px; padding: 8px 12px; border: none;
+  background: none; text-align: left; font: 12.5px/1.4 var(--ag-mono); color: var(--ag-ink2); cursor: pointer;
+  border-bottom: 1px solid var(--ag-border);
+}
+.ag-preview-list button:last-child { border-bottom: none; }
+.ag-preview-list button:hover { background: var(--ag-surface); }
+.ag-preview-list button[aria-current='true'] { background: var(--ag-accent-hi); color: var(--ag-accent-dim); font-weight: 600; }
+[data-theme='dark'] .ag-preview-list button[aria-current='true'] { color: var(--ag-ink); }
+.ag-preview-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 767px) {
+  .ag-wizard-two { grid-template-columns: minmax(0, 1fr); }
+  .ag-preview { grid-template-columns: minmax(0, 1fr); }
+  .ag-preview-list { max-height: 220px; }
+  .ag-wizard-summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .ag-wizard-summary dt { grid-column: 1 / -1; padding-bottom: 0; border-bottom: none; }
+  .ag-wizard-summary > :nth-last-child(-n + 3) { border-bottom: 1px solid var(--ag-border); }
+  .ag-wizard-summary > :nth-last-child(-n + 2) { border-bottom: none; }
+}

@@ -36,7 +36,7 @@ export function ChatTab({ agent }: AgentTabProps) {
     <div className="ag-chat" style={{ height: 'calc(100vh - 190px)', minHeight: 420 }}>
       <aside className="ag-chat-list" style={{ borderRight: `1px solid ${tokens.border}`, overflow: 'auto', background: tokens.surface }}>
         <div style={{ padding: 12 }}>
-          <Button size="sm" variant="ghost" style={{ width: '100%', background: '#fff' }} onClick={() => open(null)}>
+          <Button size="sm" variant="ghost" style={{ width: '100%' }} onClick={() => open(null)}>
             <Icon name="plus" size={12} /> New chat
           </Button>
         </div>
@@ -54,7 +54,7 @@ export function ChatTab({ agent }: AgentTabProps) {
               textAlign: 'left',
               border: 'none',
               borderLeft: `2px solid ${conversationId === c.conversation_id ? tokens.accent : 'transparent'}`,
-              background: conversationId === c.conversation_id ? '#fff' : 'transparent',
+              background: conversationId === c.conversation_id ? tokens.panel : 'transparent',
               padding: '10px 14px',
               cursor: 'pointer',
             }}
@@ -104,7 +104,7 @@ export function ChatTab({ agent }: AgentTabProps) {
               : (
                 <>
                   Choose a model connection first.{' '}
-                  <Link to={`/agents/${agent.id}/settings`} style={{ color: tokens.accent }}>Open Settings</Link>
+                  <Link to={`/projects/${agent.id}/settings`} style={{ color: tokens.accent }}>Open Settings</Link>
                 </>
               )}
           </Notice>
@@ -214,7 +214,7 @@ function Thread({
           void send();
         }}
         className="ag-chat-composer"
-        style={{ borderTop: `1px solid ${tokens.border}`, padding: '12px 28px 16px', background: '#fff' }}
+        style={{ borderTop: `1px solid ${tokens.border}`, padding: '12px 28px 16px', background: tokens.panel }}
       >
         <div style={{ maxWidth: 820, margin: '0 auto' }} className="ag-stack">
           <InlineError error={sendError} />
@@ -295,7 +295,7 @@ function Turn({ run, onRetry }: { run: Run; onRetry: () => void }) {
           </div>
         )}
         <div className="ag-small" style={{ marginTop: 6 }}>
-          <Link to={`/activity/${run.id}`}>Details</Link>
+          <Link to={`/history/${run.id}`}>Details</Link>
           {run.duration_ms !== null && ` · ${duration(run.duration_ms)}`}
           {developer && run.usage?.total_tokens ? ` · ${run.usage.total_tokens} tokens` : ''}
           {developer && run.model ? ` · ${run.model}` : ''}

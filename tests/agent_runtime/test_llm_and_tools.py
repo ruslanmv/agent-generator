@@ -419,3 +419,82 @@ def test_webhook_delivers_only_to_the_configured_url_after_approval():
     finally:
         server.shutdown()
         server.server_close()
+
+
+# ── dry run ──────────────────────────────────────────────────────────
+
+
+def test_dry_run_blocks_writing_tools_before_any_approval_is_requested():
+    from agent_generator.agent_runtime.tools import DryRunBlocked
+
+    spec = with_tools(make_spec(), "send_webhook", "calculator")
+    spec["permissions"] = {"network": True, "external_write": True, "require_approval": []}
+    asked: list[dict] = []
+
+    def approve(request):
+        asked.append(request)
+        return True, ""
+
+    box = ToolBox(spec, env={"AGENT_WEBHOOK_URL": "https://hooks.example.com/x"}, approvals=approve, dry_run=True)
+    with pytest.raises(DryRunBlocked, match="nothing was sent"):
+        box.execute("assistant", "send_webhook", {"summary": "s", "message": "m"})
+    assert asked == []  # never asks a person in a dry run
+    assert box.calls_used == 0  # a blocked call does not spend the budget
+    # Read-only tools still run.
+    assert box.execute("assistant", "calculator", {"expression": "2*3"}).content == "2*3 = 6"
+    assert issubclass(DryRunBlocked, PermissionDenied)
+
+
+def test_dry_run_follows_the_catalogue_not_the_spec():
+    # Every catalogue tool that writes is refused; every read-only tool is not.
+    writing = {name for name, tool in TOOL_CATALOG.items() if tool.writes}
+    assert writing == {"send_webhook"}
+    spec = with_tools(make_spec(), "calculator")
+    assert ToolBox(spec, env={}, dry_run=True).execute("assistant", "calculator", {"expression": "1+1"})
+
+
+def test_dry_run_reports_the_blocked_call_to_the_model_and_the_trace(model, client):
+    from agent_generator.agent_runtime.events import ListSink
+    from agent_generator.agent_runtime.runner import run_agent
+
+    spec = with_tools(make_spec(), "send_webhook")
+    spec["permissions"] = {"network": True, "external_write": True, "require_approval": ["send_webhook"]}
+    model.script(
+        tool_reply("send_webhook", {"summary": "escalate", "message": "please help"}),
+        text_reply("I would have escalated this, but the dry run blocked it."),
+    )
+    sink = ListSink()
+    asked: list[dict] = []
+    result = run_agent(
+        spec,
+        "escalate this",
+        client=client,
+        sink=sink,
+        approvals=lambda r: (asked.append(r) or True, ""),
+        env={"AGENT_WEBHOOK_URL": "https://hooks.example.com/x"},
+        dry_run=True,
+    )
+    assert asked == [] and sink.of_type("approval_request") == []
+    notice = sink.of_type("notice")[0]
+    assert notice["code"] == "dry_run"
+    blocked = sink.of_type("tool_result")[0]
+    assert blocked["ok"] is False and blocked["outcome"] == "blocked_dry_run"
+    assert blocked["output"].startswith("Blocked in dry run:")
+    # The model saw the refusal as an untrusted tool result.
+    tool_message = model.requests[1]["messages"][-1]
+    assert tool_message["role"] == "tool" and "Blocked in dry run" in tool_message["content"]
+    assert result["output"].startswith("I would have escalated")
+
+
+def test_without_dry_run_the_same_call_waits_for_approval(model, client):
+    from agent_generator.agent_runtime.events import ListSink
+    from agent_generator.agent_runtime.runner import run_agent
+
+    spec = with_tools(make_spec(), "send_webhook")
+    spec["permissions"] = {"network": True, "external_write": True, "require_approval": []}
+    model.script(tool_reply("send_webhook", {"summary": "s", "message": "m"}), text_reply("Declined."))
+    sink = ListSink()
+    run_agent(spec, "escalate", client=client, sink=sink, approvals=lambda r: (False, "no"))
+    assert len(sink.of_type("approval_request")) == 1
+    assert sink.of_type("tool_result")[0]["outcome"] == "denied"
+    assert not [n for n in sink.of_type("notice") if n.get("code") == "dry_run"]

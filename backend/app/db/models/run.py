@@ -66,7 +66,8 @@ class Run(Base, TimestampMixin):
     version_id: Mapped[str | None] = mapped_column(
         ForeignKey("agent_versions.id", ondelete="CASCADE"), nullable=True
     )
-    #: ``run`` (one-off), ``chat`` (a turn in a conversation), ``api`` (published key).
+    #: ``run`` (one-off), ``chat`` (a turn in a conversation), ``api`` (published key),
+    #: ``test`` (a saved Test Lab case).
     kind: Mapped[str] = mapped_column(
         String(16), default="run", server_default="run", nullable=False
     )
@@ -82,6 +83,10 @@ class Run(Base, TimestampMixin):
     error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
     retry_of: Mapped[str | None] = mapped_column(String(36), nullable=True)
     cancel_requested: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    #: Dry run: the runtime refuses every tool that changes external systems.
+    dry_run: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False
     )
     worker_id: Mapped[str | None] = mapped_column(String(64), nullable=True)

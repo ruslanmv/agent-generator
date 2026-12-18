@@ -13,7 +13,9 @@ Event types
 ``token``             ``{"task_id", "text"}`` — streamed fragment of an assistant reply
 ``message``           ``{"task_id", "content"}`` — a completed assistant reply
 ``tool_call``         ``{"task_id", "call_id", "tool", "arguments"}``
-``tool_result``       ``{"task_id", "call_id", "tool", "ok", "output", "error"?, "sources"?}``
+``tool_result``       ``{"task_id", "call_id", "tool", "ok", "outcome", "output", "truncated",
+                       "sources"?}`` — ``outcome`` is ``ok``, ``denied``, ``blocked_dry_run``,
+                       ``failed`` or ``crashed``
 ``approval_request``  ``{"approval_id", "task_id", "tool", "arguments", "reason"}``
 ``approval_decision`` ``{"approval_id", "approved", "reason"?}``
 ``usage``             ``{"prompt_tokens", "completion_tokens", "total_tokens", "model_calls",

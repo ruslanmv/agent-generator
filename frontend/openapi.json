@@ -454,6 +454,328 @@
         }
       }
     },
+    "/api/v1/preferences": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Get Preferences",
+        "description": "The account's preferences (defaults when none were saved).",
+        "operationId": "get_preferences_api_v1_preferences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Put Preferences",
+        "description": "Replace the account's preferences. Existing agents are not changed.",
+        "operationId": "put_preferences_api_v1_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/personal-templates": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "List Personal Templates",
+        "operationId": "list_personal_templates_api_v1_personal_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PersonalTemplateOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Personal Templates Api V1 Personal Templates Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Create Personal Template",
+        "description": "Save an agent's version (or a specification) as a private template.",
+        "operationId": "create_personal_template_api_v1_personal_templates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalTemplateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalTemplateDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/personal-templates/{template_id}": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Get Personal Template",
+        "operationId": "get_personal_template_api_v1_personal_templates__template_id__get",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalTemplateDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Update Personal Template",
+        "description": "Rename a template or change its description. Its specification never changes.",
+        "operationId": "update_personal_template_api_v1_personal_templates__template_id__patch",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalTemplatePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalTemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Delete Personal Template",
+        "description": "Delete a template. Agents created from it are not affected.",
+        "operationId": "delete_personal_template_api_v1_personal_templates__template_id__delete",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/export": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Export Workspace",
+        "description": "Everything this account owns, as one JSON document.\n\nSecret values, API keys and pairing tokens are never included. Documents are\ndescribed by name, size and checksum; their contents only when asked for.",
+        "operationId": "export_workspace_api_v1_account_export_get",
+        "parameters": [
+          {
+            "name": "include_knowledge",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also include the original documents (base64).",
+              "default": false,
+              "title": "Include Knowledge"
+            },
+            "description": "Also include the original documents (base64)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceExportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/privacy": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Privacy",
+        "description": "What this server records about the account and how long it keeps it.",
+        "operationId": "privacy_api_v1_account_privacy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/providers": {
       "get": {
         "tags": [
@@ -668,6 +990,70 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DiagnosticsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/frameworks": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Frameworks",
+        "description": "Framework and orchestration-pattern catalogue for the creation wizard.",
+        "operationId": "frameworks_api_v1_frameworks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FrameworksOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/preview": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Preview",
+        "description": "Generate the project for a specification without saving it.\n\nUses the same generation as creating an agent, so ``spec_hash`` and the files are what\nversion 1 would contain. Validation failures are returned as errors, not hidden.",
+        "operationId": "preview_api_v1_agents_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
                 }
               }
             }
@@ -1284,13 +1670,77 @@
         }
       }
     },
+    "/api/v1/agents/{agent_id}/export/formats": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Export Formats",
+        "description": "Which download formats this version can be exported in, and why not when it cannot.",
+        "operationId": "export_formats_api_v1_agents__agent_id__export_formats_get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExportFormatOut"
+                  },
+                  "title": "Response Export Formats Api V1 Agents  Agent Id  Export Formats Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/agents/{agent_id}/export": {
       "get": {
         "tags": [
           "agents"
         ],
         "summary": "Export Agent",
-        "description": "Download the generated project. Secrets are never included.",
+        "description": "Download the generated project. Secrets are never included.\n\nThe same version and format always produce byte-identical output. The\n``X-Agent-Spec-Hash`` header carries the version's specification hash.",
         "operationId": "export_agent_api_v1_agents__agent_id__export_get",
         "parameters": [
           {
@@ -1330,13 +1780,51 @@
               "title": "Include Knowledge"
             },
             "description": "Bundle this agent's documents so the export can answer from them."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "zip",
+                "vscode",
+                "colab",
+                "hf_space"
+              ],
+              "type": "string",
+              "description": "zip (default), vscode (ZIP with a VS Code workspace), colab (a notebook) or hf_space (ZIP with Hugging Face Space front matter).",
+              "default": "zip",
+              "title": "Format"
+            },
+            "description": "zip (default), vscode (ZIP with a VS Code workspace), colab (a notebook) or hf_space (ZIP with Hugging Face Space front matter)."
+          },
+          {
+            "name": "license",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9.\\-]{0,39}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Licence id written to the Space front matter (hf_space only).",
+              "title": "License"
+            },
+            "description": "Licence id written to the Space front matter (hf_space only)."
           }
         ],
         "responses": {
           "200": {
-            "description": "The project as a ZIP archive.",
+            "description": "The project as a ZIP archive (or a notebook for format=colab).",
             "content": {
-              "application/zip": {}
+              "application/zip": {},
+              "application/x-ipynb+json": {}
             }
           },
           "422": {
@@ -1358,7 +1846,7 @@
           "agents"
         ],
         "summary": "Publish Agent",
-        "description": "Publish the agent as an API endpoint with its own key.\n\nPublishing again replaces the key (the old one stops working).",
+        "description": "Publish the agent as an API endpoint with its own key, pinned to one version.\n\nCalls with the key run exactly the pinned version, even after the agent is edited.\nPublishing again replaces the key (the old one stops working) and pins the version\ngiven (or the current one).",
         "operationId": "publish_agent_api_v1_agents__agent_id__publish_post",
         "parameters": [
           {
@@ -1369,6 +1857,25 @@
               "type": "string",
               "title": "Agent Id"
             }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The version calls will run. Defaults to the current version.",
+              "title": "Version"
+            },
+            "description": "The version calls will run. Defaults to the current version."
           }
         ],
         "responses": {
@@ -1823,7 +2330,7 @@
           "runs"
         ],
         "summary": "Start Run",
-        "description": "Queue a run of the agent's current version. Follow it with the events endpoints.",
+        "description": "Queue a run of the agent's current version (or of ``version``).\n\nFollow it with the events endpoints.",
         "operationId": "start_run_api_v1_agents__agent_id__runs_post",
         "parameters": [
           {
@@ -2085,6 +2592,106 @@
             "description": "Only runs that have not finished."
           },
           {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "run",
+                    "chat",
+                    "api",
+                    "test"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "run, chat, api or test.",
+              "title": "Kind"
+            },
+            "description": "run, chat, api or test."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Text to find in the run's input or output.",
+              "title": "Q"
+            },
+            "description": "Text to find in the run's input or output."
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Runs created at or after this ISO date or date-time.",
+              "title": "Since"
+            },
+            "description": "Runs created at or after this ISO date or date-time."
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Runs created before this ISO date-time; a date includes the whole day.",
+              "title": "Until"
+            },
+            "description": "Runs created before this ISO date-time; a date includes the whole day."
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only runs of this version number (needs agent_id).",
+              "title": "Version"
+            },
+            "description": "Only runs of this version number (needs agent_id)."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -2344,7 +2951,7 @@
           "runs"
         ],
         "summary": "Retry Run",
-        "description": "Run the same input again on the agent's current version, as a new run.",
+        "description": "Run the same input again on the agent's current version, as a new run.\n\nA dry run is retried as a dry run.",
         "operationId": "retry_run_api_v1_runs__run_id__retry_post",
         "parameters": [
           {
@@ -2426,6 +3033,426 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/{agent_id}/test-cases": {
+      "get": {
+        "tags": [
+          "test-lab"
+        ],
+        "summary": "List Cases",
+        "description": "The agent's saved test cases, oldest first.",
+        "operationId": "list_cases_api_v1_agents__agent_id__test_cases_get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TestCaseOut"
+                  },
+                  "title": "Response List Cases Api V1 Agents  Agent Id  Test Cases Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "test-lab"
+        ],
+        "summary": "Create Case",
+        "operationId": "create_case_api_v1_agents__agent_id__test_cases_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestCaseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestCaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/{agent_id}/test-cases/suggestions": {
+      "get": {
+        "tags": [
+          "test-lab"
+        ],
+        "summary": "Suggestions",
+        "description": "Cases derived deterministically from the specification and its starter template.\n\nNothing here is generated by a model, and nothing is saved until the person saves it.",
+        "operationId": "suggestions_api_v1_agents__agent_id__test_cases_suggestions_get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestionOut"
+                  },
+                  "title": "Response Suggestions Api V1 Agents  Agent Id  Test Cases Suggestions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/{agent_id}/test-cases/{case_id}": {
+      "get": {
+        "tags": [
+          "test-lab"
+        ],
+        "summary": "Get Case",
+        "operationId": "get_case_api_v1_agents__agent_id__test_cases__case_id__get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestCaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "test-lab"
+        ],
+        "summary": "Update Case",
+        "operationId": "update_case_api_v1_agents__agent_id__test_cases__case_id__patch",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestCasePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestCaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "test-lab"
+        ],
+        "summary": "Delete Case",
+        "operationId": "delete_case_api_v1_agents__agent_id__test_cases__case_id__delete",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/{agent_id}/test-cases/{case_id}/runs": {
+      "post": {
+        "tags": [
+          "test-lab"
+        ],
+        "summary": "Run Case",
+        "description": "Queue a real run of the case's input (a fresh run: no conversation memory).",
+        "operationId": "run_case_api_v1_agents__agent_id__test_cases__case_id__runs_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunOptions"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agents/{agent_id}/test-cases/{case_id}/evaluate": {
+      "post": {
+        "tags": [
+          "test-lab"
+        ],
+        "summary": "Evaluate Case",
+        "description": "Check the case's assertions against a finished run of this agent.\n\nThe verdict is stored on the case when the run is the case's latest run.",
+        "operationId": "evaluate_case_api_v1_agents__agent_id__test_cases__case_id__evaluate_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationOut"
                 }
               }
             }
@@ -2710,6 +3737,92 @@
         }
       }
     },
+    "/api/v1/ollabridge/local": {
+      "get": {
+        "tags": [
+          "ollabridge"
+        ],
+        "summary": "Check Local",
+        "description": "Look for a self-hosted OllaBridge gateway and say what connecting to it needs.",
+        "operationId": "check_local_api_v1_ollabridge_local_get",
+        "parameters": [
+          {
+            "name": "server_url",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 512,
+              "default": "http://127.0.0.1:11435",
+              "title": "Server Url"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ollabridge"
+        ],
+        "summary": "Connect Local",
+        "description": "Connect a self-hosted OllaBridge gateway as a model connection.\n\nA gateway that trusts this computer needs nothing. Otherwise send a pairing code from\nits dashboard (exchanged here for a device token, stored encrypted) or one of its API\nkeys. The credential is checked by listing models before anything is saved.",
+        "operationId": "connect_local_api_v1_ollabridge_local_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/marketplace/agents": {
       "get": {
         "tags": [
@@ -2829,7 +3942,7 @@
           "compatibility"
         ],
         "summary": "Catalogue",
-        "description": "Single source of truth for the wizard / Marketplace facets.",
+        "description": "Legacy wizard reference table (static). Use ``GET /api/v1/frameworks`` instead.",
         "operationId": "catalogue_api_v1_compatibility_catalogue_get",
         "responses": {
           "200": {
@@ -2842,7 +3955,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/v1/compatibility/diagnose": {
@@ -2851,7 +3965,7 @@
           "compatibility"
         ],
         "summary": "Diagnose",
-        "description": "Run the diagnostics function the Review · Compatibility card uses.",
+        "description": "Legacy wizard diagnostics (static rules). Use ``POST /api/v1/agents/preview`` instead.",
         "operationId": "diagnose_api_v1_compatibility_diagnose_post",
         "requestBody": {
           "content": {
@@ -2888,7 +4002,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/v1/admin/overview": {
@@ -2965,6 +4080,68 @@
               "title": "Path"
             },
             "description": "Substring match on path."
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact account name or id.",
+              "title": "Actor"
+            },
+            "description": "Exact account name or id."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "2xx",
+                    "3xx",
+                    "4xx",
+                    "5xx"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code class.",
+              "title": "Status"
+            },
+            "description": "Status code class."
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 36
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Paging: records listed after this record id.",
+              "title": "After Id"
+            },
+            "description": "Paging: records listed after this record id."
           }
         ],
         "responses": {
@@ -2978,6 +4155,102 @@
                     "$ref": "#/components/schemas/AuditOut"
                   },
                   "title": "Response List Audit Events Api V1 Admin Audit Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drafts/{draft_id}": {
+      "get": {
+        "tags": [
+          "drafts"
+        ],
+        "summary": "Get Draft",
+        "description": "The exact draft to review: tasks, tools and their permissions, model, warnings, hash.",
+        "operationId": "get_draft_api_v1_drafts__draft_id__get",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drafts/{draft_id}/approve": {
+      "post": {
+        "tags": [
+          "drafts"
+        ],
+        "summary": "Approve Draft",
+        "description": "Approve the reviewed hash. Returns a single-use reference that expires.\n\nFails when the hash differs from the stored draft, the draft expired, an agent was\nalready created from it, or it has problems that would prevent creation.",
+        "operationId": "approve_draft_api_v1_drafts__draft_id__approve_post",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftApproveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftApprovalOut"
                 }
               }
             }
@@ -3545,6 +4818,100 @@
         ],
         "title": "ArtifactMode"
       },
+      "AssertionResultOut": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "measured": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured"
+          },
+          "evidence": {
+            "type": "string",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "type",
+          "label",
+          "passed",
+          "measured",
+          "evidence"
+        ],
+        "title": "AssertionResultOut"
+      },
+      "AuditLogOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "controlled_by": {
+            "type": "string",
+            "enum": [
+              "operator",
+              "always"
+            ],
+            "title": "Controlled By"
+          },
+          "setting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setting"
+          },
+          "user_can_change": {
+            "type": "boolean",
+            "title": "User Can Change",
+            "default": false
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "your_records": {
+            "type": "integer",
+            "title": "Your Records"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "controlled_by",
+          "setting",
+          "detail",
+          "your_records"
+        ],
+        "title": "AuditLogOut"
+      },
       "AuditOut": {
         "properties": {
           "id": {
@@ -3695,6 +5062,9 @@
             "type": "array",
             "title": "Publish Targets"
           },
+          "container_builds": {
+            "$ref": "#/components/schemas/ContainerBuildsOut"
+          },
           "limits": {
             "$ref": "#/components/schemas/LimitsOut"
           },
@@ -3723,6 +5093,7 @@
           "tools",
           "knowledge_types",
           "publish_targets",
+          "container_builds",
           "limits",
           "managed_models",
           "local_models_allowed",
@@ -3862,6 +5233,19 @@
               }
             ],
             "title": "Conversation Id"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version",
+            "description": "Refuse with 409 version_mismatch unless this is the current version."
           }
         },
         "type": "object",
@@ -3990,6 +5374,43 @@
           "n"
         ],
         "title": "CitationOut"
+      },
+      "CitesAny": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "cites_any",
+            "title": "Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "CitesAny"
+      },
+      "CitesDocument": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "cites_document",
+            "title": "Type"
+          },
+          "filename": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Filename"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "filename"
+        ],
+        "title": "CitesDocument"
       },
       "ConnectionIn": {
         "properties": {
@@ -4209,6 +5630,30 @@
         ],
         "title": "ConnectionRef"
       },
+      "ContainerBuildsOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available"
+        ],
+        "title": "ContainerBuildsOut"
+      },
       "ConversationDetailOut": {
         "properties": {
           "conversation_id": {
@@ -4347,6 +5792,565 @@
         ],
         "title": "DiagnosticsOut"
       },
+      "DraftAgentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "goal",
+          "tools"
+        ],
+        "title": "DraftAgentOut"
+      },
+      "DraftApprovalOut": {
+        "properties": {
+          "approval_ref": {
+            "type": "string",
+            "title": "Approval Ref"
+          },
+          "draft_id": {
+            "type": "string",
+            "title": "Draft Id"
+          },
+          "spec_hash": {
+            "type": "string",
+            "title": "Spec Hash"
+          },
+          "operation": {
+            "type": "string",
+            "const": "agent_create",
+            "title": "Operation"
+          },
+          "expires_at": {
+            "type": "string",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "approval_ref",
+          "draft_id",
+          "spec_hash",
+          "operation",
+          "expires_at"
+        ],
+        "title": "DraftApprovalOut"
+      },
+      "DraftApproveIn": {
+        "properties": {
+          "spec_hash": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 10,
+            "title": "Spec Hash",
+            "description": "The exact hash shown on the review page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "spec_hash"
+        ],
+        "title": "DraftApproveIn"
+      },
+      "DraftConnectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "DraftConnectionOut"
+      },
+      "DraftLimitsOut": {
+        "properties": {
+          "max_steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Steps"
+          },
+          "max_tool_calls": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tool Calls"
+          },
+          "timeout_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout Seconds"
+          }
+        },
+        "type": "object",
+        "title": "DraftLimitsOut"
+      },
+      "DraftOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "awaiting_review",
+              "approved",
+              "consumed"
+            ],
+            "title": "State"
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired"
+          },
+          "spec_hash": {
+            "type": "string",
+            "title": "Spec Hash"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "framework": {
+            "type": "string",
+            "title": "Framework"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/DraftAgentOut"
+            },
+            "type": "array",
+            "title": "Agents"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/DraftTaskOut"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/DraftLimitsOut"
+          },
+          "spec": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Spec"
+          },
+          "redacted_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Redacted Fields"
+          },
+          "planner": {
+            "type": "string",
+            "title": "Planner"
+          },
+          "planner_detail": {
+            "type": "string",
+            "title": "Planner Detail"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "connection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftConnectionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "runnable": {
+            "type": "boolean",
+            "title": "Runnable"
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/DraftPermissionsOut"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/DraftToolOut"
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "title": "Expires At"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "expired",
+          "spec_hash",
+          "name",
+          "description",
+          "framework",
+          "instructions",
+          "agents",
+          "tasks",
+          "limits",
+          "spec",
+          "redacted_fields",
+          "planner",
+          "planner_detail",
+          "source",
+          "model",
+          "connection",
+          "template_id",
+          "warnings",
+          "errors",
+          "runnable",
+          "permissions",
+          "tools",
+          "created_at",
+          "expires_at",
+          "approved_at",
+          "agent_id"
+        ],
+        "title": "DraftOut"
+      },
+      "DraftPermissionsOut": {
+        "properties": {
+          "network": {
+            "type": "boolean",
+            "title": "Network"
+          },
+          "external_write": {
+            "type": "boolean",
+            "title": "External Write"
+          },
+          "require_approval": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Require Approval"
+          },
+          "knowledge": {
+            "type": "boolean",
+            "title": "Knowledge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "network",
+          "external_write",
+          "require_approval",
+          "knowledge"
+        ],
+        "title": "DraftPermissionsOut"
+      },
+      "DraftTaskOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "expected_output": {
+            "type": "string",
+            "title": "Expected Output"
+          },
+          "depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Depends On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "description",
+          "agent_id",
+          "expected_output",
+          "depends_on"
+        ],
+        "title": "DraftTaskOut"
+      },
+      "DraftToolOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "template": {
+            "type": "string",
+            "title": "Template"
+          },
+          "known": {
+            "type": "boolean",
+            "title": "Known"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "network": {
+            "type": "boolean",
+            "title": "Network"
+          },
+          "writes": {
+            "type": "boolean",
+            "title": "Writes"
+          },
+          "requires_approval": {
+            "type": "boolean",
+            "title": "Requires Approval"
+          },
+          "credentials": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Credentials"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "template",
+          "known",
+          "title",
+          "network",
+          "writes",
+          "requires_approval",
+          "credentials"
+        ],
+        "title": "DraftToolOut"
+      },
+      "EvaluateIn": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id"
+        ],
+        "title": "EvaluateIn"
+      },
+      "EvaluationOut": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "run_status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "preparing",
+              "running",
+              "waiting_for_approval",
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out",
+              "pending"
+            ],
+            "title": "Run Status"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "passed_count": {
+            "type": "integer",
+            "title": "Passed Count"
+          },
+          "failed_count": {
+            "type": "integer",
+            "title": "Failed Count"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "title": "Evaluated At"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AssertionResultOut"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "run_id",
+          "run_status",
+          "version",
+          "dry_run",
+          "passed",
+          "passed_count",
+          "failed_count",
+          "evaluated_at",
+          "results"
+        ],
+        "title": "EvaluationOut"
+      },
       "EventOut": {
         "properties": {
           "seq": {
@@ -4413,6 +6417,377 @@
         ],
         "title": "EventsOut"
       },
+      "ExportAccountOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "sign_in": {
+            "type": "string",
+            "title": "Sign In"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "email",
+          "sign_in",
+          "role",
+          "created_at"
+        ],
+        "title": "ExportAccountOut"
+      },
+      "ExportAgentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "framework": {
+            "type": "string",
+            "title": "Framework"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "connection_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Id"
+          },
+          "current_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Version"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/ExportVersionOut"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "knowledge_files": {
+            "items": {
+              "$ref": "#/components/schemas/ExportKnowledgeFileOut"
+            },
+            "type": "array",
+            "title": "Knowledge Files"
+          },
+          "secret_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Secret Names"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "framework",
+          "template_id",
+          "connection_id",
+          "current_version",
+          "published",
+          "created_at",
+          "updated_at",
+          "versions",
+          "knowledge_files",
+          "secret_names"
+        ],
+        "title": "ExportAgentOut"
+      },
+      "ExportConnectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "default_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Model"
+          },
+          "has_key": {
+            "type": "boolean",
+            "title": "Has Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "base_url",
+          "default_model",
+          "has_key"
+        ],
+        "title": "ExportConnectionOut"
+      },
+      "ExportFormatOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "zip",
+              "vscode",
+              "colab",
+              "hf_space"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "available",
+          "filename",
+          "media_type"
+        ],
+        "title": "ExportFormatOut"
+      },
+      "ExportKnowledgeFileOut": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "title": "Chunk Count"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "data_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "size_bytes",
+          "sha256",
+          "status",
+          "chunk_count",
+          "created_at"
+        ],
+        "title": "ExportKnowledgeFileOut"
+      },
+      "ExportVersionOut": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "spec_hash": {
+            "type": "string",
+            "title": "Spec Hash"
+          },
+          "spec": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Spec"
+          },
+          "runnable": {
+            "type": "boolean",
+            "title": "Runnable"
+          },
+          "validation": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Validation"
+          },
+          "planner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planner"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "runtime_version": {
+            "type": "string",
+            "title": "Runtime Version"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "spec_hash",
+          "spec",
+          "runnable",
+          "validation",
+          "planner",
+          "note",
+          "engine_version",
+          "runtime_version",
+          "created_at"
+        ],
+        "title": "ExportVersionOut"
+      },
       "FileContentOut": {
         "properties": {
           "path": {
@@ -4444,13 +6819,18 @@
           "language": {
             "type": "string",
             "title": "Language"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
           }
         },
         "type": "object",
         "required": [
           "path",
           "size",
-          "language"
+          "language",
+          "sha256"
         ],
         "title": "FileOut"
       },
@@ -4546,6 +6926,113 @@
         ],
         "title": "FrameworkChoice"
       },
+      "FrameworkEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "spec_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "vendor": {
+            "type": "string",
+            "title": "Vendor"
+          },
+          "philosophy": {
+            "type": "string",
+            "enum": [
+              "graph",
+              "pipeline",
+              "brainstorm",
+              "data",
+              "declarative"
+            ],
+            "title": "Philosophy"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "risk": {
+            "type": "string",
+            "title": "Risk"
+          },
+          "support": {
+            "type": "string",
+            "enum": [
+              "run",
+              "export",
+              "unavailable"
+            ],
+            "title": "Support"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "artifact_modes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Artifact Modes"
+          },
+          "tool_templates": {
+            "type": "boolean",
+            "title": "Tool Templates",
+            "default": false
+          },
+          "mcp_wrapper": {
+            "type": "boolean",
+            "title": "Mcp Wrapper",
+            "default": false
+          },
+          "clouds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Clouds"
+          },
+          "cloud_note": {
+            "type": "string",
+            "title": "Cloud Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "spec_id",
+          "name",
+          "vendor",
+          "philosophy",
+          "summary",
+          "risk",
+          "support"
+        ],
+        "title": "FrameworkEntry"
+      },
       "FrameworkOut": {
         "properties": {
           "id": {
@@ -4559,6 +7046,35 @@
               "export"
             ],
             "title": "Support"
+          },
+          "artifact_modes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Artifact Modes",
+            "default": []
+          },
+          "artifact_mode_applied": {
+            "type": "boolean",
+            "title": "Artifact Mode Applied",
+            "default": false
+          },
+          "mcp_wrapper": {
+            "type": "boolean",
+            "title": "Mcp Wrapper",
+            "default": false
+          },
+          "mcp_wrapper_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mcp Wrapper Reason"
           }
         },
         "type": "object",
@@ -4595,6 +7111,72 @@
           "glyph"
         ],
         "title": "FrameworkPattern"
+      },
+      "FrameworksOut": {
+        "properties": {
+          "frameworks": {
+            "items": {
+              "$ref": "#/components/schemas/FrameworkEntry"
+            },
+            "type": "array",
+            "title": "Frameworks"
+          },
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/PatternEntry"
+            },
+            "type": "array",
+            "title": "Patterns"
+          },
+          "runnable_framework": {
+            "type": "string",
+            "title": "Runnable Framework"
+          }
+        },
+        "type": "object",
+        "required": [
+          "frameworks",
+          "patterns",
+          "runnable_framework"
+        ],
+        "title": "FrameworksOut"
+      },
+      "GatewayOut": {
+        "properties": {
+          "server_url": {
+            "type": "string",
+            "title": "Server Url"
+          },
+          "auth_mode": {
+            "type": "string",
+            "title": "Auth Mode"
+          },
+          "needs": {
+            "type": "string",
+            "enum": [
+              "nothing",
+              "pairing_code",
+              "api_key"
+            ],
+            "title": "Needs"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "server_url",
+          "auth_mode",
+          "needs"
+        ],
+        "title": "GatewayOut",
+        "description": "A self-hosted OllaBridge gateway, as this server sees it."
       },
       "HTTPValidationError": {
         "properties": {
@@ -4930,6 +7512,66 @@
         "title": "LimitsSpec",
         "description": "Execution budget. Prevents runaway loops and unbounded spend."
       },
+      "LocalIn": {
+        "properties": {
+          "server_url": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 8,
+            "title": "Server Url",
+            "description": "The OllaBridge gateway on this computer or network.",
+            "default": "http://127.0.0.1:11435"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "default": "OllaBridge (local)"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16,
+                "minLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "Pairing code from the gateway's dashboard, when it requires pairing."
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key",
+            "description": "One of the gateway's API keys, when it requires one."
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          }
+        },
+        "type": "object",
+        "title": "LocalIn"
+      },
       "LoginIn": {
         "properties": {
           "email": {
@@ -5003,6 +7645,50 @@
           "framework"
         ],
         "title": "MarketplaceAgent"
+      },
+      "MaxDurationMs": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "max_duration_ms",
+            "title": "Type"
+          },
+          "value": {
+            "type": "integer",
+            "maximum": 3600000.0,
+            "minimum": 1.0,
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "MaxDurationMs"
+      },
+      "MaxTotalTokens": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "max_total_tokens",
+            "title": "Type"
+          },
+          "value": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 1.0,
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "MaxTotalTokens"
       },
       "MemorySpec": {
         "properties": {
@@ -5102,6 +7788,140 @@
         ],
         "title": "ModelsOut"
       },
+      "NewAgentDefaults": {
+        "properties": {
+          "framework": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameworkChoice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "connection_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Id"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "planner": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "model",
+              "rules"
+            ],
+            "title": "Planner",
+            "default": "auto"
+          },
+          "max_steps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Steps"
+          },
+          "max_tool_calls": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tool Calls"
+          },
+          "timeout_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3600.0,
+                "minimum": 5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout Seconds"
+          },
+          "memory_turns": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Turns"
+          },
+          "knowledge_top_k": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Knowledge Top K"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NewAgentDefaults",
+        "description": "Values the Create flow starts from. ``null`` means \"no preference\".\n\nBounds match :class:`ProjectSpec`. Existing agents are never changed by these."
+      },
+      "NoApprovalRequested": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "no_approval_requested",
+            "title": "Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "NoApprovalRequested"
+      },
       "OrchestrationPattern": {
         "properties": {
           "id": {
@@ -5149,6 +7969,87 @@
           "axes"
         ],
         "title": "OrchestrationPattern"
+      },
+      "OutputContains": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "output_contains",
+            "title": "Type"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Value"
+          },
+          "case_sensitive": {
+            "type": "boolean",
+            "title": "Case Sensitive",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "OutputContains"
+      },
+      "OutputMatchesRegex": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "output_matches_regex",
+            "title": "Type"
+          },
+          "pattern": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Pattern"
+          },
+          "ignore_case": {
+            "type": "boolean",
+            "title": "Ignore Case",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "pattern"
+        ],
+        "title": "OutputMatchesRegex"
+      },
+      "OutputNotContains": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "output_not_contains",
+            "title": "Type"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Value"
+          },
+          "case_sensitive": {
+            "type": "boolean",
+            "title": "Case Sensitive",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "OutputNotContains"
       },
       "OutputTier": {
         "type": "string",
@@ -5400,6 +8301,45 @@
         ],
         "title": "PassageOut"
       },
+      "PatternEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "summary",
+          "available"
+        ],
+        "title": "PatternEntry"
+      },
       "PermissionsSpec": {
         "properties": {
           "network": {
@@ -5426,6 +8366,297 @@
         "type": "object",
         "title": "PermissionsSpec",
         "description": "What the agent is allowed to do. Enforced by the runtime, not the model."
+      },
+      "PersonalTemplateDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "framework": {
+            "type": "string",
+            "title": "Framework"
+          },
+          "runnable": {
+            "type": "boolean",
+            "title": "Runnable"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "agents": {
+            "type": "integer",
+            "title": "Agents"
+          },
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "knowledge": {
+            "type": "boolean",
+            "title": "Knowledge"
+          },
+          "spec_hash": {
+            "type": "string",
+            "title": "Spec Hash"
+          },
+          "source_agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Agent Id"
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/ProjectSpec"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "framework",
+          "runnable",
+          "model",
+          "agents",
+          "tasks",
+          "tools",
+          "knowledge",
+          "spec_hash",
+          "source_agent_id",
+          "source_version",
+          "created_at",
+          "updated_at",
+          "spec"
+        ],
+        "title": "PersonalTemplateDetailOut"
+      },
+      "PersonalTemplateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Description",
+            "default": ""
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "PersonalTemplateIn"
+      },
+      "PersonalTemplateOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "framework": {
+            "type": "string",
+            "title": "Framework"
+          },
+          "runnable": {
+            "type": "boolean",
+            "title": "Runnable"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "agents": {
+            "type": "integer",
+            "title": "Agents"
+          },
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "knowledge": {
+            "type": "boolean",
+            "title": "Knowledge"
+          },
+          "spec_hash": {
+            "type": "string",
+            "title": "Spec Hash"
+          },
+          "source_agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Agent Id"
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "framework",
+          "runnable",
+          "model",
+          "agents",
+          "tasks",
+          "tools",
+          "knowledge",
+          "spec_hash",
+          "source_agent_id",
+          "source_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PersonalTemplateOut"
+      },
+      "PersonalTemplatePatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PersonalTemplatePatch"
       },
       "PlanIn": {
         "properties": {
@@ -5535,6 +8766,278 @@
           "runnable"
         ],
         "title": "PlanOut"
+      },
+      "Preferences": {
+        "properties": {
+          "new_agent": {
+            "$ref": "#/components/schemas/NewAgentDefaults"
+          },
+          "ui": {
+            "$ref": "#/components/schemas/UiPreferences"
+          },
+          "shortcuts": {
+            "$ref": "#/components/schemas/ShortcutPreferences"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Preferences"
+      },
+      "PreferencesOut": {
+        "properties": {
+          "new_agent": {
+            "$ref": "#/components/schemas/NewAgentDefaults"
+          },
+          "ui": {
+            "$ref": "#/components/schemas/UiPreferences"
+          },
+          "shortcuts": {
+            "$ref": "#/components/schemas/ShortcutPreferences"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "notices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notices",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PreferencesOut"
+      },
+      "PreviewCheckOut": {
+        "properties": {
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "err"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "status",
+          "message"
+        ],
+        "title": "PreviewCheckOut"
+      },
+      "PreviewFileOut": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "language",
+          "size",
+          "content"
+        ],
+        "title": "PreviewFileOut"
+      },
+      "PreviewIn": {
+        "properties": {
+          "spec": {
+            "$ref": "#/components/schemas/ProjectSpec"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spec"
+        ],
+        "title": "PreviewIn"
+      },
+      "PreviewOut": {
+        "properties": {
+          "spec_hash": {
+            "type": "string",
+            "title": "Spec Hash"
+          },
+          "runnable": {
+            "type": "boolean",
+            "title": "Runnable"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewFileOut"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "manifest": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Manifest"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewCheckOut"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spec_hash",
+          "runnable",
+          "errors",
+          "warnings",
+          "files",
+          "manifest",
+          "checks"
+        ],
+        "title": "PreviewOut"
+      },
+      "PrivacyOut": {
+        "properties": {
+          "product_analytics": {
+            "$ref": "#/components/schemas/ProductAnalyticsOut"
+          },
+          "error_reporting": {
+            "$ref": "#/components/schemas/RecordingOut"
+          },
+          "tracing": {
+            "$ref": "#/components/schemas/RecordingOut"
+          },
+          "audit_log": {
+            "$ref": "#/components/schemas/AuditLogOut"
+          },
+          "access_log": {
+            "$ref": "#/components/schemas/RecordingOut"
+          },
+          "retention": {
+            "$ref": "#/components/schemas/RetentionOut"
+          },
+          "published_agents": {
+            "type": "integer",
+            "title": "Published Agents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_analytics",
+          "error_reporting",
+          "tracing",
+          "audit_log",
+          "access_log",
+          "retention",
+          "published_agents"
+        ],
+        "title": "PrivacyOut"
+      },
+      "ProductAnalyticsOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "controlled_by": {
+            "type": "string",
+            "enum": [
+              "operator",
+              "always"
+            ],
+            "title": "Controlled By"
+          },
+          "setting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setting"
+          },
+          "user_can_change": {
+            "type": "boolean",
+            "title": "User Can Change",
+            "default": false
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "allowed_properties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Properties"
+          },
+          "your_events": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Your Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "controlled_by",
+          "setting",
+          "detail",
+          "allowed_properties",
+          "your_events"
+        ],
+        "title": "ProductAnalyticsOut"
       },
       "ProjectSpec": {
         "properties": {
@@ -5713,6 +9216,22 @@
               }
             ],
             "title": "Published At"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned",
+            "default": false
           }
         },
         "type": "object",
@@ -5749,6 +9268,11 @@
               }
             ],
             "title": "Reason"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": "download"
           }
         },
         "type": "object",
@@ -5890,6 +9414,50 @@
         ],
         "title": "ReadyResponse"
       },
+      "RecordingOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "controlled_by": {
+            "type": "string",
+            "enum": [
+              "operator",
+              "always"
+            ],
+            "title": "Controlled By"
+          },
+          "setting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setting"
+          },
+          "user_can_change": {
+            "type": "boolean",
+            "title": "User Can Change",
+            "default": false
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "controlled_by",
+          "setting",
+          "detail"
+        ],
+        "title": "RecordingOut"
+      },
       "RefreshIn": {
         "properties": {
           "refresh_token": {
@@ -5940,6 +9508,34 @@
         ],
         "title": "RegisterIn"
       },
+      "RetentionOut": {
+        "properties": {
+          "run_retention_days": {
+            "type": "integer",
+            "title": "Run Retention Days"
+          },
+          "automatic_deletion": {
+            "type": "boolean",
+            "title": "Automatic Deletion"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "other_data": {
+            "type": "string",
+            "title": "Other Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_retention_days",
+          "automatic_deletion",
+          "detail",
+          "other_data"
+        ],
+        "title": "RetentionOut"
+      },
       "RunError": {
         "properties": {
           "code": {
@@ -5960,6 +9556,38 @@
       },
       "RunIn": {
         "properties": {
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version",
+            "description": "Refuse with 409 version_mismatch unless this is the agent's current version (checked before the run is queued)."
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Run this exact version instead of the current one."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "Refuse every tool that changes external systems. Nothing is sent and no approval is requested; read-only tools still run.",
+            "default": false
+          },
           "input": {
             "type": "string",
             "minLength": 1,
@@ -5972,6 +9600,45 @@
           "input"
         ],
         "title": "RunIn"
+      },
+      "RunOptions": {
+        "properties": {
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version",
+            "description": "Refuse with 409 version_mismatch unless this is the agent's current version (checked before the run is queued)."
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Run this exact version instead of the current one."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "Refuse every tool that changes external systems. Nothing is sent and no approval is requested; read-only tools still run.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "RunOptions",
+        "description": "How a run is started: which version, and whether external writes are allowed."
       },
       "RunOut": {
         "properties": {
@@ -6096,6 +9763,10 @@
             ],
             "title": "Retry Of"
           },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
+          },
           "created_at": {
             "type": "string",
             "title": "Created At"
@@ -6158,6 +9829,7 @@
           "model",
           "conversation_id",
           "retry_of",
+          "dry_run",
           "created_at",
           "started_at",
           "finished_at",
@@ -6312,6 +9984,44 @@
         ],
         "title": "SessionOut"
       },
+      "ShortcutPreferences": {
+        "properties": {
+          "sequences": {
+            "type": "boolean",
+            "title": "Sequences",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ShortcutPreferences"
+      },
+      "StatusIs": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "status_is",
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled",
+              "timed_out"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "status"
+        ],
+        "title": "StatusIs"
+      },
       "StatusOut": {
         "properties": {
           "status": {
@@ -6322,6 +10032,116 @@
         },
         "type": "object",
         "title": "StatusOut"
+      },
+      "SuggestionOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "input": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "assertions": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/OutputContains"
+                },
+                {
+                  "$ref": "#/components/schemas/OutputNotContains"
+                },
+                {
+                  "$ref": "#/components/schemas/OutputMatchesRegex"
+                },
+                {
+                  "$ref": "#/components/schemas/StatusIs"
+                },
+                {
+                  "$ref": "#/components/schemas/MaxDurationMs"
+                },
+                {
+                  "$ref": "#/components/schemas/MaxTotalTokens"
+                },
+                {
+                  "$ref": "#/components/schemas/CitesAny"
+                },
+                {
+                  "$ref": "#/components/schemas/CitesDocument"
+                },
+                {
+                  "$ref": "#/components/schemas/ToolUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/ToolNotUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/NoApprovalRequested"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "cites_any": "#/components/schemas/CitesAny",
+                  "cites_document": "#/components/schemas/CitesDocument",
+                  "max_duration_ms": "#/components/schemas/MaxDurationMs",
+                  "max_total_tokens": "#/components/schemas/MaxTotalTokens",
+                  "no_approval_requested": "#/components/schemas/NoApprovalRequested",
+                  "output_contains": "#/components/schemas/OutputContains",
+                  "output_matches_regex": "#/components/schemas/OutputMatchesRegex",
+                  "output_not_contains": "#/components/schemas/OutputNotContains",
+                  "status_is": "#/components/schemas/StatusIs",
+                  "tool_not_used": "#/components/schemas/ToolNotUsed",
+                  "tool_used": "#/components/schemas/ToolUsed"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Assertions"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "input",
+          "assertions",
+          "notes",
+          "origin",
+          "saved"
+        ],
+        "title": "SuggestionOut"
       },
       "TaskSpec": {
         "properties": {
@@ -6577,6 +10397,354 @@
         ],
         "title": "TemplateToolOut"
       },
+      "TestCaseIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "input": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Input",
+            "description": "What the agent is asked in this case."
+          },
+          "assertions": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/OutputContains"
+                },
+                {
+                  "$ref": "#/components/schemas/OutputNotContains"
+                },
+                {
+                  "$ref": "#/components/schemas/OutputMatchesRegex"
+                },
+                {
+                  "$ref": "#/components/schemas/StatusIs"
+                },
+                {
+                  "$ref": "#/components/schemas/MaxDurationMs"
+                },
+                {
+                  "$ref": "#/components/schemas/MaxTotalTokens"
+                },
+                {
+                  "$ref": "#/components/schemas/CitesAny"
+                },
+                {
+                  "$ref": "#/components/schemas/CitesDocument"
+                },
+                {
+                  "$ref": "#/components/schemas/ToolUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/ToolNotUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/NoApprovalRequested"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "cites_any": "#/components/schemas/CitesAny",
+                  "cites_document": "#/components/schemas/CitesDocument",
+                  "max_duration_ms": "#/components/schemas/MaxDurationMs",
+                  "max_total_tokens": "#/components/schemas/MaxTotalTokens",
+                  "no_approval_requested": "#/components/schemas/NoApprovalRequested",
+                  "output_contains": "#/components/schemas/OutputContains",
+                  "output_matches_regex": "#/components/schemas/OutputMatchesRegex",
+                  "output_not_contains": "#/components/schemas/OutputNotContains",
+                  "status_is": "#/components/schemas/StatusIs",
+                  "tool_not_used": "#/components/schemas/ToolNotUsed",
+                  "tool_used": "#/components/schemas/ToolUsed"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Assertions"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "suggested"
+            ],
+            "title": "Source",
+            "default": "manual"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "input",
+          "assertions"
+        ],
+        "title": "TestCaseIn"
+      },
+      "TestCaseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "input": {
+            "type": "string",
+            "title": "Input"
+          },
+          "assertions": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/OutputContains"
+                },
+                {
+                  "$ref": "#/components/schemas/OutputNotContains"
+                },
+                {
+                  "$ref": "#/components/schemas/OutputMatchesRegex"
+                },
+                {
+                  "$ref": "#/components/schemas/StatusIs"
+                },
+                {
+                  "$ref": "#/components/schemas/MaxDurationMs"
+                },
+                {
+                  "$ref": "#/components/schemas/MaxTotalTokens"
+                },
+                {
+                  "$ref": "#/components/schemas/CitesAny"
+                },
+                {
+                  "$ref": "#/components/schemas/CitesDocument"
+                },
+                {
+                  "$ref": "#/components/schemas/ToolUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/ToolNotUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/NoApprovalRequested"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "cites_any": "#/components/schemas/CitesAny",
+                  "cites_document": "#/components/schemas/CitesDocument",
+                  "max_duration_ms": "#/components/schemas/MaxDurationMs",
+                  "max_total_tokens": "#/components/schemas/MaxTotalTokens",
+                  "no_approval_requested": "#/components/schemas/NoApprovalRequested",
+                  "output_contains": "#/components/schemas/OutputContains",
+                  "output_matches_regex": "#/components/schemas/OutputMatchesRegex",
+                  "output_not_contains": "#/components/schemas/OutputNotContains",
+                  "status_is": "#/components/schemas/StatusIs",
+                  "tool_not_used": "#/components/schemas/ToolNotUsed",
+                  "tool_used": "#/components/schemas/ToolUsed"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Assertions"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "last_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Id"
+          },
+          "last_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "agent_id",
+          "name",
+          "input",
+          "assertions",
+          "notes",
+          "source",
+          "last_run_id",
+          "last_result",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TestCaseOut"
+      },
+      "TestCasePatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "input": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "assertions": {
+            "anyOf": [
+              {
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/OutputContains"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OutputNotContains"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OutputMatchesRegex"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StatusIs"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MaxDurationMs"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MaxTotalTokens"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CitesAny"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CitesDocument"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ToolUsed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ToolNotUsed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoApprovalRequested"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "cites_any": "#/components/schemas/CitesAny",
+                      "cites_document": "#/components/schemas/CitesDocument",
+                      "max_duration_ms": "#/components/schemas/MaxDurationMs",
+                      "max_total_tokens": "#/components/schemas/MaxTotalTokens",
+                      "no_approval_requested": "#/components/schemas/NoApprovalRequested",
+                      "output_contains": "#/components/schemas/OutputContains",
+                      "output_matches_regex": "#/components/schemas/OutputMatchesRegex",
+                      "output_not_contains": "#/components/schemas/OutputNotContains",
+                      "status_is": "#/components/schemas/StatusIs",
+                      "tool_not_used": "#/components/schemas/ToolNotUsed",
+                      "tool_used": "#/components/schemas/ToolUsed"
+                    }
+                  }
+                },
+                "type": "array",
+                "maxItems": 20,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assertions"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "TestCasePatch"
+      },
       "TestIn": {
         "properties": {
           "connection_id": {
@@ -6658,6 +10826,27 @@
           "user"
         ],
         "title": "TokenPair"
+      },
+      "ToolNotUsed": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tool_not_used",
+            "title": "Type"
+          },
+          "tool": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Tool"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "tool"
+        ],
+        "title": "ToolNotUsed"
       },
       "ToolOut": {
         "properties": {
@@ -6753,6 +10942,49 @@
           "template"
         ],
         "title": "ToolSpec"
+      },
+      "ToolUsed": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tool_used",
+            "title": "Type"
+          },
+          "tool": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Tool"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "tool"
+        ],
+        "title": "ToolUsed"
+      },
+      "UiPreferences": {
+        "properties": {
+          "landing": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "projects",
+              "create"
+            ],
+            "title": "Landing",
+            "default": "auto"
+          },
+          "default_developer_mode": {
+            "type": "boolean",
+            "title": "Default Developer Mode",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UiPreferences"
       },
       "UnpairIn": {
         "properties": {
@@ -7239,6 +11471,76 @@
           "worker_id"
         ],
         "title": "WorkerOut"
+      },
+      "WorkspaceExportOut": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "agent-generator.workspace",
+            "title": "Format",
+            "default": "agent-generator.workspace"
+          },
+          "format_version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Format Version",
+            "default": 1
+          },
+          "exported_at": {
+            "type": "string",
+            "title": "Exported At"
+          },
+          "server_version": {
+            "type": "string",
+            "title": "Server Version"
+          },
+          "account": {
+            "$ref": "#/components/schemas/ExportAccountOut"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/Preferences"
+          },
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/ExportConnectionOut"
+            },
+            "type": "array",
+            "title": "Connections"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/ExportAgentOut"
+            },
+            "type": "array",
+            "title": "Agents"
+          },
+          "personal_templates": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalTemplateDetailOut"
+            },
+            "type": "array",
+            "title": "Personal Templates"
+          },
+          "not_included": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Included"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exported_at",
+          "server_version",
+          "account",
+          "preferences",
+          "connections",
+          "agents",
+          "personal_templates",
+          "not_included"
+        ],
+        "title": "WorkspaceExportOut"
       }
     }
   }

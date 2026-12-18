@@ -36,6 +36,10 @@ dev = [
   "ruff >=0.7,<0.9",
   "mypy >=1.13,<2",
 ]
+# MCP gateway at /mcp (AG_MCP_ENABLED). Pinned: see docs/roadmap/v0.3.0/adr/ADR-001-mcp-sdk-transport.md.
+mcp = [
+  "mcp ==2.3.0",
+]
 otel = [
   "opentelemetry-api >=1.27",
   "opentelemetry-sdk >=1.27",

@@ -10,13 +10,15 @@ working copy and its LF original hash and diff identically.
 from __future__ import annotations
 
 import difflib
+import hashlib
+import json
 from dataclasses import dataclass
 
 from agent_generator.artifacts.canonical import normalize_newlines
 from agent_generator.contracts.commit import CommitManifest
 from agent_generator.contracts.common import ValidationStatus
 from agent_generator.control.contract import compute_contract_hash
-from agent_generator.control.submission import Submission
+from agent_generator.control.submission import ChangedFileEvidence, Submission
 
 
 def _normalized_files(submission: Submission) -> dict[str, str]:
@@ -26,6 +28,18 @@ def _normalized_files(submission: Submission) -> dict[str, str]:
 def tree_hash(submission: Submission) -> str:
     """Order-independent ``sha256:`` digest over the LF-normalized full file tree."""
     return compute_contract_hash(_normalized_files(submission))
+
+
+def change_set_hash(evidence: list[ChangedFileEvidence]) -> str:
+    """``sha256:`` digest over the real state of a change set's files.
+
+    Hashes the sorted ``(path, state, content digest)`` triples, so it changes when any
+    listed file's content changes, not only when the list of names does. It covers the
+    listed files only — use ``tree_hash`` for a full-tree checkpoint.
+    """
+    rows = sorted([e.path, e.state, e.sha256] for e in evidence)
+    payload = json.dumps(rows, separators=(",", ":"), ensure_ascii=False)
+    return "sha256:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -111,4 +125,10 @@ def build_commit_manifest(
     )
 
 
-__all__ = ["tree_hash", "DiffResult", "diff_submissions", "build_commit_manifest"]
+__all__ = [
+    "tree_hash",
+    "change_set_hash",
+    "DiffResult",
+    "diff_submissions",
+    "build_commit_manifest",
+]

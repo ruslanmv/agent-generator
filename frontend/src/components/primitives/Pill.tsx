@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react';
-import { tokens } from '@/styles/tokens';
 
 export type PillVariant = 'default' | 'accent' | 'ok' | 'warn' | 'err';
 
-// Stage taxonomy — applied to anything that's not shipped so we're honest
-// about scope. See chat batch 5 in the design handoff.
+// Stage taxonomy — applied to anything that is not fully shipped so we are honest about scope.
 export type StagePill = 'core' | 'beta' | 'coming-soon' | 'new' | 'plugin' | 'verified' | 'recommended';
 
 const STAGE_VARIANT: Record<StagePill, PillVariant> = {
@@ -29,33 +27,14 @@ const STAGE_LABEL: Record<StagePill, string> = {
 
 interface PillProps {
   variant?: PillVariant;
+  mono?: boolean;
+  title?: string;
   children: ReactNode;
 }
 
-export function Pill({ variant = 'default', children }: PillProps) {
-  const map: Record<PillVariant, { bg: string; fg: string; border: string }> = {
-    default: { bg: '#fff',             fg: tokens.ink2,      border: tokens.border },
-    accent:  { bg: tokens.accentHi,    fg: tokens.accentDim, border: 'transparent' },
-    ok:      { bg: '#defbe6',          fg: '#0e6027',        border: 'transparent' },
-    warn:    { bg: '#fcf4d6',          fg: '#684e00',        border: 'transparent' },
-    err:     { bg: '#fff1f1',          fg: '#a2191f',        border: 'transparent' },
-  };
-  const p = map[variant];
+export function Pill({ variant = 'default', mono = false, title, children }: PillProps) {
   return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 6,
-        padding: '3px 8px',
-        fontFamily: tokens.mono,
-        fontSize: 11,
-        color: p.fg,
-        background: p.bg,
-        border: `1px solid ${p.border}`,
-        borderRadius: 0,
-      }}
-    >
+    <span title={title} className={`ag-pill ag-pill-${variant}${mono ? ' ag-pill-mono' : ''}`}>
       {children}
     </span>
   );

@@ -33,6 +33,10 @@ from app.settings import Settings, get_settings
 
 MANAGED_ID = "managed"
 API_KEY_NAME = "API_KEY"
+#: Reply budget for the diagnostic requests. Reasoning models (gpt-oss, GLM, Qwen3 behind
+#: a gateway) think before they answer; with 16 tokens they returned an empty reply and a
+#: working model was reported as broken. Models stop after the one-word answer anyway.
+DIAGNOSTIC_MAX_TOKENS = 512
 
 _ECHO_TOOL = {
     "type": "function",
@@ -282,7 +286,7 @@ def diagnose_blocking(
     started = time.monotonic()
     chat_ok = False
     try:
-        reply = client.chat(question, max_tokens=16, stream=False)
+        reply = client.chat(question, max_tokens=DIAGNOSTIC_MAX_TOKENS, stream=False)
         chat_ok = bool(reply.content.strip())
         detail = "The model answered." if chat_ok else "The model returned an empty reply."
         checks.append(
@@ -320,7 +324,9 @@ def diagnose_blocking(
     started = time.monotonic()
     pieces: list[str] = []
     try:
-        streamed = client.chat(question, max_tokens=16, stream=True, on_token=pieces.append)
+        streamed = client.chat(
+            question, max_tokens=DIAGNOSTIC_MAX_TOKENS, stream=True, on_token=pieces.append
+        )
         if pieces:
             usage = (
                 "reported"
@@ -354,7 +360,7 @@ def diagnose_blocking(
         called = client.chat(
             [{"role": "user", "content": "Call the report_status tool with status 'ok'."}],
             tools=[_ECHO_TOOL],
-            max_tokens=64,
+            max_tokens=DIAGNOSTIC_MAX_TOKENS,
             stream=False,
         )
         if any(call.name == "report_status" for call in called.tool_calls):

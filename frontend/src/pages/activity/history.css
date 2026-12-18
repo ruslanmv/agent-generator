@@ -1,0 +1,21 @@
+/* History: filter bar above the run table. */
+
+.hist-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(140px, 1fr)) repeat(2, minmax(140px, 0.9fr)) auto;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+.hist-clear { align-self: center; padding-top: 22px; }
+.hist-more { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
+
+@media (max-width: 1100px) {
+  .hist-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hist-search { grid-column: 1 / -1; }
+  .hist-clear { padding-top: 0; }
+}
+
+@media (max-width: 640px) {
+  .hist-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}

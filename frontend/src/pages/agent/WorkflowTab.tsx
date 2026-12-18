@@ -1,5 +1,5 @@
-// How the agent works: its steps in order, its versions, and (Developer mode) the full
-// specification and the generated project files.
+// How the agent works: its steps in order and (Developer mode) the full specification.
+// Generated files and versions have their own tabs (FilesTab, VersionsTab).
 
 import { useEffect, useState } from 'react';
 import { agents } from '@/api/endpoints';
@@ -25,13 +25,13 @@ export function WorkflowTab({ agent, onAgent }: AgentTabProps) {
   if (!spec) return <Page><ErrorState error="This agent has no saved version." /></Page>;
   return (
     <Page width={980}>
-      <div className="ag-split">
-        <div className="ag-stack" style={{ gap: 20 }}>
-          <Steps spec={spec} />
-          {developer && <SpecEdit agentId={agent.id} spec={spec} onAgent={onAgent} />}
-          {developer && <Files agentId={agent.id} />}
-        </div>
-        <Versions agentId={agent.id} current={agent.version ?? 0} onAgent={onAgent} />
+      <div className="ag-stack" style={{ gap: 20 }}>
+        <Steps spec={spec} />
+        {developer ? (
+          <SpecEdit agentId={agent.id} spec={spec} onAgent={onAgent} />
+        ) : (
+          <div className="ag-small">Switch to Developer mode to see and edit the full specification, or open the Pipeline to edit the graph.</div>
+        )}
       </div>
     </Page>
   );
@@ -114,7 +114,7 @@ function SpecEdit({ agentId, spec, onAgent }: { agentId: string; spec: Spec; onA
   );
 }
 
-function Files({ agentId }: { agentId: string }) {
+export function Files({ agentId }: { agentId: string }) {
   const files = useAsync(() => agents.files(agentId), [agentId]);
   const [open, setOpen] = useState<string | null>(null);
   const content = useAsync(() => (open ? agents.file(agentId, open) : Promise.resolve(null)), [agentId, open]);
@@ -149,7 +149,7 @@ function Files({ agentId }: { agentId: string }) {
   );
 }
 
-function Versions({ agentId, current, onAgent }: { agentId: string; current: number; onAgent: AgentTabProps['onAgent'] }) {
+export function Versions({ agentId, current, onAgent }: { agentId: string; current: number; onAgent: AgentTabProps['onAgent'] }) {
   const { developer } = usePrefs();
   const toast = useToast();
   const list = useAsync(() => agents.versions(agentId), [agentId, current]);

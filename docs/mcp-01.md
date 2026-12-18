@@ -57,6 +57,12 @@ later addition; MCP-01 ships stdio only. The command fails clearly if dependenci
 `matrix_commit` writes the canonical `.mb/commits/NNN/manifest.json` **and** an MCP-facing flat
 record at `.matrix/commits/NNN.json` (coder/provider/model/batch/status/files_changed).
 
+`matrix_check` reads the changed files from `project_path` and returns `content` (which files
+were scanned, deleted, or hashed but not scanned) with `scope: "changed-files"`.
+`matrix_commit` refuses a batch that has not passed `matrix_check`, and refuses when the files
+no longer match what was checked (it re-hashes them), so a commit never records unvalidated
+content.
+
 ## Example integration shape (GitPilot / Claude Code / Cursor)
 1. Coder calls `matrix_plan_batch(goal="Add a /health endpoint")`.
 2. Coder calls `matrix_prompt(coder="gitpilot")` → `.gitpilotrules` lands in the repo.

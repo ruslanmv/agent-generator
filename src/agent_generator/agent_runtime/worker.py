@@ -7,7 +7,9 @@ as a child process and talks to it over pipes:
 
       {"input": "...", "history": [...], "llm": {"base_url", "model", "api_key", "timeout"},
        "knowledge_index": "<path>|null", "files_dir": "<path>|null",
-       "env": {"NAME": "value"}, "tool_mode": "auto", "approvals": true}
+       "env": {"NAME": "value"}, "tool_mode": "auto", "approvals": true, "dry_run": false}
+
+  ``dry_run: true`` refuses every tool that changes external systems (see :class:`ToolBox`).
 
 * **stdout** — one JSON event per line (see :mod:`.events`).
 * **stdin, later lines** — approval decisions ``{"approval_id", "approved", "reason"}``.
@@ -96,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
             approvals=_stdin_approvals if job.get("approvals") else None,
             env={str(k): str(v) for k, v in (job.get("env") or {}).items()},
             tool_mode=str(job.get("tool_mode") or "auto"),
+            dry_run=job.get("dry_run") is True,
         )
         return 0
     except LLMError as exc:

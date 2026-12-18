@@ -10,13 +10,19 @@ HTTP.
 Contract: if you change a rule in TypeScript, change it here too (and
 add a parity test in ``backend/tests/test_compatibility.py`` — the
 wider end-to-end parity check lands in Batch 30).
+
+DEPRECATED (v0.3.0): this is the legacy wizard's static reference table. Its model list,
+cost tiers and export rows describe the old design, not what this server can generate,
+run or publish. Clients should use ``GET /api/v1/frameworks`` (generated from the engine's
+own tables) and the user's real model connections. Both routes answer with a
+``Deprecation`` header; removing them needs maintainer approval.
 """
 
 from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api/v1/compatibility", tags=["compatibility"])
@@ -464,9 +470,18 @@ class Catalogue(BaseModel):
     pattern_by_framework: dict[FrameworkId, dict[OrchestrationPatternId, PatternSupport]]
 
 
-@router.get("/catalogue", response_model=Catalogue)
-def catalogue() -> Catalogue:
-    """Single source of truth for the wizard / Marketplace facets."""
+_SUCCESSOR = '</api/v1/frameworks>; rel="successor-version"'
+
+
+def _mark_deprecated(response: Response) -> None:
+    response.headers["Deprecation"] = "true"
+    response.headers["Link"] = _SUCCESSOR
+
+
+@router.get("/catalogue", response_model=Catalogue, deprecated=True)
+def catalogue(response: Response) -> Catalogue:
+    """Legacy wizard reference table (static). Use ``GET /api/v1/frameworks`` instead."""
+    _mark_deprecated(response)
     return Catalogue(
         hyperscalers=HYPERSCALERS,
         frameworks=FRAMEWORKS,
@@ -477,7 +492,8 @@ def catalogue() -> Catalogue:
     )
 
 
-@router.post("/diagnose", response_model=list[Diagnostic])
-def diagnose(state: WizardCompatibilityState) -> list[Diagnostic]:
-    """Run the diagnostics function the Review · Compatibility card uses."""
+@router.post("/diagnose", response_model=list[Diagnostic], deprecated=True)
+def diagnose(state: WizardCompatibilityState, response: Response) -> list[Diagnostic]:
+    """Legacy wizard diagnostics (static rules). Use ``POST /api/v1/agents/preview`` instead."""
+    _mark_deprecated(response)
     return compatibility_for(state)

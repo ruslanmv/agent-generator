@@ -65,7 +65,8 @@ export function ModelPicker({
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>
+    // Side by side where both fit at 180 px or more; stacked on a phone.
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 12 }}>
       <Field label="Connection" htmlFor="mp-connection">
         <Select
           id="mp-connection"

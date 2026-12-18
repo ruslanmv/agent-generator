@@ -4,7 +4,7 @@
 #   scripts/dev/test.sh                 # engine + backend + frontend
 #   scripts/dev/test.sh engine          # src/agent_generator (pytest)
 #   scripts/dev/test.sh backend [args]  # backend/ (pytest), e.g. backend tests/test_ollabridge.py -x
-#   scripts/dev/test.sh frontend        # type-check + production build
+#   scripts/dev/test.sh frontend        # type-check + unit tests (vitest) + production build
 #   scripts/dev/test.sh hf              # Hugging Face Space smoke tests
 #   scripts/dev/test.sh lint            # ruff (engine + backend)
 #   scripts/dev/test.sh real-model      # runtime against a real model (AG_REAL_MODEL_URL, AG_REAL_MODEL)
@@ -30,8 +30,8 @@ backend() {
 }
 
 frontend() {
-  echo "== frontend type-check + build =="
-  run_node_tool npx "cd frontend && npx tsc -b --noEmit && npx vite build" || status=1
+  echo "== frontend type-check + unit tests + build =="
+  run_node_tool npx "cd frontend && npx tsc -b --noEmit && npx vitest run && npx vite build" || status=1
 }
 
 hf() {

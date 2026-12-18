@@ -1,4 +1,4 @@
-// Form fields: a labelled wrapper, a textarea and a select, styled like the Input primitive.
+// Form fields: a labelled wrapper, a textarea, a select and a segmented control.
 
 import { type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { tokens } from '@/styles/tokens';
@@ -17,7 +17,7 @@ export function Field({
   htmlFor?: string;
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
       <label htmlFor={htmlFor} style={{ fontSize: 13, fontWeight: 500, color: tokens.ink2 }}>
         {label}
       </label>
@@ -28,53 +28,44 @@ export function Field({
   );
 }
 
-const boxStyle = {
-  border: `1px solid ${tokens.border}`,
-  background: '#fff',
-  color: tokens.ink,
-  outline: 'none',
-  borderRadius: 0,
-  width: '100%',
-} as const;
+export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={className ? `ag-textarea ${className}` : 'ag-textarea'} />;
+}
 
-export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Select({ children, className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <textarea
-      {...props}
-      style={{
-        ...boxStyle,
-        padding: '10px 12px',
-        font: `14px/1.5 ${tokens.sans}`,
-        resize: 'vertical',
-        minHeight: 80,
-        ...props.style,
-      }}
-      onFocus={(e) => {
-        e.currentTarget.style.borderColor = tokens.ink;
-        props.onFocus?.(e);
-      }}
-      onBlur={(e) => {
-        e.currentTarget.style.borderColor = tokens.border;
-        props.onBlur?.(e);
-      }}
-    />
+    <select {...props} className={className ? `ag-select ${className}` : 'ag-select'}>
+      {children}
+    </select>
   );
 }
 
-export function Select({ children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+/** A small set of mutually exclusive options shown side by side. */
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: T;
+  onChange: (value: T) => void;
+  options: { id: T; label: ReactNode; title?: string }[];
+  label: string;
+}) {
   return (
-    <select
-      {...props}
-      style={{
-        ...boxStyle,
-        height: 36,
-        padding: '0 10px',
-        font: `14px/1 ${tokens.sans}`,
-        cursor: props.disabled ? 'not-allowed' : 'pointer',
-        ...props.style,
-      }}
-    >
-      {children}
-    </select>
+    <div className="ag-segmented" role="radiogroup" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          role="radio"
+          aria-checked={value === option.id}
+          title={option.title}
+          onClick={() => onChange(option.id)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
   );
 }

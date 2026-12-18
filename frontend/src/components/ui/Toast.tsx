@@ -26,20 +26,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         className="ag-toasts"
-        style={{ position: 'fixed', right: 16, bottom: 16, zIndex: 80, display: 'flex', flexDirection: 'column', gap: 8, pointerEvents: 'none' }}
+        style={{ position: 'fixed', right: 16, bottom: 16, zIndex: 95, display: 'flex', flexDirection: 'column', gap: 8, pointerEvents: 'none' }}
       >
         {toasts.map((t) => (
           <div
             key={t.id}
             style={{
               background: tokens.ink,
-              color: '#fff',
+              color: tokens.bg,
               padding: '10px 14px',
               fontSize: 13,
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              boxShadow: '0 4px 16px rgba(0,0,0,.18)',
+              borderRadius: tokens.radius,
+              boxShadow: tokens.shadowLg,
+              animation: 'ag-pop 160ms ease-out',
             }}
           >
             <Icon name="check" size={13} stroke={tokens.termOk} />

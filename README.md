@@ -1,13 +1,14 @@
-<p align="left">
-  <img src="https://github.com/ruslanmv/agent-generator/blob/master/docs/images/logo.png" alt="agent-generator logo" width="280">
-</p>
+<div align="center">
+
+<img src="docs/images/logo.png" alt="agent-generator logo" width="220">
 
 # agent-generator
 
 **Build AI agents. Own your code. Run anywhere.**
 
-Describe what you want to automate in plain language. agent-generator turns it into a working
-agent you can test, run, publish as an API, or export as a normal Python project that is yours to keep.
+Describe a job in plain language. agent-generator drafts the agent, lets you shape it on a
+visual pipeline, test it against a real model, and hands you a normal Python project that is
+yours to keep.
 
 [![PyPI](https://img.shields.io/pypi/v/agent-generator.svg)](https://pypi.org/project/agent-generator/)
 [![Python](https://img.shields.io/pypi/pyversions/agent-generator.svg)](https://pypi.org/project/agent-generator/)
@@ -17,33 +18,155 @@ agent you can test, run, publish as an API, or export as a normal Python project
 [![Demo](https://img.shields.io/badge/demo-Hugging%20Face-yellow)](https://huggingface.co/spaces/ruslanmv/agent-generator)
 [![Powered by matrix-hub](https://img.shields.io/badge/powered%20by-matrix--hub-brightgreen)](https://github.com/agent-matrix/matrix-hub)
 
-![Describe the job: "What would you like to automate?"](docs/assets/screenshots/create.png)
+[Quick start](#quick-start) · [Studio tour](#a-tour-of-the-studio) · [How it works](#how-it-works) · [Models](#models) · [Own your code](#own-your-code) · [Docs](#documentation)
 
-| Review before anything is saved | Chat with answers from your documents | Test any model connection |
-|---|---|---|
-| ![Review](docs/assets/screenshots/review.png) | ![Chat](docs/assets/screenshots/chat.png) | ![Models](docs/assets/screenshots/settings-models.png) |
+</div>
 
-Screenshots from a real server with a local model (Ollama, `qwen2.5:3b`). More in the
-[web app guide](docs/frontend-guide.md).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/pipeline-dark.png">
+  <img src="docs/assets/screenshots/pipeline.png" alt="The Studio's pipeline editor: the model, input, step, agent and its tools on a canvas, with the project inspector and a validation bar that reports no problems">
+</picture>
+
+<p align="center"><sub>The pipeline editor. The screenshots on this page come from <a href="scripts/dev/screenshots.py">a script</a> that starts a real server, creates agents through the API and drives the app with a local model; the answers are the model's own.</sub></p>
+
+---
+
+## Why agent-generator
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**Describe, don't scaffold**<br>
+One or two sentences are enough. A model you choose drafts the agent; you review every
+field before anything is saved.
+
+</td>
+<td width="33%" valign="top">
+
+**See and shape the pipeline**<br>
+Steps, agents, tools and limits on a canvas or as a list. Problems show as you edit, the
+server checks again, and saving creates a new immutable version.
+
+</td>
+<td width="33%" valign="top">
+
+**Test against real models**<br>
+Run with a live console and trace, then pin behaviour with Test Lab cases that the server
+evaluates on fresh runs.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Your model, no surprises**<br>
+OllaBridge, Ollama or any OpenAI-compatible endpoint. If the model you chose fails, you see
+the error: the agent never switches models.
+
+</td>
+<td valign="top">
+
+**Safe by construction**<br>
+No user code runs on the server. Tools come from a reviewed catalogue, and outside actions
+wait for a person's approval.
+
+</td>
+<td valign="top">
+
+**Yours to keep**<br>
+Export a normal Python project with tests and a Dockerfile, or publish an API endpoint
+with its own key. Same version, same bytes.
+
+</td>
+</tr>
+</table>
+
+---
+
+## A tour of the Studio
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/screenshots/create.png" alt="Create: a text box asking what you would like to automate, with the model connection and model chosen">
+<p><b>Create.</b> Describe the job and pick the model that should design the agent.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/screenshots/review.png" alt="Review your agent: name, connection, model, framework, agents and steps, with tabs for generated files, checks and the specification">
+<p><b>Review.</b> Check the name, model, steps, tools and permissions, plus the generated files and checks. Nothing is saved until you create it.</p>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="docs/assets/screenshots/run.png" alt="Run: the answer with its source, a live console of events, and a summary with measured tokens and a trace of the agent's steps">
+<p><b>Run.</b> Answers stream into a live console. The trace shows every step and tool call, the sources cited and the measured token usage.</p>
+</td>
+<td valign="top">
+<img src="docs/assets/screenshots/test-lab.png" alt="Test Lab: saved test cases with their assertions and pass or fail results">
+<p><b>Test Lab.</b> Save cases with assertions about the output, citations, tools, time and tokens. Each one is a fresh, real run, evaluated on the server.</p>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="docs/assets/screenshots/history.png" alt="History: a table of runs, chats and tests with status, version, duration, tokens and tool calls">
+<p><b>History.</b> Every run, chat, test and API call of your agents, with its trace and measured usage.</p>
+</td>
+<td valign="top">
+<img src="docs/assets/screenshots/export.png" alt="Export: downloads built from one immutable version, with its spec hash, artifact details and generation checks">
+<p><b>Export.</b> Download a project ZIP, a VS Code workspace or a Colab notebook built from one immutable version, or publish it as an API endpoint.</p>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="docs/assets/screenshots/settings-models.png" alt="Settings, Models: OllaBridge as the preferred provider and a local Ollama connection whose six checks pass">
+<p><b>Models.</b> Connect OllaBridge, Ollama or any OpenAI-compatible endpoint and test it: connection, key, models, chat, streaming and tool calling.</p>
+</td>
+<td valign="top">
+<img src="docs/assets/screenshots/projects.png" alt="Projects: cards for each agent with its state and version">
+<p><b>Projects.</b> All your agents with their state: ready, needs a model, export only or published.</p>
+</td>
+</tr>
+</table>
+
+<details>
+<summary><b>More screens</b>: agent overview, chat, documents, tools, marketplace and phone</summary>
+<br>
+
+| Agent overview | Chat with your documents |
+|---|---|
+| ![Agent overview: readiness, what it does, recent runs, next steps, permissions and limits](docs/assets/screenshots/overview.png) | ![Chat: answers from an uploaded README with numbered sources](docs/assets/screenshots/chat.png) |
+| **Documents** | **Tools and permissions** |
+| ![Knowledge: an uploaded document, its passages, a search test and limits](docs/assets/screenshots/knowledge.png) | ![Tools: the reviewed tool catalogue with what each tool may do, and secrets](docs/assets/screenshots/tools.png) |
+| **Marketplace** | **On a phone** |
+| ![Marketplace: the four starter templates](docs/assets/screenshots/marketplace.png) | <img src="docs/assets/screenshots/mobile-chat.png" alt="Chat on a phone, with the bottom navigation bar" width="260"> |
+
+</details>
+
+Light and dark themes, a command palette (<kbd>Ctrl</kbd> <kbd>K</kbd>), and a **Developer**
+mode that adds the specification as JSON, generated files, raw tool calls and run ids. The
+[web app guide](docs/frontend-guide.md) walks through every screen.
 
 ---
 
 ## How it works
 
-**Describe → Generate → Configure → Test → Run → Publish or Export**
+**Describe → Review → Shape → Test → Run → Publish or export**
 
-1. **Describe** the job in one or two sentences, or start from a template.
-2. **Generate.** A model (or simple built-in rules, if you choose) drafts an agent specification.
-   You review and edit it before anything is saved.
-3. **Configure** the model, documents and tools.
-4. **Test and run** the agent. Answers stream in live, with sources for answers taken from your documents.
+1. **Describe** the job in a sentence or two, or start from a template.
+2. **Review.** A model (or simple built-in rules, if you choose) drafts an agent
+   specification. You check and edit it before anything is saved.
+3. **Shape** the pipeline: steps, agents, model, documents, tools and limits.
+4. **Test and run.** Answers stream in live, with sources for answers taken from your
+   documents. Test Lab cases keep the behaviour in place as you change it.
 5. **Publish or export.** Call it through an API key, or download the full project.
 
 <p align="center"><img src="docs/images/how-it-works-generation.svg" alt="agent-generator pipeline: idea → planner (1 LLM call) → validated ProjectSpec → deterministic templates → safety scan → runnable project" width="100%"></p>
 
 The specification you approve is stored exactly as you approved it, as an immutable version.
-Every run records which version it used. Code is rendered from that specification by templates
-(it is never pasted from model output), so the same specification always produces the same project.
+Every run, test and export records which version it used. Code is rendered from that
+specification by templates (it is never pasted from model output), so the same version
+always produces the same project.
 
 ---
 
@@ -57,7 +180,9 @@ make install      # Python engine + backend + web app
 make start        # backend on :8000, web app on :5173
 ```
 
-Open <http://localhost:5173>. The API reference is at <http://localhost:8000/api/docs>.
+Open <http://localhost:5173>, then add a model in **Settings → Models**. The API reference is
+at <http://localhost:8000/api/docs>. To try it without installing anything, open the
+[live demo](https://huggingface.co/spaces/ruslanmv/agent-generator).
 
 ### Command line
 
@@ -87,19 +212,20 @@ Python 3.10 or newer.
 | **Document Assistant** | Answers questions from your PDF, TXT, Markdown and CSV files, with citations. |
 | **Research Assistant** | Looks topics up on Wikipedia and public web pages and writes a short sourced briefing. |
 | **Customer Support Assistant** | Answers from your help documents and asks for your approval before it escalates anything externally. |
-| **Data Analyst** | Describes and queries your CSV tables and explains the results. |
+| **Data Analyst** | Describes and queries your CSV tables and explains the results with real calculations. |
 
 ---
 
 ## Models
 
-Choose one of these per agent. There is no silent fallback: if the model you chose fails, you
-see the error. The agent never switches to a different model.
+Choose one per agent. There is no silent fallback: if the model you chose fails, you see the
+error. The agent never switches to a different model.
 
-- **Managed:** models the server operator provides.
-- **Your own API key:** any OpenAI-compatible endpoint.
+- **OllaBridge** (preferred): connect the OllaBridge gateway running on your computer, or
+  pair with OllaBridge Cloud using a pairing code.
 - **Local:** Ollama or any local OpenAI-compatible server.
-- **OllaBridge:** pair with OllaBridge Cloud or your own OllaBridge server using a pairing code.
+- **Your own API key:** any OpenAI-compatible endpoint. Keys are encrypted and never shown again.
+- **Managed:** models the server operator provides.
 
 Every connection has a **Test** button. It checks the connection, authentication, available
 models, chat, streaming and tool calling against the real endpoint.
@@ -108,9 +234,11 @@ models, chat, streaming and tool calling against the real endpoint.
 
 ## Own your code
 
-**Export** downloads a ZIP with a normal Python project: `README.md`, `pyproject.toml`,
-`.env.example`, source code, tests, version constraints, a `Dockerfile`, an `agent.manifest.json`
-with checksums, and a validation report. It contains no secrets and runs without this platform:
+**Export** builds everything from one immutable version: a project ZIP, a VS Code workspace or
+a Colab notebook. The project is a normal Python package with `README.md`, `pyproject.toml`,
+`.env.example`, source code, tests, version constraints, a `Dockerfile`, an
+`agent.manifest.json` with checksums and a validation report. It contains no secrets and runs
+without this platform:
 
 ```bash
 pip install -c constraints.txt .
@@ -119,13 +247,14 @@ python -m my_agent chat
 docker build -t my-agent . && docker run --rm --env-file .env my-agent run "your request"
 ```
 
-**Publish** gives the agent an API endpoint with its own API key. The key is shown once and
-can be rotated or revoked.
+**Publish** gives the agent an API endpoint with its own key. The key is shown once and can
+be rotated or revoked. **Runtime** prepares the container build context and the commands; you
+build and push the image with your own tools.
 
 | Framework | In the app | Export |
 |---|---|---|
 | **LangGraph** | Run, test, publish | ✓ |
-| **CrewAI · CrewAI Flow · WatsonX Orchestrate · ReAct** | Generate only | ✓ |
+| **CrewAI · CrewAI Flow · ReAct · watsonx Orchestrate** | Generate only | ✓ |
 
 ---
 
@@ -135,11 +264,22 @@ can be rotated or revoked.
 |---|---|
 | **No user code in the server** | Agents run a reviewed runtime from a declarative specification, in separate worker processes with time, step and tool-call limits. (These are separate processes, not container sandboxes.) |
 | **Fixed tool catalogue** | Agents can only use tools from a reviewed list, with least-privilege permissions enforced in the runtime. |
-| **Approval for sensitive actions** | External actions, such as sending a webhook, wait for your approval. |
+| **Approval for sensitive actions** | External actions, such as sending a webhook, wait for a person's approval. A declined action is not sent. |
 | **Private by default** | Documents, runs and secrets belong to one account. Private-network addresses are blocked for tools. |
 | **Secrets** | Encrypted at rest, never returned by the API, and never included in exports. |
 
 The details, including known limitations, are in [docs/product-readiness/](docs/product-readiness).
+
+---
+
+## MCP gateway (preview)
+
+An MCP client on your computer, such as an AI assistant or an IDE, can inspect the server and
+plan, validate, create and export agents through the same services as the web app. It has ten
+tools, from `agent_capabilities` to `agent_export`. The gateway is off by default: set
+`AG_MCP_ENABLED=true` in local mode (it needs the backend's `mcp` extra), and it answers
+loopback clients only at `/mcp`. It is tested with the MCP Python SDK client, but not yet
+with assistant apps.
 
 ---
 
@@ -179,8 +319,8 @@ Validated bundles can be published to **MatrixHub**. Guides: [`mb` CLI](docs/mat
 
 ## Documentation
 
-- **Get started:** [Install](docs/installation.md) · [Usage](docs/usage.md) · [Frameworks](docs/frameworks.md) · [Web app tour](docs/frontend-guide.md)
-- **Platform:** [Platform](docs/platform.md) · [Product readiness](docs/product-readiness) · [Helm chart](deploy/helm)
+- **Get started:** [Install](docs/installation.md) · [Usage](docs/usage.md) · [Frameworks](docs/frameworks.md) · [Web app guide](docs/frontend-guide.md)
+- **Platform:** [Platform](docs/platform.md) · [Product readiness](docs/product-readiness) · [Deployment](docs/product-readiness/DEPLOYMENT.md) · [Security](docs/product-readiness/SECURITY.md) · [Helm chart](deploy/helm)
 - **Matrix engine:** [HTTP API](docs/matrix-engine/http-api.md) · [Validation and repair](docs/matrix-engine/validation-and-repair.md) · [Compatibility](docs/matrix-engine/compatibility-matrix.md)
 
 ---
@@ -194,7 +334,8 @@ make lint      # ruff + black + isort
 make help      # all targets
 ```
 
-Issues and pull requests are welcome. Please run `make lint` and `make test` before opening a PR.
+Issues and pull requests are welcome. Please run `make lint` and `make test` before opening a
+PR. AI coders and people new to the code should start with [AGENTS.md](AGENTS.md).
 
 ## License and author
 

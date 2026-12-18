@@ -1,17 +1,33 @@
-// Model connections: the operator's managed models, the user's own API keys, local
-// servers and OllaBridge pairings. Each can be tested; results show what works.
+// Model providers. OllaBridge comes first: a gateway on this computer (where the server may
+// reach local addresses) or OllaBridge Cloud (Device Pairing: the code is exchanged on the
+// server for a token that is stored encrypted). Then every other model connection: the
+// operator's managed models, the user's own API keys and local servers. Each can be tested;
+// results show what works. A connection can be the default for new agents — existing
+// agents never change model.
 
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ollabridge, providers } from '@/api/endpoints';
-import type { Connection, Diagnostics } from '@/api/types';
+import type { Connection, Diagnostics, LocalGateway } from '@/api/types';
 import { connectionLabel } from '@/lib/format';
+import {
+  namesLocalhost,
+  normalizePairingCode,
+  OLLABRIDGE_CLOUD_URL,
+  pairingCodeProblem,
+  pairingState,
+  withLoopbackAddress,
+  type PairingState,
+} from '@/lib/pairing';
+import { usePreferences } from '@/lib/preferences';
+import { useSavePreferences } from './useSavePreferences';
 import { Icon } from '@/components/icons/Icon';
 import { Button } from '@/components/primitives/Button';
 import { Input } from '@/components/primitives/Input';
 import { Pill } from '@/components/primitives/Pill';
 import { ConfirmDialog, Dialog } from '@/components/ui/Dialog';
-import { EmptyState, ErrorState, InlineError, Loading, Notice } from '@/components/ui/feedback';
-import { Field } from '@/components/ui/forms';
+import { EmptyState, ErrorState, InlineError, Loading } from '@/components/ui/feedback';
+import { Field, Segmented } from '@/components/ui/forms';
 import { Panel } from '@/components/ui/layout';
 import { useToast } from '@/components/ui/Toast';
 import { timeAgo } from '@/lib/format';
@@ -34,14 +50,14 @@ export function ModelSettings() {
 
   if (list.loading) return <Loading />;
   if (list.error || !list.data) return <ErrorState error={list.error} onRetry={list.reload} />;
-  const { connections, local_allowed, ollabridge_available } = list.data;
+  const { connections, local_allowed } = list.data;
   const own = connections.filter((c) => c.kind !== 'ollabridge');
 
   return (
     <div className="ag-stack" style={{ gap: 24, maxWidth: 860 }}>
-      {ollabridge_available && <OllaBridgePanel onChange={list.reload} />}
+      <OllaBridgePanel onChange={list.reload} localAllowed={local_allowed} />
       <Panel
-        title="Other model connections"
+        title="Model connections"
         actions={
           <Button size="sm" variant="primary" onClick={() => setEditing('new')}>
             <Icon name="plus" size={12} /> Add connection
@@ -52,6 +68,7 @@ export function ModelSettings() {
         <div className="ag-small" style={{ padding: '12px 16px 0' }}>
           Any OpenAI-compatible endpoint works. Keys are encrypted on the server and never sent back. An agent always uses the model you chose; if it fails, you see the error — the app never switches models.
         </div>
+        <DefaultNote />
         {own.length === 0 ? (
           <div style={{ padding: 16 }}>
             <EmptyState icon="llm" title="No model connection yet">
@@ -97,6 +114,44 @@ export function ModelSettings() {
   );
 }
 
+/** Which connection new agents start with (Settings → Defaults), in one line. */
+function DefaultNote() {
+  const { status, preferences } = usePreferences();
+  if (status !== 'ready' || !preferences) return null;
+  return (
+    <div className="ag-small" style={{ padding: '6px 16px 0' }}>
+      {preferences.new_agent.connection_id ? 'The connection marked “default for new agents” is pre-selected when you create an agent.' : 'No default for new agents: you choose a connection for each agent.'}{' '}
+      <Link to="/settings/defaults" className="ag-link">Defaults</Link>
+    </div>
+  );
+}
+
+/** “Default for new agents” badge, or a button to make this connection the default. */
+function DefaultControl({ connection: c }: { connection: Connection }) {
+  const { status, preferences } = usePreferences();
+  const { update, saving, error } = useSavePreferences();
+  const toast = useToast();
+  if (status !== 'ready' || !preferences) return null;
+  if (preferences.new_agent.connection_id === c.id) return <Pill variant="accent">default for new agents</Pill>;
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="quiet"
+        disabled={saving}
+        title={error ? error.message : undefined}
+        onClick={async () => {
+          const ok = await update((p) => ({ ...p, new_agent: { ...p.new_agent, connection_id: c.id, model: c.default_model ?? null } }));
+          if (ok) toast(`${c.name} is now the default for new agents`);
+        }}
+      >
+        Use for new agents
+      </Button>
+      {error && <span className="ag-small" role="alert" style={{ color: tokens.err }}>{error.message}</span>}
+    </>
+  );
+}
+
 function ConnectionRow({ connection: c, onEdit, onDelete, onTested }: { connection: Connection; onEdit: () => void; onDelete: () => void; onTested: () => void }) {
   const [result, setResult] = useState<Diagnostics | null>(c.last_test);
   const test = useAction(async () => {
@@ -113,6 +168,7 @@ function ConnectionRow({ connection: c, onEdit, onDelete, onTested }: { connecti
             {c.default_model && ` · ${c.default_model}`}
           </div>
         </div>
+        <DefaultControl connection={c} />
         {result && <Pill variant={result.ok ? 'ok' : 'err'}>{result.ok ? 'working' : 'problem'}</Pill>}
         <Button size="sm" variant="ghost" onClick={() => void test.run()} disabled={test.busy}>
           {test.busy ? 'Testing…' : 'Test'}
@@ -284,97 +340,334 @@ function ConnectionDialog({
   );
 }
 
-function OllaBridgePanel({ onChange }: { onChange: () => void }) {
+const STATE_PILL: Record<PairingState, { variant: 'ok' | 'default' | 'warn' | 'err'; label: string }> = {
+  working: { variant: 'ok', label: 'connected · working' },
+  untested: { variant: 'default', label: 'connected · not tested yet' },
+  expired: { variant: 'warn', label: 'access refused' },
+  error: { variant: 'err', label: 'connected · problem' },
+};
+
+/** The OllaBridge gateway's address when it runs on this computer (`ollabridge start`). */
+const LOCAL_GATEWAY_URL = 'http://127.0.0.1:11435';
+
+function OllaBridgePanel({ onChange, localAllowed }: { onChange: () => void; localAllowed: boolean }) {
   const status = useAsync(() => ollabridge.status(), []);
   const toast = useToast();
   const [code, setCode] = useState('');
-  const [serverUrl, setServerUrl] = useState('');
+  const [touched, setTouched] = useState(false);
+  const [customServer, setCustomServer] = useState('');
   const [advanced, setAdvanced] = useState(false);
   const [toUnpair, setToUnpair] = useState<Connection | null>(null);
   const [diagnostics, setDiagnostics] = useState<{ id: string; report: Diagnostics } | null>(null);
-  const testPair = useAction(async (id: string) => { setDiagnostics(null); setDiagnostics({ id, report: await providers.test({ connection_id: id }) }); });
+  const [mode, setMode] = useState<'local' | 'cloud'>(localAllowed ? 'local' : 'cloud');
+
+  const operatorDefault = status.data?.default_server_url ?? null;
+  const defaultServer = operatorDefault ?? OLLABRIDGE_CLOUD_URL;
+  const server = advanced && customServer.trim() ? customServer.trim() : defaultServer;
+  const problem = pairingCodeProblem(code);
+
+  const testPair = useAction(async (id: string) => {
+    setDiagnostics(null);
+    setDiagnostics({ id, report: await providers.test({ connection_id: id }) });
+    status.reload();
+    onChange();
+  });
   const pair = useAction(async () => {
-    const result = await ollabridge.pair(code.trim().replace(/-/g, ''), serverUrl.trim() || undefined);
+    // The operator's default is used when no address is sent; anything else is sent explicitly.
+    const serverUrl = !advanced && operatorDefault ? undefined : server;
+    const result = await ollabridge.pair(normalizePairingCode(code), serverUrl);
     toast(`Paired with ${result.server_url}`);
     setCode('');
+    setTouched(false);
+    setDiagnostics(null);
     status.reload();
     onChange();
   });
 
+  const connections = status.data?.connections ?? [];
   return (
-    <Panel title="OllaBridge · Preferred provider">
-      <div className="ag-small" style={{ marginBottom: 12 }}>
-        Connect your OllaBridge Cloud account using Device Pairing. Open{' '}
-        <a href="https://app.ollabridge.com/" target="_blank" rel="noopener noreferrer" style={{ color: tokens.accent }}>OllaBridge Cloud ↗</a>, create a fresh pairing code and paste it here. No API key needs to be entered.
-      </div>
-      {status.loading && <Loading padded={false} />}
-      {status.error && <ErrorState error={status.error} onRetry={status.reload} />}
-      {status.data && (
-        <div className="ag-stack">
-          {status.data.connections.map((c) => (
-            <div key={c.id} className="ag-row" style={{ border: `1px solid ${tokens.border}`, padding: '10px 12px', flexWrap: 'wrap' }}>
-              <span style={{ flex: 1, fontSize: 13 }}>
-                <b style={{ fontWeight: 500 }}>{c.name}</b> <span className="ag-mono ag-small">{c.base_url}</span>
-              </span>
-              <Pill variant="ok">paired</Pill>
-              <Button size="sm" variant="ghost" onClick={() => void testPair.run(c.id)} disabled={testPair.busy}>Test connection</Button>
-              <Button size="sm" variant="ghost" onClick={() => setToUnpair(c)}>Unpair</Button>
-            </div>
-          ))}
-          <div className="ag-small">Base URL: <span className="ag-mono">{serverUrl || status.data.default_server_url || "Not configured"}</span></div>
-          <InlineError error={testPair.error} />
-          {diagnostics && <div><div className="ag-small">Test result for {status.data.connections.find((c) => c.id === diagnostics.id)?.name ?? 'selected pairing'}</div><DiagnosticsView result={diagnostics.report} /></div>}
-          <form
-            className="ag-stack"
-            style={{ gap: 8 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (code.trim()) void pair.run();
-            }}
-          >
-            <div className="ag-row" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: 200 }}>
-                <Field label="Device pairing code" htmlFor="ob-code" hint="Use the current code from your OllaBridge Cloud dashboard.">
-                  <Input id="ob-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABCD-1234" className="ag-mono" autoComplete="off" />
-                </Field>
-              </div>
-              <Button type="submit" size="sm" variant="primary" disabled={!code.trim() || pair.busy} style={{ height: 36 }}>
-                {pair.busy ? 'Pairing…' : 'Pair'}
-              </Button>
-            </div>
-            {advanced ? (
-              <Field label="OllaBridge server" htmlFor="ob-url" hint={status.data.default_server_url ? `Default: ${status.data.default_server_url}` : 'Required: this server has no default OllaBridge address.'}>
-                <Input id="ob-url" value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} placeholder="https://…" className="ag-mono" />
-              </Field>
-            ) : (
-              <button type="button" onClick={() => setAdvanced(true)} style={{ border: 'none', background: 'none', padding: 0, color: tokens.accent, cursor: 'pointer', fontSize: 12, alignSelf: 'flex-start' }}>
-                Use a different OllaBridge server
-              </button>
+    <Panel title="OllaBridge · Preferred provider" actions={status.data && <Pill variant={connections.length ? 'ok' : 'default'}>{connections.length ? 'connected' : 'not connected'}</Pill>}>
+      <div className="ag-stack" style={{ gap: 14 }}>
+        {status.loading && <Loading padded={false} />}
+        {status.error && <ErrorState error={status.error} onRetry={status.reload} />}
+        {status.data && (
+          <>
+            {connections.map((c) => {
+              const state = STATE_PILL[pairingState(c)];
+              const report = diagnostics?.id === c.id ? diagnostics.report : null;
+              return (
+                <div key={c.id} style={{ border: `1px solid ${tokens.border}`, borderRadius: tokens.radius, padding: '10px 12px' }}>
+                  <div className="ag-row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                    <span style={{ flex: 1, minWidth: 180, fontSize: 13 }}>
+                      <b style={{ fontWeight: 500 }}>{c.name}</b>{' '}
+                      <span className="ag-mono ag-small" style={{ overflowWrap: 'anywhere' }}>{c.base_url}</span>
+                    </span>
+                    <Pill variant={state.variant}>{state.label}</Pill>
+                    <DefaultControl connection={c} />
+                    <Button size="sm" variant="ghost" onClick={() => void testPair.run(c.id)} disabled={testPair.busy}>
+                      {testPair.busy ? 'Testing…' : 'Test connection'}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setToUnpair(c)}>{c.has_key ? 'Unpair' : 'Disconnect'}</Button>
+                  </div>
+                  {pairingState(c) === 'expired' && (
+                    <div className="ag-small" style={{ marginTop: 8 }}>
+                      {c.has_key
+                        ? 'OllaBridge no longer accepts this pairing — it may have expired or been revoked. Pair again with a fresh code below: the same connection is refreshed, so agents that use it keep it.'
+                        : 'OllaBridge refused this computer: it may no longer trust local requests. Check its authentication mode in the OllaBridge dashboard, or connect again below with a pairing code.'}
+                    </div>
+                  )}
+                  {report && (
+                    <>
+                      <DiagnosticsView result={report} />
+                      {report.models.length > 0 && (
+                        <div className="ag-small" style={{ marginTop: 6 }}>
+                          Models available: <span className="ag-mono">{report.models.slice(0, 12).join(', ')}</span>
+                          {report.models.length > 12 && ` and ${report.models.length - 12} more`}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              );
+            })}
+            <InlineError error={testPair.error} />
+            {localAllowed && (
+              <Segmented
+                label="Where OllaBridge runs"
+                value={mode}
+                onChange={setMode}
+                options={[
+                  { id: 'local', label: 'On this computer' },
+                  { id: 'cloud', label: 'OllaBridge Cloud' },
+                ]}
+              />
             )}
-            <InlineError error={pair.error} />
-          </form>
-          {!status.data.default_server_url && !advanced && (
-            <Notice tone="warn">This server has no default OllaBridge address. Enter the server address to pair.</Notice>
-          )}
-        </div>
-      )}
+            {mode === 'local' ? (
+              <LocalGatewayForm
+                onConnected={() => {
+                  setDiagnostics(null);
+                  status.reload();
+                  onChange();
+                }}
+              />
+            ) : (
+              <>
+                <div className="ag-small">
+                  Connect with Device Pairing — no API key to copy. The code is exchanged on this server for an access token, which is stored encrypted and
+                  never shown again.
+                </div>
+                <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13, lineHeight: 1.7, color: tokens.ink2 }}>
+                  <li>
+                    Open{' '}
+                    <a href={`${server.replace(/\/$/, '')}/`} target="_blank" rel="noopener noreferrer" className="ag-link">
+                      {server === OLLABRIDGE_CLOUD_URL ? 'OllaBridge Cloud' : server} <Icon name="external" size={11} />
+                    </a>{' '}
+                    and sign in.
+                  </li>
+                  <li>Create a fresh device pairing code.</li>
+                  <li>Enter it below before it expires.</li>
+                </ol>
+                <form
+                  className="ag-stack"
+                  style={{ gap: 8 }}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setTouched(true);
+                    if (!problem) void pair.run();
+                  }}
+                >
+                  <div className="ag-row" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                    <div style={{ flex: 1, minWidth: 200 }}>
+                      <Field
+                        label="Device pairing code"
+                        htmlFor="ob-code"
+                        hint={`${connections.length ? 'To pair again or with another server, enter a fresh code. ' : ''}Type it with or without the hyphen, for example ABCD-1234 or ABCD1234.`}
+                        error={touched && problem ? problem : undefined}
+                      >
+                        <Input
+                          id="ob-code"
+                          value={code}
+                          onChange={(e) => setCode(e.target.value)}
+                          onBlur={() => setTouched(Boolean(code))}
+                          placeholder="ABCD-1234"
+                          className="ag-mono"
+                          autoComplete="off"
+                          spellCheck={false}
+                          aria-invalid={touched && problem ? true : undefined}
+                        />
+                      </Field>
+                    </div>
+                    <Button type="submit" size="sm" variant="primary" disabled={!code.trim() || pair.busy} style={{ height: 36 }}>
+                      {pair.busy ? 'Pairing…' : 'Pair'}
+                    </Button>
+                  </div>
+                  <div className="ag-small">
+                    Server: <span className="ag-mono">{server}</span>
+                    {!advanced && (operatorDefault ? ' (set by this server)' : ' (OllaBridge Cloud)')}
+                    {' · '}
+                    <button
+                      type="button"
+                      onClick={() => setAdvanced((on) => !on)}
+                      style={{ border: 'none', background: 'none', padding: 0, color: tokens.accent, cursor: 'pointer', font: 'inherit' }}
+                    >
+                      {advanced ? 'Use the default server' : 'Use a different OllaBridge server'}
+                    </button>
+                  </div>
+                  {advanced && (
+                    <Field label="OllaBridge server" htmlFor="ob-url" hint={`Self-hosted or another OllaBridge address. Default: ${defaultServer}`}>
+                      <Input id="ob-url" value={customServer} onChange={(e) => setCustomServer(e.target.value)} placeholder="https://…" className="ag-mono" />
+                    </Field>
+                  )}
+                  <InlineError error={pair.error} />
+                </form>
+              </>
+            )}
+          </>
+        )}
+      </div>
       {toUnpair && (
         <ConfirmDialog
-          title="Unpair OllaBridge?"
-          confirmLabel="Unpair"
+          title={toUnpair.has_key ? 'Unpair OllaBridge?' : 'Disconnect OllaBridge?'}
+          confirmLabel={toUnpair.has_key ? 'Unpair' : 'Disconnect'}
           danger
           onClose={() => setToUnpair(null)}
           onConfirm={async () => {
             await ollabridge.unpair(toUnpair.id);
             setDiagnostics(null);
-            toast('Unpaired');
+            toast(toUnpair.has_key ? 'Unpaired' : 'Disconnected');
             status.reload();
             onChange();
           }}
         >
-          Agents using this pairing stop working until you pair again or choose another model.
+          {toUnpair.has_key ? 'The token is deleted. ' : ''}Agents using this connection stop working until you connect again or choose another model.
         </ConfirmDialog>
       )}
     </Panel>
+  );
+}
+
+const NEEDS_TEXT: Record<LocalGateway['needs'], string> = {
+  nothing: 'It trusts requests from this computer, so no key or code is needed.',
+  pairing_code: 'It requires pairing. In the OllaBridge dashboard, open Pairing, generate a code and enter it here.',
+  api_key: 'It requires one of its API keys. Enter one, or turn on local trust or pairing in the OllaBridge dashboard.',
+};
+
+/** Connect an OllaBridge gateway that runs on this computer (or the local network). */
+function LocalGatewayForm({ onConnected }: { onConnected: () => void }) {
+  const toast = useToast();
+  const [serverUrl, setServerUrl] = useState(LOCAL_GATEWAY_URL);
+  const [found, setFound] = useState<LocalGateway | null>(null);
+  const [code, setCode] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const check = useAction(async () => {
+    setFound(null);
+    setFound(await ollabridge.checkLocal(serverUrl.trim()));
+  });
+  const connect = useAction(async () => {
+    const result = await ollabridge.connectLocal({
+      server_url: serverUrl.trim(),
+      code: found?.needs === 'pairing_code' ? normalizePairingCode(code) : null,
+      api_key: found?.needs === 'api_key' ? apiKey : null,
+    });
+    toast(`Connected to OllaBridge at ${result.server_url}`);
+    setFound(null);
+    setCode('');
+    setApiKey('');
+    onConnected();
+  });
+  const codeProblem = found?.needs === 'pairing_code' ? pairingCodeProblem(code) : null;
+  const ready = found && (found.needs === 'nothing' || (found.needs === 'pairing_code' ? !codeProblem : apiKey.length > 0));
+
+  return (
+    <div className="ag-stack" style={{ gap: 10 }}>
+      <div className="ag-small">
+        Use the OllaBridge gateway running on this computer (<span className="ag-mono">ollabridge start</span>): its local models and every model it
+        routes to become available to your agents.
+      </div>
+      <form
+        className="ag-row"
+        style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void check.run();
+        }}
+      >
+        <div style={{ flex: '1 1 16rem' }}>
+          <Field label="Gateway address" htmlFor="ob-local-url">
+            <Input
+              id="ob-local-url"
+              value={serverUrl}
+              onChange={(e) => {
+                setServerUrl(e.target.value);
+                setFound(null);
+              }}
+              className="ag-mono"
+              spellCheck={false}
+            />
+          </Field>
+        </div>
+        <Button type="submit" size="sm" variant={found ? 'ghost' : 'primary'} disabled={serverUrl.trim().length < 8 || check.busy} style={{ height: 36 }}>
+          {check.busy ? 'Looking…' : found ? 'Look again' : 'Look for OllaBridge'}
+        </Button>
+      </form>
+      {namesLocalhost(serverUrl) && (
+        <div className="ag-row ag-small" role="note" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <span>
+            If OllaBridge runs inside WSL on Windows, <span className="ag-mono">localhost</span> can make every request wait about 20 seconds.{' '}
+            <span className="ag-mono">127.0.0.1</span> reaches the same gateway without the wait.
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setServerUrl(withLoopbackAddress(serverUrl));
+              setFound(null);
+            }}
+          >
+            Use 127.0.0.1
+          </Button>
+        </div>
+      )}
+      <InlineError error={check.error} />
+      {found && (
+        <form
+          className="ag-stack"
+          style={{ gap: 10, border: `1px solid ${tokens.border}`, borderRadius: tokens.radius, padding: '10px 12px' }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (ready) void connect.run();
+          }}
+        >
+          <div style={{ fontSize: 13 }}>
+            <b style={{ fontWeight: 500 }}>OllaBridge found</b> at <span className="ag-mono">{found.server_url}</span>{' '}
+            <Pill>{found.auth_mode}</Pill>
+          </div>
+          <div className="ag-small">{NEEDS_TEXT[found.needs]}</div>
+          {found.models.length > 0 && (
+            <div className="ag-small">
+              {found.models.length} model{found.models.length === 1 ? '' : 's'}: <span className="ag-mono">{found.models.slice(0, 8).join(', ')}</span>
+              {found.models.length > 8 && ` and ${found.models.length - 8} more`}
+            </div>
+          )}
+          {found.needs === 'pairing_code' && (
+            <Field label="Pairing code" htmlFor="ob-local-code" error={code && codeProblem ? codeProblem : undefined}>
+              <Input id="ob-local-code" value={code} onChange={(e) => setCode(e.target.value)} className="ag-mono" autoComplete="off" spellCheck={false} />
+            </Field>
+          )}
+          {found.needs === 'api_key' && (
+            <Field label="API key" htmlFor="ob-local-key" hint="Stored encrypted on this server and never shown again.">
+              <Input id="ob-local-key" type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+            </Field>
+          )}
+          <div>
+            <Button type="submit" size="sm" variant="primary" disabled={!ready || connect.busy}>
+              {connect.busy ? 'Connecting…' : 'Connect'}
+            </Button>
+          </div>
+          <InlineError error={connect.error} />
+        </form>
+      )}
+    </div>
   );
 }

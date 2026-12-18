@@ -15,6 +15,10 @@ class PermissionDenied(Exception):
     """The specification does not allow this tool call. Never retried."""
 
 
+class DryRunBlocked(PermissionDenied):
+    """A dry run refused a tool that changes external systems. Nothing was sent."""
+
+
 @dataclass
 class ToolContext:
     """Everything a tool may touch. Tools get nothing else."""
@@ -162,6 +166,7 @@ def _coerce(name: str, value: Any, prop: Mapping[str, Any]) -> Any:
 
 
 __all__ = [
+    "DryRunBlocked",
     "PermissionDenied",
     "ToolContext",
     "ToolDefinition",

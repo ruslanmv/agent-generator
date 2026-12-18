@@ -148,3 +148,28 @@ def test_no_production_secrets_required(tmp_path, monkeypatch) -> None:
         "needs_repair",
         "rejected",
     }
+
+
+def test_commit_requires_a_check_first(tmp_path) -> None:
+    proj = str(tmp_path)
+    _plan(proj)
+    res = mcp.tool_commit(project_path=proj, files_changed=["backend/app/api/routes.py"])
+    assert res["status"] == "error" and "matrix_check" in res["message"]
+    assert not (tmp_path / ".matrix" / "commits" / "001.json").exists()
+
+
+def test_check_reports_scanned_content_and_commit_refuses_later_edits(tmp_path) -> None:
+    proj = str(tmp_path)
+    _plan(proj)
+    target = tmp_path / "backend" / "app" / "api" / "routes.py"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("def routes():\n    return []\n", encoding="utf-8")
+    check = mcp.tool_check(project_path=proj, changed_files=["backend/app/api/routes.py"])
+    assert check["status"] == "passed", check
+    assert check["content"]["scanned"] == ["backend/app/api/routes.py"]
+    assert check["scope"] == "changed-files"
+    # Edited after the check: the commit must not record unvalidated content.
+    target.write_text("def routes():\n    return ['changed']\n", encoding="utf-8")
+    res = mcp.tool_commit(project_path=proj, files_changed=["backend/app/api/routes.py"])
+    assert res["status"] == "error" and "differ" in res["message"]
+    assert not (tmp_path / ".matrix" / "commits" / "001.json").exists()

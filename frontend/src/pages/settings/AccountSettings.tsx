@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { platform } from '@/api/endpoints';
 import { Button } from '@/components/primitives/Button';
 import { ConfirmDialog } from '@/components/ui/Dialog';
@@ -41,7 +42,8 @@ export function AccountSettings() {
       <Panel title="Delete account">
         <div className="ag-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <div className="ag-small" style={{ maxWidth: 520 }}>
-            Deletes your account and everything in it: agents, versions, documents, secrets, model connections, runs and published endpoints.
+            Deletes your account and everything in it: agents, versions, documents, secrets, model connections, templates, preferences, runs
+            and published endpoints. To keep a copy, <Link to="/settings/data" className="ag-link">export your workspace</Link> first.
           </div>
           <Button size="sm" variant="danger" onClick={() => setConfirmDelete(true)}>Delete account</Button>
         </div>
@@ -59,7 +61,7 @@ export function AccountSettings() {
             window.location.assign('/');
           }}
         >
-          This cannot be undone. Export any agent you want to keep first.
+          This cannot be undone. Export your workspace from Data &amp; privacy first if you want to keep a copy.
         </ConfirmDialog>
       )}
     </div>

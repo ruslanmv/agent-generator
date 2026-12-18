@@ -1,0 +1,176 @@
+/* Shared styles for the Run console, Test Lab and History: event console, trace tree,
+   run summary and run table. Colours come from the theme variables only. */
+
+/* ── event console ─────────────────────────────────────────────────── */
+
+.op-console {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--ag-border);
+  border-radius: var(--ag-radius-lg);
+  overflow: hidden;
+  background: var(--ag-term-bg);
+  color: var(--ag-term-ink);
+}
+.op-console-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ag-term-dim) 35%, transparent);
+}
+.op-console-bar .ag-segmented { background: transparent; border-color: color-mix(in srgb, var(--ag-term-dim) 45%, transparent); }
+.op-console-bar .ag-segmented button { color: var(--ag-term-dim); padding: 3px 10px; font-size: 12px; }
+.op-console-bar .ag-segmented button[aria-checked='true'] { background: color-mix(in srgb, var(--ag-term-ink) 14%, transparent); color: var(--ag-term-ink); box-shadow: none; }
+.op-console-title { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--ag-term-dim); text-transform: uppercase; }
+.op-console-bar .op-grow { flex: 1; }
+.op-console-btn {
+  border: 1px solid color-mix(in srgb, var(--ag-term-dim) 45%, transparent);
+  background: transparent;
+  color: var(--ag-term-ink);
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: var(--ag-radius-sm);
+  cursor: pointer;
+}
+.op-console-btn[aria-pressed='true'] { background: color-mix(in srgb, var(--ag-term-ink) 14%, transparent); }
+.op-console-btn:disabled { opacity: 0.5; cursor: default; }
+
+.op-console-body {
+  flex: 1;
+  min-height: 180px;
+  overflow: auto;
+  font-family: var(--ag-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  padding: 6px 0;
+}
+.op-console-body pre { margin: 0; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.op-lines { list-style: none; margin: 0; padding: 0; }
+.op-line {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 120px) minmax(0, 1fr);
+  gap: 10px;
+  padding: 3px 12px;
+  border-left: 2px solid transparent;
+}
+.op-line.op-focus { border-left-color: var(--ag-term-acc); background: color-mix(in srgb, var(--ag-term-acc) 14%, transparent); }
+.op-line-time { color: var(--ag-term-dim); white-space: nowrap; }
+.op-line-actor { color: var(--ag-term-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-line-text { min-width: 0; overflow-wrap: anywhere; }
+.op-line-detail {
+  margin: 4px 0 2px;
+  padding: 6px 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ag-term-dim);
+  border-left: 1px solid color-mix(in srgb, var(--ag-term-dim) 45%, transparent);
+  max-height: 260px;
+  overflow: auto;
+}
+.op-line-more { background: none; border: none; color: var(--ag-term-acc); cursor: pointer; font: inherit; padding: 0 0 0 6px; text-decoration: underline; }
+.op-tone-dim .op-line-text { color: var(--ag-term-dim); }
+.op-tone-ink .op-line-text { color: var(--ag-term-ink); }
+.op-tone-ok .op-line-text { color: var(--ag-term-ok); }
+.op-tone-acc .op-line-text { color: var(--ag-term-acc); }
+.op-tone-warn .op-line-text { color: var(--ag-term-warn); }
+.op-tone-err .op-line-text { color: var(--ag-term-err); }
+.op-approval { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.op-approval button {
+  font: inherit;
+  font-family: var(--ag-sans);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: var(--ag-radius-sm);
+  cursor: pointer;
+  border: 1px solid var(--ag-term-warn);
+  background: transparent;
+  color: var(--ag-term-warn);
+}
+.op-approval button.op-allow { background: var(--ag-term-ok); border-color: var(--ag-term-ok); color: var(--ag-term-bg); }
+.op-approval button:disabled { opacity: 0.55; cursor: default; }
+.op-console-empty { padding: 12px; color: var(--ag-term-dim); }
+
+/* ── trace tree ───────────────────────────────────────────────────── */
+
+.op-tree, .op-tree ul { list-style: none; margin: 0; padding: 0; }
+.op-tree ul { padding-left: 14px; margin-left: 7px; border-left: 1px solid var(--ag-border); }
+.op-node { display: flex; align-items: center; gap: 4px; min-height: 28px; font-size: 13px; }
+.op-node-toggle, .op-node-spacer { width: 20px; height: 20px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+.op-node-toggle { border: none; background: none; color: var(--ag-muted); cursor: pointer; border-radius: var(--ag-radius-sm); padding: 0; }
+.op-node-toggle:hover { background: var(--ag-surface); }
+.op-node-toggle[aria-expanded='false'] svg { transform: rotate(-90deg); }
+.op-node-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--ag-ink2);
+  text-align: left;
+  cursor: pointer;
+  padding: 3px 6px;
+  border-radius: var(--ag-radius-sm);
+}
+.op-node-main:hover { background: var(--ag-surface); }
+.op-node-main[aria-current='true'] { background: var(--ag-accent-hi); color: var(--ag-ink); }
+.op-node-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-node-meta { color: var(--ag-muted); font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.op-node-detail { font-family: var(--ag-mono); font-size: 11px; color: var(--ag-muted); padding: 0 0 4px 50px; overflow-wrap: anywhere; }
+.op-st-ok { color: var(--ag-ok); }
+.op-st-failed { color: var(--ag-err); }
+.op-st-denied, .op-st-blocked, .op-st-waiting { color: var(--ag-warn); }
+.op-st-running { color: var(--ag-accent); }
+.op-st-info { color: var(--ag-muted); }
+
+/* ── task list (Run console rail) ─────────────────────────────────── */
+
+.op-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.op-task { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; font-size: 13px; }
+.op-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; background: var(--ag-border-strong); }
+.op-dot-running { background: var(--ag-accent); animation: ag-pulse 1.4s ease-in-out infinite; }
+.op-dot-waiting { background: var(--ag-warn); }
+.op-dot-done { background: var(--ag-ok); }
+.op-dot-failed { background: var(--ag-err); }
+.op-dot-cancelled { background: var(--ag-muted); }
+@media (prefers-reduced-motion: reduce) { .op-dot-running { animation: none; } }
+
+/* ── run table (History) ──────────────────────────────────────────── */
+
+.op-table-wrap { border: 1px solid var(--ag-border); border-radius: var(--ag-radius-lg); overflow-x: auto; background: var(--ag-panel); }
+.op-table { min-width: 760px; }
+.op-table td.op-input { max-width: 340px; }
+.op-table td.op-input a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ag-ink2); }
+.op-table td.op-input a:hover { color: var(--ag-accent); text-decoration: underline; }
+.op-table .op-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.op-table .op-nowrap { white-space: nowrap; }
+.op-input-agent { display: none; }
+.op-unmeasured { color: var(--ag-muted); font-style: italic; }
+
+/* Touch screens: trace steps and "more" links a finger can hit. */
+@media (pointer: coarse) {
+  .op-node { min-height: 40px; }
+  .op-node-main { min-height: 36px; }
+  .op-line-more { padding: 8px 0 8px 6px; }
+}
+
+@media (max-width: 640px) {
+  .op-line { grid-template-columns: 64px minmax(0, 1fr); }
+  .op-line-actor { display: none; }
+  .op-table { min-width: 0; }
+  .op-table .op-col-opt, .op-table .op-col-agent { display: none; }
+  /* The input (the link to the run) gets the room: two lines, the agent's name below it. */
+  .op-table td.op-input { max-width: none; width: 100%; }
+  .op-table td.op-input a {
+    white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow-wrap: anywhere; color: var(--ag-ink); padding: 2px 0;
+  }
+  .op-input-agent { display: block; margin-top: 2px; font-size: 12px; color: var(--ag-muted); }
+}

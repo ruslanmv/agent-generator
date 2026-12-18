@@ -85,14 +85,14 @@ export function RunList({ agentId, showAgent = true }: { agentId?: string; showA
             <tbody>
               {all.map((run) => (
                 <tr key={run.id} className="ag-list-row">
-                  <Td><Link to={`/activity/${run.id}`}><RunStatusPill status={run.status} /></Link></Td>
+                  <Td><Link to={`/history/${run.id}`}><RunStatusPill status={run.status} /></Link></Td>
                   {showAgent && (
                     <Td>
-                      <Link to={`/agents/${run.agent_id}`} style={{ color: tokens.ink }}>{run.agent_name}</Link>
+                      <Link to={`/projects/${run.agent_id}`} style={{ color: tokens.ink }}>{run.agent_name}</Link>
                     </Td>
                   )}
                   <Td style={{ maxWidth: 360 }}>
-                    <Link to={`/activity/${run.id}`} style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: tokens.ink2 }}>
+                    <Link to={`/history/${run.id}`} style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: tokens.ink2 }}>
                       {run.input}
                     </Link>
                   </Td>

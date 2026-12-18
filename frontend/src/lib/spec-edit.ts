@@ -31,7 +31,8 @@ export function catalogEntry(catalog: CatalogTool[], tool: SpecTool): CatalogToo
   return catalog.find((entry) => entry.name === tool.template);
 }
 
-function recompute(spec: Spec, catalog: CatalogTool[]): Spec {
+/** Re-derive permissions from the declared tools (mutates and returns `spec`; pass a copy). */
+export function recompute(spec: Spec, catalog: CatalogTool[]): Spec {
   const used = toolEntries(spec)
     .map((tool) => catalogEntry(catalog, tool))
     .filter((entry): entry is CatalogTool => Boolean(entry));

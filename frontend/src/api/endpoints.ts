@@ -16,6 +16,8 @@ import type {
   FileContent,
   Knowledge,
   KnowledgeFile,
+  LocalGateway,
+  LocalGatewayInput,
   MarketplaceAgent,
   PairingStatus,
   PairResult,
@@ -82,6 +84,9 @@ export const ollabridge = {
     }),
   unpair: (connectionId: string) =>
     request<PairingStatus>(`${v1}/ollabridge/unpair`, { body: { connection_id: connectionId } }),
+  /** A self-hosted gateway (default: this computer) and what connecting to it needs. */
+  checkLocal: (serverUrl: string) => request<LocalGateway>(`${v1}/ollabridge/local`, { query: { server_url: serverUrl } }),
+  connectLocal: (body: Partial<LocalGatewayInput>) => request<PairResult>(`${v1}/ollabridge/local`, { body }),
 };
 
 export const agents = {

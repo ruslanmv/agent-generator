@@ -7,6 +7,7 @@ import { Icon, type IconName } from '@/components/icons/Icon';
 import { Button } from '@/components/primitives/Button';
 import { InlineError } from '@/components/ui/feedback';
 import { pendingApprovals, str, type EventData } from '@/lib/run-events';
+import { toolOutcomeText } from '@/lib/trace';
 import { tokens } from '@/styles/tokens';
 
 type Data = EventData;
@@ -43,14 +44,13 @@ function rows(events: RunEvent[], catalog: CatalogTool[], multiTask: boolean): R
       case 'tool_result': {
         const ok = d.ok !== false;
         const name = `“${toolTitle(catalog, str(d.tool))}”`;
-        const sources = Array.isArray(d.sources) ? d.sources.length : 0;
+        const blocked = str(d.outcome) === 'blocked_dry_run' || str(d.outcome) === 'denied';
         out.push({
           key,
           icon: ok ? 'check' : 'warning',
-          tone: ok ? 'ok' : 'err',
-          title: ok
-            ? `${name} returned a result${sources ? ` · ${sources} ${sources === 1 ? 'source' : 'sources'}` : ''}`
-            : `${name} failed: ${str(d.error)}`,
+          tone: ok ? 'ok' : blocked ? 'warn' : 'err',
+          // "returned a result", "was blocked (dry run…)", "was not allowed" or "failed".
+          title: toolOutcomeText(name, d),
           detail: str(d.output),
         });
         break;
@@ -187,8 +187,8 @@ function ApprovalCard({
     }
   };
   return (
-    <div style={{ border: `1px solid ${tokens.warn}`, background: '#fcf4d6', padding: 12, marginTop: 6 }}>
-      <div style={{ fontSize: 13, color: '#684e00', marginBottom: 6 }}>
+    <div style={{ border: `1px solid ${tokens.warn}`, background: tokens.warnBg, padding: 12, marginTop: 6, borderRadius: tokens.radius }}>
+      <div style={{ fontSize: 13, color: tokens.warnFg, marginBottom: 6 }}>
         {str(data.reason) || 'The agent wants to take an action outside this app. Nothing happens unless you approve.'}
       </div>
       <pre className="ag-mono" style={{ margin: '0 0 10px', fontSize: 11, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
