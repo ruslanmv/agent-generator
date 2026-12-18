@@ -29,7 +29,9 @@ echo "PASS: unconfigured Space is live but not ready; platform routes unavailabl
 
 docker run -d --name "$name" -p 127.0.0.1::7860 \
   -e HF_SPACE_HOST=example-agent-generator.hf.space \
-  -e AG_HF_ADMIN_EMAIL=owner@example.com -e "AG_HF_ADMIN_PASSWORD=$password" "$image" >/dev/null
+  -e AG_HF_ADMIN_EMAIL=owner@example.com -e "AG_HF_ADMIN_PASSWORD=$password" \
+  -e OAUTH_CLIENT_ID=smoke-client-id -e OPENID_PROVIDER_URL=https://huggingface.co \
+  "$image" >/dev/null
 # Docker may allocate a different host port after a restart. Resolve it
 # on every attempt; only publish the base URL once real readiness succeeds.
 wait_ready() {
@@ -58,8 +60,10 @@ wait_ready() {
 
 wait_ready
 BASE="$base" SMOKE_PASSWORD="$password" python3 - <<'PYSMOKE'
-import json, os, urllib.request, urllib.error
+import http.client, json, os, urllib.request, urllib.error
+from urllib.parse import parse_qs, urlsplit
 base = os.environ["BASE"]
+space = "https://example-agent-generator.hf.space"
 def request(path, body=None, token=None, headers=None, method=None):
     h = dict(headers or {})
     if body is not None: h["Content-Type"] = "application/json"
@@ -69,6 +73,15 @@ def request(path, body=None, token=None, headers=None, method=None):
         return r.read(), r.headers
 
 def get(path, **kw): return json.loads(request(path, **kw)[0])
+def raw(path, method="GET", headers=None):
+    """One request without following redirects: (status, headers)."""
+    parts = urlsplit(base)
+    conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=10)
+    conn.request(method, path, headers=headers or {})
+    reply = conn.getresponse()
+    reply.read()
+    conn.close()
+    return reply.status, reply.headers
 def expect_denial(path, status, **kw):
     try:
         request(path, **kw)
@@ -87,8 +100,13 @@ _, private_headers = request("/settings", headers={"Sec-Fetch-Dest":"iframe"})
 assert private_headers.get("X-Frame-Options") == "DENY"
 session = get("/api/v1/auth/session")
 assert session["auth_mode"] == "password" and not session["authenticated"] and not session["signup_allowed"], session
+assert session["huggingface_enabled"], "hf_oauth: true must turn on Hugging Face sign-in"
 caps = get("/api/v1/capabilities")
 assert caps["execution_enabled"] and caps["runtime_version"]
+# Per-person limits from hf/Dockerfile (a Space variable replaces any of them).
+limits = caps["limits"]
+assert limits["max_concurrent_runs"] == 1 and limits["max_runs_per_day"] == 20, limits
+assert limits["max_agents"] == 20 and limits["max_knowledge_files"] == 20, limits
 assert any(f["id"] == "langgraph" and f["support"] == "run" for f in caps["frameworks"])
 expect_denial("/api/v1/agents", 401)
 expect_denial("/api/v1/auth/register", 403, body={"email":"other@example.com","password":"temporary-password"})
@@ -98,34 +116,37 @@ get("/api/v1/agents", token=login["access_token"])
 ob = get("/api/v1/ollabridge/status", token=login["access_token"])
 assert ob["default_server_url"] == "https://app.ollabridge.com" and not ob["paired"]
 expect_denial("/api/v1/ollabridge/status", 401)
-expect_denial("/api/v1/account", 403, token=login["access_token"], method="DELETE")
-# Guest generation is real, deterministic, stateless and cannot obtain
-# an owner session. Browser writes must originate from the Space itself.
-import io, zipfile
-guest_headers = {"Origin": "https://example-agent-generator.hf.space"}
-page, gh = request("/guest")
-assert page == body and gh.get("X-Frame-Options") is None
-assert "frame-ancestors https://huggingface.co" in gh["Content-Security-Policy"]
-assert "Set-Cookie" not in gh
-payload = {"template": "document-assistant", "prompt": ""}
-expect_denial("/guest/generate", 403, body=payload)
-expect_denial("/guest/generate", 400, body={"template":"unknown","prompt":""}, headers=guest_headers)
-archive, headers = request("/guest/generate", body=payload, headers=guest_headers)
-assert headers["Content-Type"] == "application/zip"
-assert "Set-Cookie" not in headers
-assert headers["X-Agent-Spec-Hash"].startswith("sha256:")
-with zipfile.ZipFile(io.BytesIO(archive)) as z:
-    manifest = json.loads(z.read("agent-project/agent.manifest.json"))
-    report = json.loads(z.read("agent-project/validation-report.json"))
-    assert report["valid"] and manifest["spec_hash"] == headers["X-Agent-Spec-Hash"]
-    assert "agent-project/README.md" in z.namelist()
-assert request("/guest/generate", body=payload, headers=guest_headers)[0] == archive
-custom, _ = request("/guest/generate", body={"template":"","prompt":"Summarize research from public sources."}, headers=guest_headers)
-with zipfile.ZipFile(io.BytesIO(custom)) as z:
-    assert json.loads(z.read("agent-project/validation-report.json"))["valid"]
+# The configured owner is the only administrator and cannot delete that account.
+expect_denial("/api/v1/account?confirm=delete", 409, token=login["access_token"], method="DELETE")
+get("/api/v1/agents", token=login["access_token"])
+print("PASS: owner is admin; registration refused; last administrator protected")
+
+# Hugging Face sign-in: PKCE, minimal scopes, the Space's own callback, and a
+# signed, HttpOnly, Secure flow cookie bound to this browser.
+status, h = raw("/api/v1/auth/huggingface/login?next=/agents")
+assert status == 302, status
+location = urlsplit(h["Location"])
+query = {k: v[0] for k, v in parse_qs(location.query).items()}
+assert f"{location.scheme}://{location.netloc}{location.path}" == "https://huggingface.co/oauth/authorize", location
+assert query["client_id"] == "smoke-client-id" and query["response_type"] == "code"
+assert query["redirect_uri"] == space + "/api/v1/auth/huggingface/callback", query
+assert query["scope"] == "openid profile" and query["code_challenge_method"] == "S256"
+cookie = h["Set-Cookie"].lower()
+assert cookie.startswith("ag_hf_oauth=") and "httponly" in cookie and "secure" in cookie and "samesite=lax" in cookie
+# A callback without this browser's flow cookie signs nobody in.
+status, h = raw("/api/v1/auth/huggingface/callback?code=x&state=" + query["state"])
+assert status == 302 and h["Location"] == space + "/?auth_error=signin_expired", (status, h["Location"])
+assert "ag_session" not in (h.get("Set-Cookie") or "")
+print("PASS: Hugging Face sign-in redirect, PKCE, flow cookie and replay refusal")
+
+# The guest builder is gone; its old address leads to sign-in.
+status, h = raw("/guest")
+assert status == 302 and h["Location"] == "/", (status, h.get("Location"))
+status, _ = raw("/guest/generate", method="POST", headers={"Origin": space, "Content-Type": "application/json"})
+assert status in (404, 405), status
 assert not get("/api/v1/auth/session")["authenticated"]
 expect_denial("/api/v1/agents", 401)
-print("PASS: public guest builder, real ZIP, origin checks and no owner session")
+print("PASS: no guest builder; no session without sign-in")
 print("PASS: real platform, session, capabilities, auth, SPA, iframe entry and readiness")
 PYSMOKE
 

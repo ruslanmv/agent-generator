@@ -22,11 +22,14 @@ here has had an independent security review. MCP-specific analysis:
 
 | Control | Where / evidence |
 |---|---|
-| Auth modes `local` (single user on this computer), `password`, `github` | `backend/app/settings.py`, `backend/app/security/` |
+| Auth modes `local` (single user on this computer), `password`, `github`; "Continue with Hugging Face" beside `password` or `github` when `AG_HF_OAUTH_CLIENT_ID` is set | `backend/app/settings.py`, `backend/app/security/` |
+| Hugging Face sign-in is OpenID Connect with PKCE (S256). The `state` and verifier sit in a signed, HttpOnly, ten-minute cookie bound to the browser, so a replayed callback or a mismatched state signs nobody in. Only `openid profile` is requested; the account keeps the Hugging Face ID, username and an `https` avatar address, and the Hugging Face token is discarded. New accounts are `user`; return paths are same-origin only; `AG_HF_OAUTH_ALLOW_SIGNUP=false` admits existing accounts only | `security/hf_oauth.py`, `api/auth.py`; `test_huggingface_signin.py` (real HTTP exchange against a **test-double** provider), `scripts/dev/hf_signin_check.py` (browser) |
+| With sign-in, the last active administrator cannot delete their account | `api/platform.py` `delete_account`; `test_huggingface_signin.py` |
 | Another user's resource answers 404, never 403 | ownership tests per endpoint, including test cases (`test_test_lab.py`) and drafts (`test_mcp_drafts_api.py`) |
 | Account deletion removes agents, versions, runs, documents, connections, preferences, templates, test cases, drafts and approvals; audit records stay without name and IP | `api/platform.py` `delete_account`; `test_account.py`, `test_mcp_drafts_api.py` |
 | Audit log is always on and records every API change (never request bodies) | `middleware/audit.py`; Settings → Audit |
-| Rate limits on planning, preview and runs; per-user quotas (agents, runs per day, concurrent and queued runs) | `security/ratelimit.py`, `settings.py` |
+| Rate limits on sign-in, planning, preview and runs; per-user quotas (agents, runs per day, concurrent and queued runs, documents per agent) | `security/ratelimit.py`, `settings.py` |
+| Behind a trusted proxy (`AG_TRUST_PROXY`) the client address is the entry the last `AG_TRUST_PROXY_HOPS` proxies appended to `X-Forwarded-For`. Entries a client writes itself cannot choose the rate-limit key or the audit address (before 2026-12-18 the leftmost, client-supplied entry was used) | `security/ratelimit.py` `client_ip`; `test_huggingface_signin.py` |
 
 ## Secrets
 
@@ -77,16 +80,37 @@ shared machine (options in [ADR-002](../roadmap/v0.3.0/adr/ADR-002-mcp-auth.md))
 
 ## Hugging Face Space
 
-- Guests get stateless generation and a download only: no account, database, model calls,
-  network tools, uploads, publishing or execution (`hf/guest.py`).
+- **Anyone with a Hugging Face account can sign in** (`hf_oauth: true` in `hf/README.md`)
+  and gets the full Studio in a private workspace, **including hosted runs**, within
+  per-person limits set in `hf/Dockerfile`: 1 run at a time, 2 queued, 20 a day, 20
+  agents, 20 documents and 20 MiB per agent; 3 runs at a time on the whole Space. Each run
+  is a separate worker process with CPU, memory, file-size and time limits, not a
+  container sandbox (see "Running agents"). The guest builder (`hf/guest.py`) is removed.
 - The owner account comes from `AG_HF_ADMIN_EMAIL` and `AG_HF_ADMIN_PASSWORD` (Space
-  secrets). Until they are set, the Space is live but every platform route answers 503.
-- Sign-up is off, private model and tool URLs are refused, and run quotas are low
-  (`hf/Dockerfile`). Verified by `hf/smoke.sh` on 2026-12-18.
+  secrets) and is the only administrator. Email registration is refused, and the owner
+  account cannot be deleted. Until the secrets are set, the Space is live but every
+  platform route answers 503.
+- In the Space page's frame only the entry document may be framed, and only by
+  `https://huggingface.co`; it shows links that open the Studio in its own tab. Every
+  other page sends `X-Frame-Options: DENY`.
+- Private model and tool addresses are refused. Rate limits key on the address Hugging
+  Face's proxy appends (`AG_TRUST_PROXY=true`, one hop).
+- Verified on 2026-12-18 by `hf/smoke.sh` on an image built from the working tree
+  (`scripts/dev/hf-smoke.sh`). A real Hugging Face sign-in has not been completed: the
+  OAuth exchange is tested against a test double only.
+- **Residual risk:** opening hosted runs to every Hugging Face account relies on these
+  quotas and on process limits, not on a sandbox. A run's tools can only be catalogue
+  tools from a declarative specification (no user code), but a determined user could
+  still use their quota for heavy model calls on their own key, or slow the Space for
+  others. Raise the limits only with that in mind.
 
 ## Known gaps
 
 - No independent security review or penetration test.
-- Process isolation is not a sandbox (see above).
+- Process isolation is not a sandbox (see above), and on the Hugging Face Space every
+  signed-in Hugging Face account can start runs within its quota.
+- Hugging Face sign-in has only been exercised against a test double, and the number of
+  proxies in front of a Space (`AG_TRUST_PROXY_HOPS=1`) has not been confirmed on the live
+  Space.
 - Remote MCP (OAuth) is not implemented; the gateway is local-only.
 - PostgreSQL, Vault and GitHub sign-in were not exercised against real services.

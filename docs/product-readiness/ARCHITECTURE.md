@@ -29,7 +29,7 @@ Engine  src/agent_generator  ◄──────┘  planners, ProjectSpec, ge
 | Services | `backend/app/services/` | `planning`, `agents`, `exports` (loads a version and options) with `export_formats` (pure, deterministic builders), `catalog` (capabilities), `drafts`, `idempotency`, `execution` (queue, supervisor, sweeps), `knowledge`, `test_lab`, `regex_probe`, `model_gateway`, `analytics` |
 | MCP gateway | `backend/app/mcp/` | Off unless `AG_MCP_ENABLED`; local auth mode and loopback only; ten tools (milestone M1) that call the services above. Run, update and publish tools are not implemented yet |
 | Web app | `frontend/src/` | Ten destinations (Create, Projects, Pipeline, Run, Test Lab, History, Marketplace, Export, Runtime, Settings) plus `/review/:draftId`; each a lazy route. `api/schema.ts` is generated from the backend's OpenAPI |
-| HF Space | `hf/` | Image that runs the real backend for the owner (`serve.py`) and a stateless guest builder (`guest.py`) |
+| HF Space | `hf/` | Image that runs the real backend (`serve.py`): Hugging Face sign-in for everyone, a private workspace per account, the owner from Space secrets as the only administrator |
 
 ## Rules the structure enforces
 

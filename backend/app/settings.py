@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     )
     #: Honour ``X-Forwarded-For`` (set only behind a trusted reverse proxy).
     trust_proxy: bool = False
+    #: How many trusted proxies append to ``X-Forwarded-For``. The client address is the
+    #: entry this many places from the right: entries further left are client-supplied.
+    trust_proxy_hops: int = Field(default=1, ge=1, le=10)
     #: Directory with the built web app (``frontend/dist``). Served at ``/`` when set.
     spa_dir: Path | None = None
 
@@ -73,6 +76,16 @@ class Settings(BaseSettings):
     cookie_secret: str | None = None
     github_client_id: str | None = None
     github_client_secret: str | None = None
+    #: Sign in with Hugging Face (OpenID Connect with PKCE), offered beside email or GitHub
+    #: sign-in when a client ID is set. On a Hugging Face Space, ``hf_oauth: true`` in the
+    #: Space metadata provides the client; ``hf/serve.py`` maps it to these settings.
+    hf_oauth_client_id: str | None = None
+    #: Optional. Sent with the token exchange when set; PKCE is always used.
+    hf_oauth_client_secret: str | None = None
+    hf_oauth_provider_url: str = "https://huggingface.co"
+    #: New accounts from Hugging Face sign-in. ``false``: only existing accounts may sign
+    #: in. (``allow_signup`` governs email registration only.)
+    hf_oauth_allow_signup: bool = True
     #: Public URL of the web app (OAuth redirect and post-login bounce).
     public_url: str = "http://localhost:5173"
     admin_email: str | None = None
@@ -173,6 +186,11 @@ class Settings(BaseSettings):
     def managed_llm_enabled(self) -> bool:
         return bool(self.managed_llm_base_url and self.managed_llm_models)
 
+    @property
+    def huggingface_signin_enabled(self) -> bool:
+        """Offer "Continue with Hugging Face" (never in ``local`` mode, which has no sign-in)."""
+        return self.auth_mode != "local" and bool(self.hf_oauth_client_id)
+
     def production_problems(self) -> list[str]:
         """Reasons this configuration must not serve production traffic."""
         problems: list[str] = []
@@ -188,6 +206,8 @@ class Settings(BaseSettings):
             problems.append(
                 "AG_AUTH_MODE=github needs AG_GITHUB_CLIENT_ID and AG_GITHUB_CLIENT_SECRET."
             )
+        if self.hf_oauth_client_id and not self.hf_oauth_provider_url.startswith("https://"):
+            problems.append("AG_HF_OAUTH_PROVIDER_URL must be an https:// address.")
         if self.secrets_backend == "memory":
             problems.append(
                 "AG_SECRETS_BACKEND=memory loses secrets on restart; use 'db' or 'vault'."

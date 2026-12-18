@@ -270,6 +270,8 @@ export interface paths {
          *
          *     Agents, versions, runs, documents, model connections and stored secrets are
          *     removed. In local mode the built-in user is recreated empty on the next request.
+         *     With sign-in, the last active administrator cannot be deleted: nobody could
+         *     administer the server afterwards.
          */
         delete: operations["delete_account_api_v1_account_delete"];
         options?: never;
@@ -3541,6 +3543,8 @@ export interface components {
             signup_allowed: boolean;
             /** Github Enabled */
             github_enabled: boolean;
+            /** Huggingface Enabled */
+            huggingface_enabled: boolean;
         };
         /** ShortcutPreferences */
         ShortcutPreferences: {

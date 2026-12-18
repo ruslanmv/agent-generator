@@ -27,7 +27,11 @@ bash scripts/dev/test.sh engine        # engine pytest
 bash scripts/dev/test.sh backend -x    # backend pytest
 bash scripts/dev/test.sh frontend      # tsc + vite build
 bash scripts/dev/gen-api-types.sh      # after changing a backend request/response model
+bash scripts/dev/hf-smoke.sh           # Space image from the working tree + hf/smoke.sh
 ```
+
+Browser checks (mobile audit, touch, performance, desktop, Hugging Face sign-in) and a
+local platform launcher are listed in [scripts/dev/README.md](scripts/dev/README.md).
 
 Python is the project venv: `.venv/Scripts/python.exe` (Windows) or `.venv/bin/python`.
 On Windows, node/npm/docker/make exist only inside WSL: run them with `bash scripts/dev/wsl.sh "<command>"`.

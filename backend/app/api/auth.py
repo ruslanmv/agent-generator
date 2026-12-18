@@ -7,6 +7,10 @@ who (if anyone) is signed in. Depending on ``AG_AUTH_MODE``:
 * ``password`` — ``/register``, ``/login``.
 * ``github``   — ``/github/login`` → GitHub → ``/github/callback``.
 
+"Continue with Hugging Face" (``/huggingface/login`` → Hugging Face →
+``/huggingface/callback``) is offered beside either sign-in mode when
+``AG_HF_OAUTH_CLIENT_ID`` is set. It creates ordinary ``user`` accounts.
+
 Web sessions use HttpOnly cookies; native shells and scripts use the bearer tokens
 returned by ``/login`` and ``/refresh``.
 """
@@ -27,7 +31,7 @@ from app.db.models.platform import RevokedToken
 from app.db.models.user import User
 from app.db.session import get_session
 from app.errors import ApiError
-from app.security import oauth
+from app.security import hf_oauth, oauth
 from app.security.deps import (
     REFRESH_COOKIE_NAME,
     SESSION_COOKIE_NAME,
@@ -84,6 +88,7 @@ class SessionOut(BaseModel):
     user: UserOut | None
     signup_allowed: bool
     github_enabled: bool
+    huggingface_enabled: bool
 
 
 class RegisterIn(BaseModel):
@@ -171,6 +176,13 @@ def _require_password_mode(settings: Settings) -> None:
         )
 
 
+def _safe_next(target: str) -> str:
+    """Same-origin paths only ("//host" would be a protocol-relative redirect)."""
+    if not target.startswith("/") or target.startswith("//") or "\\" in target:
+        return "/"
+    return target
+
+
 def _normalise_email(email: str) -> str:
     value = email.strip().lower()
     if not _EMAIL_RE.match(value):
@@ -193,6 +205,7 @@ async def get_session_info(
         user=UserOut.of(user) if user else None,
         signup_allowed=signup,
         github_enabled=settings.auth_mode == "github" and bool(settings.github_client_id),
+        huggingface_enabled=settings.huggingface_signin_enabled,
     )
 
 
@@ -379,10 +392,7 @@ async def _github_callback(
     )
     if user.disabled:
         raise ApiError(403, "account_disabled", "This account is disabled.")
-    target = bounce.get("next", "/") or "/"
-    # Same-origin paths only ("//host" would be a protocol-relative redirect).
-    if not target.startswith("/") or target.startswith("//") or "\\" in target:
-        target = "/"
+    target = _safe_next(str(bounce.get("next", "/") or "/"))
     response = RedirectResponse(url=f"{settings.public_url.rstrip('/')}{target}", status_code=302)
     access_token, refresh_token = _issue_pair(user)
     _set_cookies(response, access_token, refresh_token, settings)
@@ -407,3 +417,111 @@ async def github_callback(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> RedirectResponse:
     return await _github_callback(code, state, session, settings)
+
+
+# ── Hugging Face (OpenID Connect + PKCE) ─────────────────────────────
+
+HF_FLOW_COOKIE = "ag_hf_oauth"
+_HF_PATH = "/api/v1/auth/huggingface"
+
+
+def _hf_callback_url(settings: Settings) -> str:
+    return f"{settings.public_url.rstrip('/')}{_HF_PATH}/callback"
+
+
+def _hf_failure(settings: Settings, code: str) -> RedirectResponse:
+    """Back to the sign-in page, which explains ``code``; the flow cookie is dropped."""
+    response = RedirectResponse(
+        url=f"{settings.public_url.rstrip('/')}/?auth_error={code}", status_code=302
+    )
+    response.delete_cookie(HF_FLOW_COOKIE, path=_HF_PATH)
+    return response
+
+
+@router.get("/huggingface/login", include_in_schema=False)
+async def huggingface_login(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_settings)],
+    next: Annotated[str, Query(max_length=2048, description="Path to return to.")] = "/",
+) -> RedirectResponse:
+    if not settings.huggingface_signin_enabled:
+        raise ApiError(
+            503,
+            "huggingface_not_configured",
+            "Hugging Face sign-in is not configured on this server.",
+        )
+    limiter.check(f"auth:{client_ip(request)}", settings.rate_limit_auth_per_minute)
+    flow, cookie = hf_oauth.start_flow(_safe_next(next))
+    response = RedirectResponse(
+        url=hf_oauth.authorize_url(settings, flow, _hf_callback_url(settings)), status_code=302
+    )
+    response.set_cookie(
+        HF_FLOW_COOKIE,
+        cookie,
+        max_age=hf_oauth.FLOW_MAX_AGE_SECONDS,
+        httponly=True,
+        secure=_secure_cookies(settings),
+        # Lax: sent on Hugging Face's top-level redirect back to the callback.
+        samesite="lax",
+        path=_HF_PATH,
+    )
+    return response
+
+
+@router.get("/huggingface/callback", include_in_schema=False)
+async def huggingface_callback(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    code: Annotated[str | None, Query(max_length=2048)] = None,
+    state: Annotated[str | None, Query(max_length=512)] = None,
+    error: Annotated[str | None, Query(max_length=256)] = None,
+) -> RedirectResponse:
+    if not settings.huggingface_signin_enabled:
+        return _hf_failure(settings, "huggingface_not_configured")
+    if error:
+        return _hf_failure(
+            settings, "huggingface_cancelled" if error == "access_denied" else "huggingface_failed"
+        )
+    cookie = request.cookies.get(HF_FLOW_COOKIE)
+    try:
+        flow = hf_oauth.read_flow(cookie) if cookie else None
+    except hf_oauth.HuggingFaceOAuthError:
+        flow = None
+    if flow is None or not code or not hf_oauth.state_matches(flow, state):
+        return _hf_failure(settings, "signin_expired")
+    try:
+        token = await hf_oauth.exchange_code(settings, code, flow, _hf_callback_url(settings))
+        profile = await hf_oauth.fetch_profile(settings, token)
+    except hf_oauth.HuggingFaceOAuthError:
+        return _hf_failure(settings, "huggingface_failed")
+    known = (
+        await session.execute(
+            select(User.id).where(
+                User.provider == "huggingface", User.provider_user_id == profile.id
+            )
+        )
+    ).first()
+    if known is None and not settings.hf_oauth_allow_signup:
+        return _hf_failure(settings, "signup_disabled")
+    user = await get_or_create_user(
+        session=session,
+        provider="huggingface",
+        provider_user_id=profile.id,
+        username=profile.username,
+        email=None,  # the email scope is never requested
+        avatar_url=profile.avatar_url,
+        admin_email=settings.admin_email,
+    )
+    if user.disabled:
+        return _hf_failure(settings, "account_disabled")
+    if known is None:
+        analytics.record(session, "account_created", user.id, {"auth": "huggingface"})
+    response = RedirectResponse(
+        url=f"{settings.public_url.rstrip('/')}{_safe_next(flow.next)}", status_code=302
+    )
+    response.delete_cookie(HF_FLOW_COOKIE, path=_HF_PATH)
+    access, refresh_token = _issue_pair(user)
+    _set_cookies(response, access, refresh_token, settings)
+    request.state.user_id, request.state.username = user.id, user.username
+    return response

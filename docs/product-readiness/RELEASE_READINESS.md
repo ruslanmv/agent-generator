@@ -41,15 +41,16 @@ from the [v0.3.0 roadmap](../roadmap/v0.3.0/README.md#proposed-release-gates) ar
 
 | Check | Command | Result |
 |---|---|---|
-| Backend | `bash scripts/dev/test.sh backend` | 337 passed, 0 skipped (175 at baseline) |
-| Backend types | `mypy` (strict; Windows and Linux platform) | No issues in 83 source files |
+| Backend | `bash scripts/dev/test.sh backend` | 389 passed, 0 skipped (175 at baseline) |
+| Backend types | `mypy` (strict) | No issues in 84 source files |
 | Engine | `bash scripts/dev/test.sh engine` | 390 passed, 2 skipped — both need the separate matrix-builder checkout (379 + 2 skipped at baseline) |
 | Lint | `bash scripts/dev/test.sh lint` | `ruff check` passes; `ruff format --check` fails on 5 backend files that already failed at baseline and were not touched |
 | Frontend | `tsc -b`, `eslint --max-warnings 0`, `vitest`, `vite build` (WSL) | all pass; 16 files / 149 unit tests; entry bundle 259 kB (82.9 kB gzip) |
 | Migrations | `scripts/dev/check_migrations.py` | 20 tables, models match |
 | Browser | `e2e/web` on the real backend with the scripted model test double, Chromium 1440×900 and Pixel 5 | 15 passed, 1 skipped (the palette keyboard test is desktop-only); repeated runs on one server pass |
 | MCP | `scripts/dev/mcp_smoke.py` (real uvicorn on loopback, MCP SDK client) | 8/8 checks |
-| HF Space image | `hf/stage.sh` + `docker build` + `hf/smoke.sh` (as in CI), image built from `1fc0870` | 8/8 checks pass: unconfigured Space not ready, guest builder, owner sign-in, keys kept across restart |
+| HF Space image | `bash scripts/dev/hf-smoke.sh` (the working tree staged as a commit would be, then `docker build` and `hf/smoke.sh` as in CI) | 10/10 steps pass: unconfigured Space not ready, owner is the only administrator and cannot be deleted, registration refused, limits, Hugging Face sign-in redirect and replay refusal, no guest builder, keys kept across restart |
+| HF sign-in in a browser | `scripts/dev/hf_signin_check.py` with a test-double Hugging Face | 20/20 checks, including the framed Space page opening a signed-in tab |
 | HF unit tests | `bash scripts/dev/test.sh hf` | 7 passed |
 | Accessibility (basic) | Playwright pass over 29 routes × 2 sizes: one h1, one main landmark, named controls, labelled fields, alt text, unique ids | no findings after two fixes. Not a WCAG audit: no contrast or screen-reader testing |
 | Screens | `scripts/dev/studio_screens.py`, desktop/laptop/tablet/phone, light and dark | reviewed; layout defects found this way were fixed |
@@ -89,7 +90,8 @@ from the [v0.3.0 roadmap](../roadmap/v0.3.0/README.md#proposed-release-gates) ar
 - OllaBridge Cloud, MatrixHub, GitHub sign-in, Vault and hosted model providers.
 - PostgreSQL, Docker Compose and the Helm chart.
 - Native desktop and mobile shells (UX-24).
-- Guest mode in a browser (the HF smoke covers the guest API only).
+- A real Hugging Face sign-in (the exchange is tested against a test double), and the
+  number of proxies in front of the live Space (`AG_TRUST_PROXY_HOPS=1`).
 - MCP with real assistant clients, and the MCP Inspector.
 - Screens without a browser test: export downloads, the API publishing wizard, Runtime,
   the Hugging Face wizard, version compare and the draft approval button.
@@ -99,24 +101,29 @@ from the [v0.3.0 roadmap](../roadmap/v0.3.0/README.md#proposed-release-gates) ar
 1. **Merging is deploying.** `.github/workflows/hf-space.yml` rebuilds the public Hugging
    Face Space on every push to `master` that touches `hf/`, `frontend/` or `backend/`.
    Merging this branch publishes it. Decide whether to deploy or pause the workflow first.
-2. **MCP on shared machines.** In local mode any local process can call the Studio approve
+2. **Public hosted runs on the Space.** Every Hugging Face account can now sign in and
+   start runs, within per-person quotas (1 at a time, 20 a day; `hf/Dockerfile`) and
+   process limits, but without a container sandbox. Accept this, lower the quotas, or set
+   `AG_HF_OAUTH_ALLOW_SIGNUP=false` before merging. Attach persistent storage first, or
+   users' work is erased on every restart.
+3. **MCP on shared machines.** In local mode any local process can call the Studio approve
    endpoint; ADR-002 lists options. Pick one before `AG_MCP_ENABLED` is used on a shared
    machine. Remote MCP (OAuth, M2) needs maintainer decisions and outside registrations.
-3. **Deprecated compatibility API.** `/api/v1/compatibility/*` now answers with
+4. **Deprecated compatibility API.** `/api/v1/compatibility/*` now answers with
    `Deprecation` and `Link` headers pointing to `/api/v1/frameworks`. Removing it is a
    breaking change.
-4. **Blocked by design or by missing services** — build, defer or drop, each with an issue:
+5. **Blocked by design or by missing services** — build, defer or drop, each with an issue:
    container builds and registry push (no isolated build service; the Docker socket is
    never exposed), Hugging Face publishing from the server (no connection or token
    storage), watsonx Orchestrate import (never verified against a tenant), HomePilot and
    Azure AI adapters, MatrixHub import and an MCP server catalogue (need a connected hub),
    a Matrix contract panel in Studio (needs a local-only surface), supervisor and
    group-chat patterns, AutoGen, Strands, LlamaIndex and Custom generators.
-5. **Dependency drift.** The local venv runs FastAPI 0.116 with Starlette 0.48 (the MCP SDK
+6. **Dependency drift.** The local venv runs FastAPI 0.116 with Starlette 0.48 (the MCP SDK
    was installed with those as constraints), while the HF image resolved FastAPI 0.168 and
    Starlette 1.10. Both pass their checks, but the backend's dependency ranges should be
    pinned to what is tested.
-6. **Pre-existing lint failures.** Five backend files fail `ruff format --check`, so the
+7. **Pre-existing lint failures.** Five backend files fail `ruff format --check`, so the
    lint target exits 1 on master and on this branch.
 
 ## Reproduce
@@ -128,4 +135,6 @@ bash scripts/dev/test.sh backend && bash scripts/dev/test.sh engine && bash scri
 bash scripts/dev/wsl.sh "cd e2e/web && E2E_NO_SERVER=1 npx playwright test"
 .venv/Scripts/python.exe scripts/dev/mcp_smoke.py
 bash hf/stage.sh /tmp/stage && docker build -t agent-generator-hf:smoke /tmp/stage && bash hf/smoke.sh agent-generator-hf:smoke
+bash scripts/dev/hf-smoke.sh                                    # the same from the working tree
+.venv/Scripts/python.exe scripts/dev/hf_signin_check.py out/hf  # Hugging Face sign-in in a browser
 ```

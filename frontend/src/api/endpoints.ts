@@ -54,6 +54,7 @@ export const auth = {
   logoutAll: () => request<unknown>(`${v1}/auth/logout-all`, { method: 'POST' }),
   me: () => request<User>(`${v1}/auth/me`),
   githubLoginUrl: (next: string) => `${v1}/auth/github/login?next=${enc(next)}`,
+  huggingfaceLoginUrl: (next: string) => `${v1}/auth/huggingface/login?next=${enc(next)}`,
 };
 
 export const platform = {

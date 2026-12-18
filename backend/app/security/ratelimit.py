@@ -49,9 +49,16 @@ limiter = RateLimiter()
 
 
 def client_ip(request: Request) -> str:
-    """Peer address; ``X-Forwarded-For`` is honoured only behind a trusted proxy."""
-    if get_settings().trust_proxy:
-        forwarded = request.headers.get("x-forwarded-for")
-        if forwarded:
-            return forwarded.split(",")[0].strip()[:64]
+    """Peer address; ``X-Forwarded-For`` is honoured only behind a trusted proxy.
+
+    Each proxy appends the address it received the request from, so only the last
+    ``trust_proxy_hops`` entries were written by trusted proxies. Anything further left
+    came from the client and could be invented to dodge rate limits or the audit log.
+    """
+    settings = get_settings()
+    if settings.trust_proxy:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        entries = [entry.strip() for entry in forwarded.split(",") if entry.strip()]
+        if entries:
+            return entries[max(0, len(entries) - settings.trust_proxy_hops)][:64]
     return request.client.host if request.client else "unknown"

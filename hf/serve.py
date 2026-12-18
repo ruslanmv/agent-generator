@@ -1,4 +1,11 @@
-"""Start the real platform with an authenticated owner-only preview on Spaces."""
+"""Start the real platform on a Hugging Face Space.
+
+Anyone with a Hugging Face account signs in with "Continue with Hugging Face" and gets
+the full Studio in a private workspace of their own. The owner configured by
+``AG_HF_ADMIN_EMAIL`` and ``AG_HF_ADMIN_PASSWORD`` is the only administrator.
+Per-person limits are set in hf/Dockerfile; a Space variable with the same name
+replaces any of them.
+"""
 from __future__ import annotations
 
 import asyncio
@@ -15,7 +22,7 @@ from urllib.parse import urlsplit
 import uvicorn
 from cryptography.fernet import Fernet
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.engine import make_url
 from pydantic import ValidationError
@@ -41,6 +48,24 @@ def configure_space_url() -> None:
         if re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,62})\.hf\.space", host):
             os.environ["AG_PUBLIC_URL"] = "https://" + host
             return
+
+
+def configure_huggingface_signin() -> bool:
+    """Use the Space's OAuth app (``hf_oauth: true`` in the Space metadata).
+
+    Hugging Face injects ``OAUTH_CLIENT_ID`` and ``OPENID_PROVIDER_URL``. The token
+    exchange uses PKCE only; Hugging Face documents the client secret as deprecated
+    for it, so ``OAUTH_CLIENT_SECRET`` is not used.
+    """
+    client_id = os.environ.get("OAUTH_CLIENT_ID", "").strip()
+    if not client_id:
+        return False
+    provider = os.environ.get("OPENID_PROVIDER_URL", "https://huggingface.co").strip().rstrip("/")
+    if len(client_id) > 256 or not re.fullmatch(r"https://[a-z0-9.-]+(?::[0-9]+)?", provider):
+        raise PreviewConfigurationError("The Space's OAuth app configuration is not valid.")
+    os.environ.setdefault("AG_HF_OAUTH_CLIENT_ID", client_id)
+    os.environ.setdefault("AG_HF_OAUTH_PROVIDER_URL", provider)
+    return True
 
 
 def load_security_file(path: Path) -> dict[str, str] | None:
@@ -258,45 +283,46 @@ async def bootstrap(email: str, password: str) -> None:
         await dispose_engine()
 
 
+#: The entry document inside the Space page's frame. Only this document may be framed,
+#: and only by huggingface.co; every other page keeps X-Frame-Options: DENY.
+FRAMED_ENTRY_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors https://huggingface.co; base-uri 'none'; object-src 'none'; form-action 'none'",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
+
+
 async def hf_frame_entry(request: Request, call_next):
     path = request.url.path.rstrip("/")
-    # The base API allows first-user signup even when signup is disabled.
-    # Never permit that fallback or owner deletion in this hosted preview.
+    # The base API allows first-user signup even when signup is disabled. Accounts
+    # here come from Hugging Face sign-in; the owner is created from Space secrets.
     if request.method == "POST" and path == "/api/v1/auth/register":
-        return JSONResponse({"error": {"code": "signup_disabled", "message": "Owner-only preview.", "request_id": None}}, status_code=403)
-    if request.method == "DELETE" and path == "/api/v1/account":
-        return JSONResponse({"error": {"code": "owner_required", "message": "The owner account is required for this preview.", "request_id": None}}, status_code=403)
-    # Only the stateless public builder may be embedded. Private SPA and API
-    # responses retain their existing clickjacking and cookie protections.
-    from guest import guest_error, guest_generate
-
-    if path == "/guest/generate":
-        if request.method != "POST":
-            return guest_error("Method not allowed.", 405)
-        return await guest_generate(request)
-    if path == "/guest" or (
-        path == "" and request.headers.get("sec-fetch-dest") == "iframe"
-    ):
-        if request.method != "GET":
-            return guest_error("Method not allowed.", 405)
-        # The identical compiled React entry is used for both roles. The
-        # framed/guest bootstrap never mounts private session providers.
+        return JSONResponse({"error": {"code": "signup_disabled", "message": "Sign in with Hugging Face to create an account.", "request_id": None}}, status_code=403)
+    # The former guest builder's address leads to the sign-in page.
+    if path == "/guest" and request.method in ("GET", "HEAD"):
+        return RedirectResponse("/", status_code=302)
+    # In the Space page's frame the app shows only links that open the Studio in its
+    # own tab: browsers do not keep the session cookies of an embedded page.
+    if path == "" and request.headers.get("sec-fetch-dest") == "iframe":
+        if request.method not in ("GET", "HEAD"):
+            return JSONResponse({"error": {"code": "method_not_allowed", "message": "Method not allowed.", "request_id": None}}, status_code=405)
         index = Path(get_settings().spa_dir) / "index.html"
         if not index.is_file():
-            return guest_error("Frontend unavailable.", 503)
-        return FileResponse(index, headers={
-            "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors https://huggingface.co; base-uri 'none'; object-src 'none'; form-action 'none'",
-            "Cache-Control": "no-store",
-            "X-Content-Type-Options": "nosniff",
-            "Referrer-Policy": "no-referrer",
-            "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-        })
+            return JSONResponse({"error": {"code": "frontend_unavailable", "message": "Frontend unavailable.", "request_id": None}}, status_code=503)
+        return FileResponse(index, headers=FRAMED_ENTRY_HEADERS)
     return await call_next(request)
 
 
 def main() -> None:
     configure_space_url()
     try:
+        if not configure_huggingface_signin():
+            logging.getLogger("hf.setup").warning(
+                "Hugging Face sign-in is off: add 'hf_oauth: true' to the Space metadata. "
+                "Only the owner can sign in until then."
+            )
         email, password = validate_preview_config()
     except PreviewConfigurationError as exc:
         # Only fixed, operator-facing diagnostic text; no environment values.
