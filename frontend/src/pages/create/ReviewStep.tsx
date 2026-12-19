@@ -123,7 +123,7 @@ export function ReviewStep({
           {tab === 'checks' && <Checks preview={preview} problems={problems} developer={developer} />}
           {tab === 'spec' && (
             <div className="ag-stack">
-              {!developer && <div className="ag-small">Read-only. Switch to Developer mode to edit the JSON directly.</div>}
+              {!developer && <div className="ag-small">Read-only. Switch to Advanced mode to edit the JSON directly.</div>}
               <SpecJson spec={spec} onChange={developer ? onChange : undefined} readOnly={!developer} />
             </div>
           )}

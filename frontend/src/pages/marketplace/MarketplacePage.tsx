@@ -20,8 +20,8 @@ export function MarketplacePage() {
   return (
     <Page width={1180}>
       <PageHeader
-        eyebrow="Ship"
-        title="Marketplace"
+        eyebrow="Marketplace"
+        title="Templates and tools"
         subtitle="Ready-made agents, the tools agents can use, and the MatrixHub catalogue when this server is connected to one."
       />
       <div style={{ marginBottom: 20 }}>

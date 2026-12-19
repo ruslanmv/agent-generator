@@ -31,7 +31,7 @@ export function displayKey(key: string): string {
 export const SHORTCUTS: ShortcutDef[] = [
   { id: 'palette', keys: ['Mod', 'K'], description: 'Open the command palette', scope: 'Global' },
   { id: 'sidebar', keys: ['Mod', 'B'], description: 'Collapse or expand the sidebar', scope: 'Global' },
-  { id: 'developer', keys: ['Mod', '.'], description: 'Switch between Simple and Developer mode', scope: 'Global' },
+  { id: 'developer', keys: ['Mod', '.'], description: 'Switch between Simple and Advanced mode', scope: 'Global' },
   { id: 'help', keys: ['?'], description: 'Show keyboard shortcuts', scope: 'Global' },
   ...DESTINATIONS.map<ShortcutDef>((d) => ({
     id: `go-${d.id}`,

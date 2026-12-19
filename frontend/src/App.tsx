@@ -143,7 +143,7 @@ function NotFound() {
     <div className="ag-page" style={{ maxWidth: 640 }}>
       <h1 className="ag-h2">Page not found</h1>
       <p className="ag-body">This address does not match any page.</p>
-      <Link to="/projects" className="ag-btn ag-btn-solid">Go to Projects</Link>
+      <Link to="/projects" className="ag-btn ag-btn-solid">Go to My agents</Link>
     </div>
   );
 }
