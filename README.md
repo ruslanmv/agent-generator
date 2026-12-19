@@ -89,7 +89,7 @@ with its own key. Same version, same bytes.
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/assets/screenshots/create.png" alt="Create: a text box asking what you would like to automate, with the model connection and model chosen">
+<img src="docs/assets/screenshots/create.png" alt="Create: what would you like to build, a description box with the chosen model, the model connection, and example starting points">
 <p><b>Create.</b> Describe the job and pick the model that should design the agent.</p>
 </td>
 <td width="50%" valign="top">
@@ -135,11 +135,11 @@ with its own key. Same version, same bytes.
 
 | Agent overview | Chat with your documents |
 |---|---|
-| ![Agent overview: readiness, what it does, recent runs, next steps, permissions and limits](docs/assets/screenshots/overview.png) | ![Chat: answers from an uploaded README with numbered sources](docs/assets/screenshots/chat.png) |
+| ![Agent overview: readiness, what it does, recent runs, next steps, permissions and limits](docs/assets/screenshots/overview.png) | ![Chat: a conversation with an agent running on a local model, with copy and details under each reply](docs/assets/screenshots/chat.png) |
 | **Documents** | **Tools and permissions** |
 | ![Knowledge: an uploaded document, its passages, a search test and limits](docs/assets/screenshots/knowledge.png) | ![Tools: the reviewed tool catalogue with what each tool may do, and secrets](docs/assets/screenshots/tools.png) |
 | **Marketplace** | **On a phone** |
-| ![Marketplace: the four starter templates](docs/assets/screenshots/marketplace.png) | <img src="docs/assets/screenshots/mobile-chat.png" alt="Chat on a phone, with the bottom navigation bar" width="260"> |
+| ![Marketplace: the four starter templates](docs/assets/screenshots/marketplace.png) | <img src="docs/assets/screenshots/mobile-chat.png" alt="Chat on a phone: the menu button opens the navigation drawer, the agent's name opens its menu" width="260"> |
 
 </details>
 

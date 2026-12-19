@@ -87,3 +87,32 @@ export const PROJECT_TABS = [
 
 export const projectPath = (agentId: string, tab = '') =>
   `/projects/${encodeURIComponent(agentId)}${tab ? `/${tab}` : ''}`;
+
+/**
+ * The phone drawer arranges the same destinations: "New agent" (Create) and search on top,
+ * then the everyday places, the developer tools, and Settings at the bottom. Every
+ * destination appears exactly once (a test checks it), so nothing is lost on a phone.
+ */
+export const DRAWER_PRIMARY: DestinationId[] = ['projects', 'marketplace', 'run', 'history'];
+export const DRAWER_DEVELOPER: DestinationId[] = ['pipeline', 'test', 'export', 'runtime'];
+export const DRAWER_FOOTER: DestinationId[] = ['settings'];
+export const DRAWER_LABEL: Partial<Record<DestinationId, string>> = { create: 'New agent', projects: 'My agents' };
+
+/** The most recently changed projects first; at most `limit`. Never invents entries. */
+export function recentProjects<T extends { updated_at: string }>(projects: readonly T[] | null | undefined, limit = 5): T[] {
+  if (!projects) return [];
+  return [...projects].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)).slice(0, limit);
+}
+
+/** The project an address is about (`/projects/:id/…` or a scoped destination with an id). */
+export function projectInPath(pathname: string): string | null {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts.length < 2) return null;
+  const d = destinationFor(pathname);
+  if (!d || !(d.id === 'projects' || d.scoped)) return null;
+  try {
+    return decodeURIComponent(parts[1]);
+  } catch {
+    return null;
+  }
+}

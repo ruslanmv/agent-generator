@@ -3,6 +3,7 @@
 // React elements from plain text — HTML in the answer is shown as text, never interpreted.
 
 import type { ReactNode } from 'react';
+import { CopyButton } from './CopyButton';
 
 type Block =
   | { kind: 'code'; text: string }
@@ -99,9 +100,12 @@ export function Markdown({ text, className }: { text: string; className?: string
         switch (block.kind) {
           case 'code':
             return (
-              <pre key={i} className="ag-md-pre">
-                <code>{block.text}</code>
-              </pre>
+              <div key={i} className="ag-md-codeblock">
+                <pre className="ag-md-pre" tabIndex={0}>
+                  <code>{block.text}</code>
+                </pre>
+                <CopyButton text={block.text} label="Copy code" className="ag-copy-btn ag-md-copy" />
+              </div>
             );
           case 'heading':
             return (

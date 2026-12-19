@@ -47,7 +47,27 @@ async function addTestModel(page: Page, name: string) {
   await expect(page.getByText(`${name} · Local`)).toBeVisible();
 }
 
+/** On Create the model choice folds into a chip under the description: open it. */
+async function openModelChoice(page: Page) {
+  const chip = page.getByRole('button', { name: /^Model:/ });
+  await chip.waitFor();
+  if ((await chip.getAttribute('aria-expanded')) === 'false') await chip.click();
+}
+
+/** Open one of a project's tabs: the tab row on wide screens, the agent menu on phones. */
+async function openTab(page: Page, label: string) {
+  await page.locator('.ag-workspace-head').first().waitFor({ state: 'attached' });
+  const tabs = page.locator('.ag-workspace-tabs');
+  if (await tabs.isVisible()) {
+    await tabs.getByRole('link', { name: label, exact: true }).click();
+  } else {
+    await page.locator('.ag-mobile-title .ag-mobile-titlebtn').click();
+    await page.locator('#ag-agent-menu').getByRole('link', { name: label, exact: true }).click();
+  }
+}
+
 async function chooseModel(page: Page, connection: string) {
+  await openModelChoice(page);
   await page.locator('#mp-connection').selectOption({ label: `${connection} · Local` });
   const model = page.locator('#mp-model');
   await expect(model).toBeVisible();
@@ -91,7 +111,7 @@ test('describe → review → create → chat', async ({ page }, info) => {
   const connection = await testModel(page, info);
 
   await page.goto('/create');
-  await expect(page.getByRole('heading', { name: 'What would you like to automate?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What would you like to build?' })).toBeVisible();
   await page.locator('#prompt').fill('Answer questions about our product and keep replies short.');
   await chooseModel(page, connection);
   await page.getByRole('button', { name: /Draft my agent/ }).click();
@@ -104,7 +124,7 @@ test('describe → review → create → chat', async ({ page }, info) => {
   await expect(page).toHaveURL(/\/projects\/[^/]+$/);
 
   // Chat with the real runtime (the test double answers).
-  await page.getByRole('link', { name: 'Chat', exact: true }).click();
+  await openTab(page, 'Chat');
   await page.getByLabel('Message').fill('What do you do? [[notools]]');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.locator('.ag-answer').last()).toContainText('Scripted answer to: What do you do?', ANSWER);
@@ -123,7 +143,7 @@ test('template → upload a document → cited answer → activity', async ({ pa
   await expect(page).toHaveURL(/\/projects\/[^/]+$/);
 
   // Upload a document in the Knowledge tab.
-  await page.getByRole('link', { name: 'Knowledge' }).click();
+  await openTab(page, 'Knowledge');
   await page.getByLabel('Choose files to upload').setInputFiles({
     name: 'handbook.md',
     mimeType: 'text/markdown',
@@ -133,14 +153,14 @@ test('template → upload a document → cited answer → activity', async ({ pa
   await expect(page.getByText('ready', { exact: true })).toBeVisible(ANSWER);
 
   // Ask: the agent searches the document and cites it.
-  await page.getByRole('link', { name: 'Chat', exact: true }).click();
+  await openTab(page, 'Chat');
   await page.getByLabel('Message').fill('How many days of paid leave do employees get?');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.locator('.ag-answer').last()).toContainText('25 days', ANSWER);
   await expect(page.getByText('handbook.md').last()).toBeVisible();
 
   // The run is listed in the project's Activity tab and opens with its steps.
-  await page.getByRole('link', { name: 'Activity', exact: true }).first().click();
+  await openTab(page, 'Activity');
   await page.locator('table a', { hasText: 'How many days of paid leave' }).first().click();
   await expect(page.getByText('returned a result', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('Done', { exact: true }).first()).toBeVisible();
@@ -153,8 +173,8 @@ test('signed-in shell: every destination is reachable on this screen size', asyn
   const phone = Boolean(viewport && viewport.width < 768);
   const go = async (label: string) => {
     if (phone) {
-      await page.locator('.ag-bottom-nav').getByRole('button', { name: 'More' }).click();
-      await page.getByRole('dialog', { name: 'All destinations' }).getByRole('link', { name: label, exact: true }).click();
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await page.getByRole('dialog', { name: 'Navigation' }).getByRole('link', { name: label, exact: true }).click();
     } else {
       await page.locator('.ag-sidebar').getByRole('link', { name: label, exact: true }).click();
     }
@@ -168,6 +188,52 @@ test('signed-in shell: every destination is reachable on this screen size', asyn
   // Old bookmarks keep their place.
   await page.goto('/activity');
   await expect(page).toHaveURL(/\/history$/);
+});
+
+test('chat keeps unsent text per conversation; on phones the drawer manages focus', async ({ page, viewport }, info) => {
+  const connection = await testModel(page, info);
+  const phone = Boolean(viewport && viewport.width < 768);
+  await page.goto('/marketplace');
+  await page.getByRole('button', { name: /Use this template/ }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Name').fill(`Drafts ${tag(info)}`);
+  await page.locator('#mp-connection').selectOption({ label: `${connection} · Local` });
+  await dialog.getByRole('button', { name: 'Create agent' }).click();
+  await expect(page).toHaveURL(/\/projects\/[^/]+$/);
+
+  await openTab(page, 'Chat');
+  await page.getByLabel('Message').fill('First question [[notools]]');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('.ag-answer').last()).toContainText('Scripted answer to: First question', ANSWER);
+  // The conversation is in the address, so it can be linked to and found again.
+  await expect(page).toHaveURL(/\/chat\?c=/);
+  const thread = page.url();
+
+  // Unsent text survives leaving the chat…
+  await page.getByLabel('Message').fill('an unsent follow-up');
+  await openTab(page, 'Knowledge');
+  await page.goto(thread);
+  await expect(page.getByLabel('Message')).toHaveValue('an unsent follow-up');
+  await expect(page.locator('.ag-bubble-user')).toHaveCount(1);
+  // …and belongs to its conversation: a new one starts empty, Back brings the text back.
+  await page.getByRole('button', { name: phone ? 'New conversation' : 'New chat' }).first().click();
+  await expect(page.locator('.ag-bubble-user')).toHaveCount(0);
+  await expect(page.getByLabel('Message')).toHaveValue('');
+  await page.goBack();
+  await expect(page.locator('.ag-bubble-user')).toHaveCount(1);
+  await expect(page.getByLabel('Message')).toHaveValue('an unsent follow-up');
+  await page.getByLabel('Message').fill('');
+
+  if (phone) {
+    const menu = page.getByRole('button', { name: 'Open navigation' });
+    await menu.click();
+    const drawer = page.getByRole('dialog', { name: 'Navigation' });
+    await expect(drawer.getByRole('button', { name: 'Close navigation' })).toBeFocused();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  }
 });
 
 test('command palette opens with the keyboard and navigates', async ({ page, viewport }) => {
@@ -189,6 +255,7 @@ test('command palette opens with the keyboard and navigates', async ({ page, vie
 test('guided creation: customize the steps, then preview the generated project', async ({ page }) => {
   await page.goto('/create');
   await page.locator('#prompt').fill('Research a topic on the web and write a short briefing with numbered sources.');
+  await openModelChoice(page);
   const connection = page.locator('#mp-connection');
   if (await connection.isVisible()) await connection.selectOption({ label: 'No model (draft from keywords)' });
   await page.getByRole('button', { name: /Draft my agent/ }).click();
@@ -225,6 +292,7 @@ test('guided creation: customize the steps, then preview the generated project',
 test('pipeline: add a step in the list view and save it as a new version', async ({ page }) => {
   await page.goto('/create');
   await page.locator('#prompt').fill('Summarize a pasted text into three bullet points.');
+  await openModelChoice(page);
   const connection = page.locator('#mp-connection');
   if (await connection.isVisible()) await connection.selectOption({ label: 'No model (draft from keywords)' });
   await page.getByRole('button', { name: /Draft my agent/ }).click();
@@ -258,6 +326,7 @@ test('account defaults reach a new agent and are named in the review', async ({ 
     try {
       await page.goto('/create');
       await page.locator('#prompt').fill('Turn meeting notes into a list of action items.');
+      await openModelChoice(page);
       const connection = page.locator('#mp-connection');
       if (await connection.isVisible()) await connection.selectOption({ label: 'No model (draft from keywords)' });
       await page.getByRole('button', { name: /Draft my agent/ }).click();

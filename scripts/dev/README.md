@@ -59,14 +59,18 @@ and named, never faked.
 .venv/Scripts/python.exe scripts/dev/mobile_touch.py --out out/touch
 .venv/Scripts/python.exe scripts/dev/mobile_perf.py [--runs 3]
 .venv/Scripts/python.exe scripts/dev/desktop_check.py --out out/desktop
+.venv/Scripts/python.exe scripts/dev/mobile_nav_check.py --out out/nav [--send "a question"]
+.venv/Scripts/python.exe scripts/dev/ui_tour.py --out out/tour [--widths 390 1440] [--themes light dark]
 ```
 
 | Script | What it checks |
 |---|---|
-| `mobile_audit.py` | Every Studio screen at 320, 375, 390 and 412 px, a phone held sideways and a tablet (touch emulation): sideways scrolling and its cause, tap targets under 24 and 44 px, text under 12 px, form fields under 16 px (iOS zoom), controls hidden under the fixed bars. Screenshots of each screen's top and end. |
-| `mobile_touch.py` | Touch interactions at phone size: More sheet and search palette fit 320 px, canvas one-finger pan and pinch zoom, node editor sheet, chat box reachable with the phone sideways. |
+| `mobile_audit.py` | Every Studio screen at 320, 360, 375, 390, 412 and 430 px, a phone held sideways and a tablet (touch emulation): sideways scrolling and its cause, tap targets under 24 and 44 px, text under 12 px, form fields under 16 px (iOS zoom), controls hidden under the fixed bars. Screenshots of each screen's top and end. |
+| `mobile_touch.py` | Touch interactions at phone size: navigation drawer and search palette fit 320 px, canvas one-finger pan and pinch zoom, node editor sheet, chat box reachable with the phone sideways. |
 | `mobile_perf.py` | Cold load on Lighthouse's throttled phone profile: first and largest contentful paint, bytes per origin. |
 | `desktop_check.py` | The same screens at 1440×900 with a mouse, to catch desktop regressions from mobile fixes. |
+| `mobile_nav_check.py` | The phone drawer (focus, Tab trap, Escape, backdrop, swipe, scroll lock, every destination, 320×568 fit), the agent menu, chat drafts per conversation through navigation and reloads, `?c=` links and Back, jump-to-latest, sideways scrolling at 320–430 px, and desktop without a drawer. With `--send`, one real message to the agent's real model (streaming and Stop). |
+| `ui_tour.py` | Screenshots of the main screens and the phone menu at chosen widths and themes, for before/after comparisons. |
 
 On Linux/macOS, use `.venv/bin/python` where these examples say `.venv/Scripts/python.exe`.
 
