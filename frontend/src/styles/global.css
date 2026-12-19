@@ -414,6 +414,7 @@ a.ag-card:hover, button.ag-card:hover { border-color: var(--ag-border-strong); b
 .ag-chat-empty { text-align: center; padding: 48px 8px 32px; color: var(--ag-muted); }
 .ag-chat-empty h2 { margin: 0 0 8px; font-size: 22px; font-weight: 600; letter-spacing: -.01em; color: var(--ag-ink); overflow-wrap: anywhere; }
 .ag-chat-empty p { margin: 0 auto; max-width: 420px; font-size: 15px; line-height: 1.55; }
+.ag-chat-empty .ag-btn { margin-top: 16px; }
 .ag-bubble-user {
   background: var(--ag-accent-hi); color: var(--ag-ink); padding: 10px 16px; align-self: flex-end; max-width: min(80%, 620px);
   white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 20px 20px 6px 20px; font-size: 16px; line-height: 1.5;

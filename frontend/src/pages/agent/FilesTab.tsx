@@ -63,9 +63,6 @@ export function FilesTab({ agent }: AgentTabProps) {
           <Link to={projectPath(agent.id, 'versions')} className="ag-btn ag-btn-ghost ag-btn-sm">
             <Icon name="history" size={13} /> Compare versions
           </Link>
-          <Link to={`${destinationPath(destination('export'), agent.id)}?version=${number}`} className="ag-btn ag-btn-ghost ag-btn-sm">
-            <Icon name="download" size={13} /> Export
-          </Link>
         </div>
       </div>
       <FileExplorer agentId={agent.id} version={number} />
