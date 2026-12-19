@@ -1,5 +1,6 @@
 // The project switcher in the top bar: shows the selected project and lets the user pick
-// another (searchable). Project-scoped pages follow the selection.
+// another (searchable). Project-scoped pages follow the selection. With `heading` it is the
+// phone top bar's title: the page name above the project name, and a full-width list.
 
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -10,7 +11,7 @@ import { destinationFor, destinationPath, projectPath } from '@/lib/navigation';
 import { useProjects } from '@/lib/project-context';
 import { tokens } from '@/styles/tokens';
 
-export function ProjectSwitcher({ compact = false }: { compact?: boolean }) {
+export function ProjectSwitcher({ compact = false, heading }: { compact?: boolean; heading?: string }) {
   const { projects, current, projectId, setProjectId, loading } = useProjects();
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,23 +49,40 @@ export function ProjectSwitcher({ compact = false }: { compact?: boolean }) {
   const label = current?.name ?? (projectId && !projects ? 'Loading…' : 'Select a project');
 
   return (
-    <div ref={box} style={{ position: 'relative', minWidth: 0, maxWidth: compact ? 180 : 260 }}>
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={`Project: ${label}. Change project`}
-        onClick={() => setOpen(!open)}
-        className="ag-btn ag-btn-ghost ag-btn-sm"
-        style={{ maxWidth: '100%', justifyContent: 'flex-start', gap: 8 }}
-      >
-        <Icon name="folder" size={14} stroke={tokens.muted} />
-        <span className="ag-truncate" style={{ fontWeight: 500 }}>{label}</span>
-        {current?.version && !compact && <span className="ag-small ag-mono">v{current.version}</span>}
-        <Icon name="chev-d" size={12} stroke={tokens.muted} />
-      </button>
+    <div ref={box} style={{ position: heading ? 'static' : 'relative', minWidth: 0, maxWidth: heading ? '100%' : compact ? 180 : 260 }}>
+      {heading ? (
+        <button
+          type="button"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={`${heading}: ${label}. Change project`}
+          onClick={() => setOpen(!open)}
+          className="ag-mobile-titlebtn"
+        >
+          <span className="ag-mobile-titlebtn-kicker">{heading}</span>
+          <span className="ag-mobile-titlebtn-main">
+            <span className="ag-truncate">{label}</span>
+            <Icon name="chev-d" size={12} />
+          </span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={`Project: ${label}. Change project`}
+          onClick={() => setOpen(!open)}
+          className="ag-btn ag-btn-ghost ag-btn-sm"
+          style={{ maxWidth: '100%', justifyContent: 'flex-start', gap: 8 }}
+        >
+          <Icon name="folder" size={14} stroke={tokens.muted} />
+          <span className="ag-truncate" style={{ fontWeight: 500 }}>{label}</span>
+          {current?.version && !compact && <span className="ag-small ag-mono">v{current.version}</span>}
+          <Icon name="chev-d" size={12} stroke={tokens.muted} />
+        </button>
+      )}
       {open && (
-        <div className="ag-menu" style={{ top: 40, left: 0, width: 320 }}>
+        <div className={heading ? 'ag-menu ag-menu-sheet' : 'ag-menu'} style={heading ? undefined : { top: 40, left: 0, width: 320 }}>
           <div style={{ padding: 4 }}>
             <input
               ref={search}

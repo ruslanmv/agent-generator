@@ -198,8 +198,17 @@ def main() -> int:
             check("no guest builder anywhere", "guest" not in text.lower(), "")
             check("email form is one link away, not shown", page.locator("#email").count() == 0)
             page.screenshot(path=str(OUT / "1-signin-desktop.png"))
+            check("one heading: Agent Generator", page.locator("h1").all_inner_texts() == ["Agent Generator"])
+            check("no decorative emoji on the provider button", "\U0001F917" not in hf_button.inner_text())
             page.get_by_role("button", name="Sign in with email").click()
             check("email form opens for the owner", page.locator("#email").is_visible())
+            check("opening the form puts the cursor in Email", page.evaluate("document.activeElement?.id") == "email")
+            toggle = page.get_by_role("button", name="Show password")
+            check("password toggle is labelled and 44 px", toggle.count() == 1 and (toggle.bounding_box() or {}).get("height", 0) >= 44)
+            toggle.click()
+            check("toggle shows the password and says so", page.locator("#password").get_attribute("type") == "text"
+                  and toggle.get_attribute("aria-pressed") == "true")
+            toggle.click()
             page.screenshot(path=str(OUT / "2-signin-email.png"))
 
             hf_button.click()
@@ -233,6 +242,11 @@ def main() -> int:
             page.goto(APP + "/")
             page.get_by_role("button", name="Sign in with email").click()
             page.fill("#email", OWNER_EMAIL)
+            page.fill("#password", "not-the-password")
+            page.get_by_role("button", name="Sign in", exact=True).click()
+            page.get_by_role("alert").last.wait_for(timeout=15000)
+            check("wrong password is announced and the email is kept", page.locator("#email").input_value() == OWNER_EMAIL,
+                  page.get_by_role("alert").last.inner_text())
             page.fill("#password", OWNER_PASSWORD)
             page.get_by_role("button", name="Sign in", exact=True).click()
             page.wait_for_selector("nav", timeout=15000)
@@ -266,6 +280,19 @@ def main() -> int:
             overflow = page.evaluate("document.documentElement.scrollWidth > innerWidth")
             check("phone: no sideways scrolling", not overflow)
             page.screenshot(path=str(OUT / "6-signin-phone.png"))
+            page.get_by_role("button", name="Sign in with email").click()
+            page.wait_for_timeout(400)  # let the form's fade-in finish
+            page.screenshot(path=str(OUT / "6a-signin-phone-email.png"))
+            ctx.close()
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
+                                      is_mobile=True, has_touch=True, color_scheme="dark")
+            page = ctx.new_page()
+            page.goto(APP + "/")
+            page.get_by_role("link", name="Continue with Hugging Face").wait_for()
+            check("dark theme follows the system", page.evaluate("document.documentElement.dataset.theme") == "dark")
+            page.get_by_role("button", name="Sign in with email").click()
+            page.wait_for_timeout(400)  # let the form's fade-in finish
+            page.screenshot(path=str(OUT / "6b-signin-phone-dark.png"))
             ctx.close()
 
             # ── inside the Space page's frame (another site embeds the app) ──
@@ -289,12 +316,14 @@ def main() -> int:
             page = ctx.new_page()
             page.goto(f"{host_origin}/")
             frame = page.frame_locator("iframe")
-            frame.get_by_role("link", name="Continue with Hugging Face ↗").wait_for(timeout=15000)
+            frame.get_by_role("link", name="Continue with Hugging Face").wait_for(timeout=15000)
+            check("framed link says it opens a new tab", "opens in a new tab" in (frame.get_by_role("link", name="Continue with Hugging Face").text_content() or ""))
+            check("framed page explains the new tab once", frame.get_by_text("Sign-in opens in a new tab.").count() == 1)
             check("framed page: no email form, no guest", frame.locator("#email").count() == 0
                   and "guest" not in frame.locator("body").inner_text().lower())
             page.screenshot(path=str(OUT / "7-framed-space-page.png"))
             with page.expect_popup() as pop:
-                frame.get_by_role("link", name="Continue with Hugging Face ↗").click()
+                frame.get_by_role("link", name="Continue with Hugging Face").click()
             popup = pop.value
             popup.wait_for_url(APP + "/**")
             popup.wait_for_selector("nav", timeout=15000)

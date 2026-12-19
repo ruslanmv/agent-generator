@@ -154,17 +154,32 @@ streaming, tool calling. Keys are encrypted and never shown again.
 
 ### On a phone
 
-The same app on a small screen: the side bar becomes a bottom navigation bar, the
-pipeline opens as a list (the canvas pans with one finger and zooms with two), and panels
-that sit side by side on a desktop stack. On touch screens buttons are 44 px tall (small
-ones 40 px), and form fields use 16 px text so iOS Safari does not zoom in when you type.
+The same app on a small screen. A 56 px top bar holds the menu button, the page or agent
+name, and one action (New agent; New conversation in a chat). The menu button opens a
+drawer from the left with every destination: New agent, Search, My agents, Marketplace,
+Run and History, your recent agents, the developer tools (Pipeline, Test Lab, Export,
+Runtime, Developer mode), and Settings, appearance and your account at the bottom. It
+closes with Escape, a tap beside it, a swipe to the left or a choice, and gives focus back
+to the menu button. Nothing is reserved at the bottom of the screen.
 
-<img src="assets/screenshots/mobile-chat.png" alt="Chat on a phone" width="300">
+Inside an agent, its name in the top bar opens a menu with its tabs, its actions (Run,
+Pipeline, Test Lab, Export) and its conversations. The chat is one scrolling thread with a
+message box that grows as you type and stays above the keyboard; a button takes you back
+to the latest message when you scroll up. Unsent text is kept per conversation, through
+navigation and reloads. The open conversation is part of the address (`?c=`), so Back,
+Forward and links work.
+
+The pipeline opens as a list (the canvas pans with one finger and zooms with two), and
+panels that sit side by side on a desktop stack. On touch screens buttons are 44 px tall
+(small ones 40 px), and form fields use 16 px text so iOS Safari does not zoom in when you
+type. Light and dark themes follow your choice or the system.
+
+<img src="assets/screenshots/mobile-chat.png" alt="Chat on a phone" width="300"> <img src="assets/screenshots/mobile-drawer.png" alt="The navigation drawer on a phone" width="300">
 
 ## Simple and Developer mode
 
 Simple mode (the default) shows plain language: steps, documents, what the agent may do.
-**Developer mode** (switch at the bottom of the side bar) adds the specification as JSON,
+**Developer mode** (switch at the bottom of the side bar, or in the drawer on a phone) adds the specification as JSON,
 generated files, run ids, model calls, raw tool arguments and output, and token counts.
 
 ## For developers
