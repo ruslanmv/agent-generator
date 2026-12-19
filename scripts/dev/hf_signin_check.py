@@ -1,8 +1,10 @@
 """Browser check of "Continue with Hugging Face" against the real platform.
 
 TEST DOUBLE: FakeHuggingFace plays huggingface.co's authorize (auto-consent), token and
-userinfo endpoints. Everything else is the real backend, with hf/serve.py's entry
-middleware, and the real built web app (needs frontend/dist).
+userinfo endpoints. TEST DOUBLE: the scripted model plays the Inference Providers router
+for "Connect Hugging Face models" (it accepts only the token that consent issued).
+Everything else is the real backend, with hf/serve.py's entry middleware, and the real
+built web app (needs frontend/dist).
 
     .venv/Scripts/python.exe scripts/dev/hf_signin_check.py <out-dir>
 """
@@ -26,6 +28,8 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 from playwright.sync_api import sync_playwright
 
+from agent_generator.testing.scripted_model import MODEL_ID, ScriptedModel
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
@@ -33,6 +37,9 @@ APP_PORT, HF_PORT, HOST_PORT = 4195, 4196, 4197
 APP = f"http://127.0.0.1:{APP_PORT}"
 OWNER_EMAIL = "owner@example.com"
 OWNER_PASSWORD = secrets.token_urlsafe(18)
+#: What the test-double Hugging Face issues for an inference-api consent; the scripted
+#: router accepts only this, so a passing connection test proves the stored token is used.
+ROUTER_TOKEN = "hf-inference-token-for-local-check"
 results: list[tuple[str, bool, str]] = []
 
 
@@ -48,6 +55,7 @@ class FakeHuggingFace:
         self.codes: dict[str, tuple[str, str]] = {}
         self.tokens: dict[str, dict] = {}
         self.authorize_queries: list[dict] = []
+        self.last_person: dict | None = None
         self.people = iter(
             [
                 {"sub": "65aa00000000000000000001", "preferred_username": "ada-builds",
@@ -76,7 +84,11 @@ class FakeHuggingFace:
                     q = {k: v[0] for k, v in parse_qs(url.query).items()}
                     fake.authorize_queries.append(q)
                     code = secrets.token_urlsafe(12)
-                    fake.codes[code] = (q["code_challenge"], json.dumps(next(fake.people)))
+                    models = "inference-api" in q.get("scope", "").split()
+                    # "Connect Hugging Face models" is consented by whoever is signed in.
+                    person = fake.last_person if models and fake.last_person else next(fake.people)
+                    fake.last_person = person
+                    fake.codes[code] = (q["code_challenge"], json.dumps(person), q.get("scope", ""))
                     self.send_response(302)
                     self.send_header(
                         "Location", q["redirect_uri"] + "?" + urlencode({"code": code, "state": q["state"]})
@@ -97,14 +109,15 @@ class FakeHuggingFace:
                 if self.path != "/oauth/token" or issued is None:
                     self._json(400, {"error": "invalid_grant"})
                     return
-                challenge, profile = issued
+                challenge, profile, scope = issued
                 digest = hashlib.sha256(form["code_verifier"].encode()).digest()
                 if base64.urlsafe_b64encode(digest).rstrip(b"=").decode() != challenge:
                     self._json(400, {"error": "invalid_grant"})
                     return
-                token = secrets.token_urlsafe(16)
+                models = "inference-api" in scope.split()
+                token = ROUTER_TOKEN if models else secrets.token_urlsafe(16)
                 fake.tokens[token] = json.loads(profile)
-                self._json(200, {"access_token": token, "token_type": "bearer"})
+                self._json(200, {"access_token": token, "token_type": "bearer", "scope": scope})
 
         self.server = ThreadingHTTPServer(("127.0.0.1", HF_PORT), Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -140,7 +153,7 @@ uvicorn.run(app, host="127.0.0.1", port={APP_PORT}, log_level="warning")
 """
 
 
-def start_platform(data: Path) -> subprocess.Popen:
+def start_platform(data: Path, router_url: str) -> subprocess.Popen:
     from cryptography.fernet import Fernet
 
     env = {k: v for k, v in os.environ.items() if not k.startswith("AG_")}
@@ -158,6 +171,10 @@ def start_platform(data: Path) -> subprocess.Popen:
             "AG_SPA_DIR": str(ROOT / "frontend" / "dist"),
             "AG_PUBLIC_URL": APP,
             "AG_PRODUCT_ANALYTICS": "false",
+            # "Connect Hugging Face models", against the scripted router (test double).
+            "AG_HF_OAUTH_INFERENCE": "true",
+            "AG_HF_INFERENCE_BASE_URL": router_url,
+            "AG_HF_INFERENCE_MODELS": json.dumps([MODEL_ID]),
         }
     )
     launcher = data / "launch.py"
@@ -182,7 +199,8 @@ def main() -> int:
     host = ThreadingHTTPServer(("127.0.0.1", HOST_PORT), HostPage)
     threading.Thread(target=host.serve_forever, daemon=True).start()
     data = Path(tempfile.mkdtemp(prefix="hf-flow-"))
-    proc = start_platform(data)
+    router = ScriptedModel(api_key=ROUTER_TOKEN).start()
+    proc = start_platform(data, router.base_url)
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -225,6 +243,39 @@ def main() -> int:
             agents = page.evaluate("fetch('/api/v1/agents').then(r => r.status)")
             audit = page.evaluate("fetch('/api/v1/admin/audit').then(r => r.status)")
             check("user API works; admin API refused", agents == 200 and audit == 403, f"agents={agents} audit={audit}")
+
+            # ── Connect Hugging Face models: a separate consent; billed to the user ──
+            page.goto(APP + "/settings/models")
+            page.get_by_text("Hugging Face models", exact=True).wait_for()
+            body = page.locator("body").inner_text()
+            check("models panel says requests are billed, not free", "not free" in body and "billed" in body)
+            page.get_by_role("link", name="Connect Hugging Face models").click()
+            page.wait_for_url(APP + "/settings/models**")
+            page.get_by_text("Hugging Face models are connected.").wait_for(timeout=15000)
+            q = fake.authorize_queries[-1]
+            check("models consent asks for inference-api, with PKCE",
+                  q.get("scope") == "openid profile inference-api" and q.get("code_challenge_method") == "S256")
+            check("result marker leaves the address bar", "hf=" not in page.url, page.url)
+            listing = page.evaluate("fetch('/api/v1/providers').then(r => r.text())")
+            hf_conn = [c for c in json.loads(listing)["connections"] if c["kind"] == "huggingface"]
+            check("one private Hugging Face connection; its token never comes back",
+                  len(hf_conn) == 1 and hf_conn[0]["has_key"] and ROUTER_TOKEN not in listing,
+                  hf_conn[0]["name"] if hf_conn else "none")
+            row = page.locator(".ag-list-row").filter(has_text="Inference Providers")
+            row.get_by_role("button", name="Test").click()
+            row.get_by_text("working").wait_for(timeout=30000)
+            check("the stored token reaches the router (live test passes)", True)
+            page.screenshot(path=str(OUT / "3b-hf-models-connected.png"), full_page=True)
+            page.goto(APP + "/create")
+            page.wait_for_timeout(1200)
+            options = page.evaluate("[...document.querySelectorAll('#mp-connection option')].map(o => o.textContent)")
+            check("Create offers the Hugging Face connection", any("Inference Providers" in o for o in options), str(options))
+            page.goto(APP + "/settings/models")
+            page.get_by_role("button", name="Disconnect").click()
+            page.get_by_role("dialog").get_by_role("button", name="Delete").click()
+            page.get_by_role("link", name="Connect Hugging Face models").wait_for(timeout=10000)
+            listing = page.evaluate("fetch('/api/v1/providers').then(r => r.json())")
+            check("Disconnect deletes it", not [c for c in listing["connections"] if c["kind"] == "huggingface"])
             ctx.close()
 
             # ── the owner keeps email sign-in and admin ──
@@ -308,6 +359,7 @@ def main() -> int:
     finally:
         proc.terminate()
         proc.wait(timeout=20)
+        router.stop()
         fake.server.shutdown()
         host.shutdown()
     failed = [r for r in results if not r[1]]
