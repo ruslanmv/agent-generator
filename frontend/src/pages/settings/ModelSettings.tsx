@@ -5,8 +5,8 @@
 // results show what works. A connection can be the default for new agents — existing
 // agents never change model.
 
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ollabridge, providers } from '@/api/endpoints';
 import type { Connection, Diagnostics, LocalGateway } from '@/api/types';
 import { connectionLabel } from '@/lib/format';
@@ -36,11 +36,36 @@ import { tokens } from '@/styles/tokens';
 
 type Kind = 'api_key' | 'local';
 
-const PRESETS: { label: string; kind: Kind; base_url: string; model: string }[] = [
-  { label: 'OpenAI', kind: 'api_key', base_url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-  { label: 'Ollama on this computer', kind: 'local', base_url: 'http://127.0.0.1:11434/v1', model: '' },
-  { label: 'Other OpenAI-compatible', kind: 'api_key', base_url: '', model: '' },
-];
+type Preset = { label: string; kind: Kind; base_url: string; model: string };
+
+/** What the server says about Hugging Face Inference Providers. */
+type HuggingFaceInfo = { routerUrl: string; recommended: string[] };
+
+function presetsFor(hf: HuggingFaceInfo): Preset[] {
+  return [
+    { label: 'OpenAI', kind: 'api_key', base_url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+    { label: 'Hugging Face', kind: 'api_key', base_url: hf.routerUrl, model: hf.recommended[0] ?? '' },
+    { label: 'Ollama on this computer', kind: 'local', base_url: 'http://127.0.0.1:11434/v1', model: '' },
+    { label: 'Other OpenAI-compatible', kind: 'api_key', base_url: '', model: '' },
+  ];
+}
+
+const HF_PRICING = 'https://huggingface.co/docs/inference-providers/pricing';
+const HF_TOKENS = 'https://huggingface.co/settings/tokens';
+const HF_CONNECT = '/api/v1/auth/huggingface/models/connect';
+
+const sameUrl = (a: string, b: string) => a.trim().replace(/\/+$/, '') === b.trim().replace(/\/+$/, '');
+
+/** Back from "Connect Hugging Face models": what happened, in words. */
+const HF_OUTCOME: Record<string, { tone: 'ok' | 'warn' | 'err'; text: string }> = {
+  connected: { tone: 'ok', text: 'Hugging Face models are connected. Choose one when you create an agent, or in an agent’s settings.' },
+  cancelled: { tone: 'warn', text: 'You cancelled on Hugging Face. Nothing was connected.' },
+  expired: { tone: 'warn', text: 'That attempt expired, or a different account is signed in now. Try again.' },
+  scope: { tone: 'err', text: 'Hugging Face did not grant permission to make inference calls, so nothing was connected.' },
+  limit: { tone: 'err', text: 'You already keep the most connections allowed. Delete one, then try again.' },
+  failed: { tone: 'err', text: 'Hugging Face did not complete the connection. Try again in a moment.' },
+  unavailable: { tone: 'err', text: 'Hugging Face models are not offered on this server.' },
+};
 
 export function ModelSettings() {
   const list = useAsync(() => providers.list(), []);
@@ -52,10 +77,13 @@ export function ModelSettings() {
   if (list.error || !list.data) return <ErrorState error={list.error} onRetry={list.reload} />;
   const { connections, local_allowed } = list.data;
   const own = connections.filter((c) => c.kind !== 'ollabridge');
+  const hf: HuggingFaceInfo = { routerUrl: list.data.huggingface_router_url, recommended: list.data.huggingface_recommended ?? [] };
+  const hfConnection = connections.find((c) => c.kind === 'huggingface') ?? null;
 
   return (
     <div className="ag-stack" style={{ gap: 24, maxWidth: 860 }}>
       <OllaBridgePanel onChange={list.reload} localAllowed={local_allowed} />
+      {list.data.huggingface_models_available && <HuggingFacePanel hf={hf} connection={hfConnection} onDelete={setToDelete} />}
       <Panel
         title="Model connections"
         actions={
@@ -78,7 +106,14 @@ export function ModelSettings() {
         ) : (
           <div style={{ marginTop: 8 }}>
             {own.map((c) => (
-              <ConnectionRow key={c.id} connection={c} onEdit={() => setEditing(c)} onDelete={() => setToDelete(c)} onTested={list.reload} />
+              <ConnectionRow
+                key={c.id}
+                connection={c}
+                canReconnect={list.data!.huggingface_models_available}
+                onEdit={() => setEditing(c)}
+                onDelete={() => setToDelete(c)}
+                onTested={list.reload}
+              />
             ))}
           </div>
         )}
@@ -88,6 +123,7 @@ export function ModelSettings() {
         <ConnectionDialog
           connection={editing === 'new' ? null : editing}
           localAllowed={local_allowed}
+          hf={hf}
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
@@ -107,7 +143,9 @@ export function ModelSettings() {
             list.reload();
           }}
         >
-          The saved key is deleted. Agents that use this connection stop working until you choose another model.
+          {toDelete.kind === 'huggingface'
+            ? 'The saved Hugging Face access is deleted from this server. Agents that use it stop working until you choose another model.'
+            : 'The saved key is deleted. Agents that use this connection stop working until you choose another model.'}
         </ConfirmDialog>
       )}
     </div>
@@ -152,7 +190,19 @@ function DefaultControl({ connection: c }: { connection: Connection }) {
   );
 }
 
-function ConnectionRow({ connection: c, onEdit, onDelete, onTested }: { connection: Connection; onEdit: () => void; onDelete: () => void; onTested: () => void }) {
+function ConnectionRow({
+  connection: c,
+  canReconnect,
+  onEdit,
+  onDelete,
+  onTested,
+}: {
+  connection: Connection;
+  canReconnect: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+  onTested: () => void;
+}) {
   const [result, setResult] = useState<Diagnostics | null>(c.last_test);
   const test = useAction(async () => {
     setResult(await providers.test({ connection_id: c.id, model: c.default_model ?? undefined }));
@@ -178,6 +228,18 @@ function ConnectionRow({ connection: c, onEdit, onDelete, onTested }: { connecti
             <Button size="sm" variant="ghost" iconOnly aria-label={`Edit ${c.name}`} onClick={onEdit}>
               <Icon name="edit" size={12} />
             </Button>
+            <Button size="sm" variant="ghost" iconOnly aria-label={`Delete ${c.name}`} onClick={onDelete}>
+              <Icon name="trash" size={12} />
+            </Button>
+          </>
+        )}
+        {c.kind === 'huggingface' && (
+          <>
+            {canReconnect && (
+              <a className="ag-btn ag-btn-ghost ag-btn-sm" href={HF_CONNECT}>
+                Reconnect
+              </a>
+            )}
             <Button size="sm" variant="ghost" iconOnly aria-label={`Delete ${c.name}`} onClick={onDelete}>
               <Icon name="trash" size={12} />
             </Button>
@@ -218,11 +280,13 @@ function DiagnosticsView({ result }: { result: Diagnostics }) {
 function ConnectionDialog({
   connection,
   localAllowed,
+  hf,
   onClose,
   onSaved,
 }: {
   connection: Connection | null;
   localAllowed: boolean;
+  hf: HuggingFaceInfo;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -258,7 +322,8 @@ function ConnectionDialog({
     onSaved();
   });
 
-  const presets = PRESETS.filter((p) => p.kind !== 'local' || localAllowed);
+  const presets = presetsFor(hf).filter((p) => p.kind !== 'local' || localAllowed);
+  const isRouter = Boolean(baseUrl) && sameUrl(baseUrl, hf.routerUrl);
   const valid = name.trim() && baseUrl.trim().length >= 8 && (connection || kind === 'local' || apiKey);
 
   return (
@@ -312,6 +377,18 @@ function ConnectionDialog({
         <Field label={kind === 'local' ? 'API key (optional)' : 'API key'} htmlFor="c-key" hint={connection?.has_key ? 'Leave empty to keep the saved key.' : undefined}>
           <Input id="c-key" type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={connection?.has_key ? '••••••••' : ''} />
         </Field>
+        {isRouter && (
+          <div className="ag-small" role="note">
+            Use a Hugging Face access token with the “Make calls to Inference Providers” permission (
+            <a className="ag-link" href={HF_TOKENS} target="_blank" rel="noreferrer">
+              create one on Hugging Face<span className="ag-sr-only"> (opens in a new tab)</span>
+            </a>
+            ). Requests are billed to that Hugging Face account; they are not free.{' '}
+            <a className="ag-link" href={HF_PRICING} target="_blank" rel="noreferrer">
+              Pricing<span className="ag-sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
+        )}
         <Field label="Default model" htmlFor="c-model" hint="Agents can choose another model from this connection.">
           <Input id="c-model" value={model} onChange={(e) => setModel(e.target.value)} placeholder="e.g. gpt-4o-mini or qwen2.5:3b" className="ag-mono" />
         </Field>
@@ -669,5 +746,75 @@ function LocalGatewayForm({ onConnected }: { onConnected: () => void }) {
         </form>
       )}
     </div>
+  );
+}
+
+/**
+ * "Connect Hugging Face models": shown when this server's Hugging Face sign-in may also
+ * grant inference access. A separate consent on Hugging Face; the token is stored like
+ * any key, and requests are billed to the connected Hugging Face account.
+ */
+function HuggingFacePanel({ hf, connection, onDelete }: { hf: HuggingFaceInfo; connection: Connection | null; onDelete: (c: Connection) => void }) {
+  const [params, setParams] = useSearchParams();
+  const [outcome] = useState(() => HF_OUTCOME[params.get('hf') ?? params.get('hf_error') ?? ''] ?? null);
+  useEffect(() => {
+    if (!params.has('hf') && !params.has('hf_error')) return;
+    const next = new URLSearchParams(params);
+    next.delete('hf');
+    next.delete('hf_error');
+    setParams(next, { replace: true });
+  }, [params, setParams]);
+
+  return (
+    <Panel title="Hugging Face models">
+      <div className="ag-stack" style={{ gap: 12 }}>
+        {outcome && (
+          <div role={outcome.tone === 'ok' ? 'status' : 'alert'} className="ag-small" style={{ color: outcome.tone === 'ok' ? tokens.ok : outcome.tone === 'warn' ? tokens.warn : tokens.err }}>
+            {outcome.text}
+          </div>
+        )}
+        <div className="ag-small" style={{ color: tokens.ink3 }}>
+          Run agents on open models through Hugging Face Inference Providers, with your Hugging Face account. Hugging Face asks you to allow inference
+          calls; this is separate from signing in. Requests are billed to the Hugging Face account you connect (using any credits its plan includes), so they
+          are not free.{' '}
+          <a className="ag-link" href={HF_PRICING} target="_blank" rel="noreferrer">
+            See pricing<span className="ag-sr-only"> (opens in a new tab)</span>
+          </a>
+        </div>
+        {connection ? (
+          <div className="ag-row" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <Pill variant="ok">connected</Pill>
+            <span style={{ fontSize: 14 }}>{connection.name}</span>
+            <span className="ag-grow" />
+            <a className="ag-btn ag-btn-ghost ag-btn-sm" href={HF_CONNECT}>
+              Reconnect
+            </a>
+            <Button size="sm" variant="ghost" onClick={() => onDelete(connection)}>
+              Disconnect
+            </Button>
+          </div>
+        ) : (
+          <div>
+            <a className="ag-btn ag-btn-primary ag-btn-sm" href={HF_CONNECT}>
+              Connect Hugging Face models
+            </a>
+          </div>
+        )}
+        {connection && (
+          <div className="ag-small">Hugging Face access expires after a while (8 hours by default on Spaces). When a run says the key was refused, reconnect.</div>
+        )}
+        {hf.recommended.length > 0 && (
+          <div className="ag-small">
+            Recommended (listed first when Hugging Face offers them):{' '}
+            {hf.recommended.map((m, i) => (
+              <span key={m} className="ag-mono">
+                {i > 0 && ', '}
+                {m}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </Panel>
   );
 }

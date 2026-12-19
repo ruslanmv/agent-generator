@@ -86,6 +86,25 @@ class Settings(BaseSettings):
     #: New accounts from Hugging Face sign-in. ``false``: only existing accounts may sign
     #: in. (``allow_signup`` governs email registration only.)
     hf_oauth_allow_signup: bool = True
+    #: The OAuth app may also grant ``inference-api`` (on a Space: ``hf_oauth_scopes``
+    #: lists it; ``hf/serve.py`` maps it here). Then a signed-in user can choose
+    #: "Connect Hugging Face models": a separate consent whose token becomes that user's
+    #: model connection to Inference Providers, billed to their Hugging Face account.
+    #: Sign-in itself still asks only for ``openid profile``.
+    hf_oauth_inference: bool = False
+    #: Hugging Face Inference Providers (OpenAI-compatible router).
+    hf_inference_base_url: str = "https://router.huggingface.co/v1"
+    #: Recommended models, listed first when the router offers them (checked against the
+    #: live catalogue on 2026-12-19: all live, with tool calling at most providers).
+    hf_inference_models: list[str] = Field(
+        default_factory=lambda: [
+            "openai/gpt-oss-120b",
+            "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+            "zai-org/GLM-5.3-Flash",
+            "Qwen/Qwen4-35B-A3B",
+            "openai/gpt-oss-20b",
+        ]
+    )
     #: Public URL of the web app (OAuth redirect and post-login bounce).
     public_url: str = "http://localhost:5173"
     admin_email: str | None = None
@@ -191,6 +210,11 @@ class Settings(BaseSettings):
         """Offer "Continue with Hugging Face" (never in ``local`` mode, which has no sign-in)."""
         return self.auth_mode != "local" and bool(self.hf_oauth_client_id)
 
+    @property
+    def huggingface_models_enabled(self) -> bool:
+        """Offer "Connect Hugging Face models" (the OAuth app grants ``inference-api``)."""
+        return self.huggingface_signin_enabled and self.hf_oauth_inference
+
     def production_problems(self) -> list[str]:
         """Reasons this configuration must not serve production traffic."""
         problems: list[str] = []
@@ -208,6 +232,8 @@ class Settings(BaseSettings):
             )
         if self.hf_oauth_client_id and not self.hf_oauth_provider_url.startswith("https://"):
             problems.append("AG_HF_OAUTH_PROVIDER_URL must be an https:// address.")
+        if self.hf_oauth_inference and not self.hf_inference_base_url.startswith("https://"):
+            problems.append("AG_HF_INFERENCE_BASE_URL must be an https:// address.")
         if self.secrets_backend == "memory":
             problems.append(
                 "AG_SECRETS_BACKEND=memory loses secrets on restart; use 'db' or 'vault'."

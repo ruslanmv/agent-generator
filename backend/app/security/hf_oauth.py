@@ -8,8 +8,15 @@
    configured), the profile is read from the userinfo endpoint, and our own session is
    issued.
 
-Only the openid and profile scopes are requested. The account keeps the Hugging Face
-user ID, username and avatar address; the Hugging Face token is discarded.
+Sign-in requests only the openid and profile scopes. The account keeps the Hugging Face
+user ID, username and avatar address; the sign-in token is discarded.
+
+"Connect Hugging Face models" is a separate, optional flow for a signed-in user (only
+when the OAuth app may grant ``inference-api``). It asks for ``inference-api`` too, and
+its token becomes that user's model connection to Inference Providers: stored in the
+secrets backend like any API key, never returned, deleted with the connection. The flow
+cookie carries the purpose and the user who started it, so the token can only land in
+that user's account.
 
 Endpoints: https://huggingface.co/docs/hub/oauth (authorize, token, userinfo).
 """
@@ -30,6 +37,9 @@ from itsdangerous import BadSignature, URLSafeTimedSerializer
 from app.settings import Settings, get_settings
 
 SCOPES = "openid profile"
+MODELS_SCOPES = "openid profile inference-api"
+INFERENCE_SCOPE = "inference-api"
+SIGNIN, MODELS = "signin", "models"
 FLOW_SALT = "agent-generator:hf-oauth:flow"
 FLOW_MAX_AGE_SECONDS = 600
 _TIMEOUT = httpx.Timeout(10.0)
@@ -54,6 +64,16 @@ class Flow:
     state: str
     verifier: str
     next: str
+    #: ``signin``, or ``models`` (connect Inference Providers for ``user_id``).
+    purpose: str = SIGNIN
+    user_id: str | None = None
+
+
+@dataclass(frozen=True)
+class Grant:
+    access_token: str
+    #: The scopes Hugging Face says it granted, when it says (None: not reported).
+    scopes: frozenset[str] | None
 
 
 def _serializer() -> URLSafeTimedSerializer:
@@ -68,16 +88,24 @@ def _challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
-def start_flow(next_path: str) -> tuple[Flow, str]:
+def start_flow(
+    next_path: str, purpose: str = SIGNIN, user_id: str | None = None
+) -> tuple[Flow, str]:
     """A new flow and its signed cookie value."""
+    if purpose not in (SIGNIN, MODELS) or (purpose == MODELS) != bool(user_id):
+        raise ValueError("a models flow needs the user who starts it; sign-in has none")
     flow = Flow(
         state=secrets.token_urlsafe(32),
         # 64 random bytes → 86 characters, inside RFC 7636's 43 to 128.
         verifier=secrets.token_urlsafe(64),
         next=next_path,
+        purpose=purpose,
+        user_id=user_id,
     )
-    cookie = _serializer().dumps({"s": flow.state, "v": flow.verifier, "n": flow.next})
-    return flow, cookie
+    data = {"s": flow.state, "v": flow.verifier, "n": flow.next}
+    if purpose == MODELS:
+        data |= {"p": MODELS, "u": user_id}
+    return flow, _serializer().dumps(data)
 
 
 def read_flow(cookie: str) -> Flow:
@@ -87,7 +115,13 @@ def read_flow(cookie: str) -> Flow:
         raise HuggingFaceOAuthError("The sign-in link expired.") from exc
     if not isinstance(data, dict) or not all(isinstance(data.get(k), str) for k in "svn"):
         raise HuggingFaceOAuthError("The sign-in link is not valid.")
-    return Flow(state=data["s"], verifier=data["v"], next=data["n"])
+    purpose = data.get("p", SIGNIN)
+    user_id = data.get("u")
+    if purpose == SIGNIN and user_id is None:
+        return Flow(state=data["s"], verifier=data["v"], next=data["n"])
+    if purpose == MODELS and isinstance(user_id, str) and user_id:
+        return Flow(data["s"], data["v"], data["n"], purpose=MODELS, user_id=user_id)
+    raise HuggingFaceOAuthError("The sign-in link is not valid.")
 
 
 def state_matches(flow: Flow, state: str | None) -> bool:
@@ -104,7 +138,7 @@ def authorize_url(settings: Settings, flow: Flow, redirect_uri: str) -> str:
             "response_type": "code",
             "client_id": settings.hf_oauth_client_id or "",
             "redirect_uri": redirect_uri,
-            "scope": SCOPES,
+            "scope": MODELS_SCOPES if flow.purpose == MODELS else SCOPES,
             "state": flow.state,
             "code_challenge": _challenge(flow.verifier),
             "code_challenge_method": "S256",
@@ -114,7 +148,14 @@ def authorize_url(settings: Settings, flow: Flow, redirect_uri: str) -> str:
 
 
 async def exchange_code(settings: Settings, code: str, flow: Flow, redirect_uri: str) -> str:
-    """Trade the authorization code for an access token (used once, then dropped)."""
+    """Trade the authorization code for an access token (sign-in: used once, then dropped)."""
+    return (await exchange_code_grant(settings, code, flow, redirect_uri)).access_token
+
+
+async def exchange_code_grant(
+    settings: Settings, code: str, flow: Flow, redirect_uri: str
+) -> Grant:
+    """Trade the authorization code for an access token and the scopes granted."""
     auth = (
         httpx.BasicAuth(settings.hf_oauth_client_id or "", settings.hf_oauth_client_secret)
         if settings.hf_oauth_client_secret
@@ -137,10 +178,13 @@ async def exchange_code(settings: Settings, code: str, flow: Flow, redirect_uri:
         raise HuggingFaceOAuthError("Hugging Face could not be reached.") from exc
     if reply.status_code != 200:
         raise HuggingFaceOAuthError(f"Hugging Face refused the sign-in ({reply.status_code}).")
-    token = _json(reply).get("access_token")
+    body = _json(reply)
+    token = body.get("access_token")
     if not isinstance(token, str) or not token:
         raise HuggingFaceOAuthError("Hugging Face returned no access token.")
-    return token
+    scope = body.get("scope")
+    scopes = frozenset(scope.split()) if isinstance(scope, str) else None
+    return Grant(access_token=token, scopes=scopes)
 
 
 async def fetch_profile(settings: Settings, access_token: str) -> HuggingFaceProfile:

@@ -150,6 +150,14 @@ OllaBridge Cloud. Add any OpenAI-compatible endpoint (a provider key, or a local
 as Ollama), test it, and see which checks pass: connection, key, model list, compatibility,
 streaming, tool calling. Keys are encrypted and never shown again.
 
+**Hugging Face Inference Providers.** The **Hugging Face** preset in Add connection fills in
+`https://router.huggingface.co/v1`; paste a Hugging Face token with the "Make calls to
+Inference Providers" permission. Where Hugging Face sign-in may also grant inference
+access (the Hugging Face Space), a **Hugging Face models** panel offers **Connect Hugging
+Face models** instead: a separate consent on Hugging Face, with Reconnect and Disconnect.
+Either way, requests are billed to that Hugging Face account and recommended models are
+listed first.
+
 ![Model settings](assets/screenshots/settings-models.png)
 
 ### On a phone
