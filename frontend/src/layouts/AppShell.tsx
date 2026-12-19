@@ -258,7 +258,7 @@ function Breadcrumbs() {
   const { projects } = useProjects();
   const active = useActiveDestination();
   const parts = location.pathname.split('/').filter(Boolean);
-  const crumbs: { label: string; to?: string }[] = [];
+  const crumbs: { label: string; to?: string; project?: boolean }[] = [];
   if (active) crumbs.push({ label: active.label, to: active.path });
   // A draft planned over MCP is reviewed outside the ten destinations.
   else if (parts[0] === 'review') crumbs.push({ label: 'Review a planned agent' });
@@ -267,7 +267,7 @@ function Breadcrumbs() {
   if (active && parts.length >= 2) {
     const id = decodeURIComponent(parts[1]);
     if (active.id === 'projects' || active.scoped) {
-      crumbs.push({ label: projectName(id), to: `/projects/${parts[1]}` });
+      crumbs.push({ label: projectName(id), to: `/projects/${parts[1]}`, project: true });
       if (active.id === 'projects' && parts[2]) {
         const tab = PROJECT_TABS.find((t) => t.path === parts[2]);
         crumbs.push({ label: tab?.label ?? parts[2] });
@@ -288,8 +288,10 @@ function Breadcrumbs() {
       </Link>
       {crumbs.map((c, i) => {
         const last = i === crumbs.length - 1;
+        // Short crumbs (Run, Chat, Test Lab) keep their width; long ones (an agent's name) truncate.
+        // The agent's crumb hides on narrower screens: the project switcher beside it shows the agent.
         return (
-          <span key={`${c.label}${i}`} className="ag-row" style={{ gap: 6, minWidth: 0 }}>
+          <span key={`${c.label}${i}`} className={c.project ? 'ag-row ag-crumb-project' : 'ag-row'} style={{ gap: 6, minWidth: 0, flexShrink: c.label.length <= 12 ? 0 : 1 }}>
             <Icon name="chev-r" size={11} stroke={tokens.faint} />
             {last || !c.to ? (
               <span aria-current={last ? 'page' : undefined} className="ag-truncate" style={{ maxWidth: 260 }}>{c.label}</span>

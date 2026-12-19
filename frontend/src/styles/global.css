@@ -284,6 +284,7 @@ kbd, .ag-kbd {
 .ag-crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; color: var(--ag-muted); }
 .ag-crumbs a:hover { color: var(--ag-ink); }
 .ag-crumbs [aria-current='page'] { color: var(--ag-ink); font-weight: 500; }
+@media (max-width: 1100px) { .ag-crumbs .ag-crumb-project { display: none; } }
 
 /* Menus and popovers */
 .ag-menu {
@@ -564,7 +565,7 @@ a.ag-card:hover, button.ag-card:hover { border-color: var(--ag-border-strong); b
   .ag-nav-link { height: 44px; }
   .ag-searchbtn { height: 40px; }
   /* Padding with an equal negative margin: a taller target, the same layout (and truncation). */
-  .ag-crumbs a { padding-block: 12px; margin-block: -12px; }
+  .ag-crumbs a { padding: 12px 4px; margin: -12px -4px; }
   .ag-crumbs a[aria-label='Home'] { padding: 12px 10px; margin: -12px -10px; }
   .ag-segmented button { min-height: 36px; }
   .ag-menu-item { padding: 12px 10px; }
