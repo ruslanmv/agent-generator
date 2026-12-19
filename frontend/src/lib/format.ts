@@ -97,6 +97,7 @@ const KIND_LABEL: Record<string, string> = {
   api_key: 'API key',
   local: 'Local',
   ollabridge: 'OllaBridge',
+  huggingface: 'Inference Providers',
 };
 
 export function connectionLabel(connection: Connection): string {

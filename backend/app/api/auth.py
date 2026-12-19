@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.providers import MAX_CONNECTIONS
 from app.db.models.platform import RevokedToken
 from app.db.models.user import User
 from app.db.session import get_session
@@ -50,7 +51,7 @@ from app.security.passwords import (
     verify_password,
 )
 from app.security.ratelimit import client_ip, limiter
-from app.services import analytics
+from app.services import analytics, hf_models
 from app.settings import Settings, get_settings
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -479,15 +480,17 @@ async def huggingface_callback(
 ) -> RedirectResponse:
     if not settings.huggingface_signin_enabled:
         return _hf_failure(settings, "huggingface_not_configured")
-    if error:
-        return _hf_failure(
-            settings, "huggingface_cancelled" if error == "access_denied" else "huggingface_failed"
-        )
     cookie = request.cookies.get(HF_FLOW_COOKIE)
     try:
         flow = hf_oauth.read_flow(cookie) if cookie else None
     except hf_oauth.HuggingFaceOAuthError:
         flow = None
+    if flow is not None and flow.purpose == hf_oauth.MODELS:
+        return await _hf_models_callback(request, session, settings, flow, code, state, error)
+    if error:
+        return _hf_failure(
+            settings, "huggingface_cancelled" if error == "access_denied" else "huggingface_failed"
+        )
     if flow is None or not code or not hf_oauth.state_matches(flow, state):
         return _hf_failure(settings, "signin_expired")
     try:
@@ -525,3 +528,95 @@ async def huggingface_callback(
     _set_cookies(response, access, refresh_token, settings)
     request.state.user_id, request.state.username = user.id, user.username
     return response
+
+
+# ── Hugging Face models (Inference Providers, optional) ─────────────────
+
+_MODELS_PAGE = "/settings/models"
+
+
+def _hf_models_result(settings: Settings, outcome: str) -> RedirectResponse:
+    """Back to Settings → Models, which explains ``outcome``; the flow cookie is dropped."""
+    key = "hf" if outcome == "connected" else "hf_error"
+    response = RedirectResponse(
+        url=f"{settings.public_url.rstrip('/')}{_MODELS_PAGE}?{key}={outcome}", status_code=302
+    )
+    response.delete_cookie(HF_FLOW_COOKIE, path=_HF_PATH)
+    return response
+
+
+@router.get("/huggingface/models/connect", include_in_schema=False)
+async def huggingface_models_connect(
+    request: Request,
+    user: Annotated[User, Depends(get_current_user)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> RedirectResponse:
+    """Ask Hugging Face for ``inference-api`` on behalf of the signed-in user.
+
+    A separate consent from sign-in. The token becomes the user's own model connection;
+    usage is billed to their Hugging Face account.
+    """
+    if not settings.huggingface_models_enabled:
+        raise ApiError(
+            404,
+            "huggingface_models_unavailable",
+            "Hugging Face models are not offered on this server.",
+        )
+    limiter.check(f"auth:{client_ip(request)}", settings.rate_limit_auth_per_minute)
+    flow, cookie = hf_oauth.start_flow(_MODELS_PAGE, purpose=hf_oauth.MODELS, user_id=user.id)
+    response = RedirectResponse(
+        url=hf_oauth.authorize_url(settings, flow, _hf_callback_url(settings)), status_code=302
+    )
+    response.set_cookie(
+        HF_FLOW_COOKIE,
+        cookie,
+        max_age=hf_oauth.FLOW_MAX_AGE_SECONDS,
+        httponly=True,
+        secure=_secure_cookies(settings),
+        samesite="lax",
+        path=_HF_PATH,
+    )
+    return response
+
+
+async def _hf_models_callback(
+    request: Request,
+    session: AsyncSession,
+    settings: Settings,
+    flow: hf_oauth.Flow,
+    code: str | None,
+    state: str | None,
+    error: str | None,
+) -> RedirectResponse:
+    """Finish "Connect Hugging Face models": only into the account that started it."""
+    if not settings.huggingface_models_enabled:
+        return _hf_models_result(settings, "unavailable")
+    if error:
+        return _hf_models_result(settings, "cancelled" if error == "access_denied" else "failed")
+    if not code or not hf_oauth.state_matches(flow, state):
+        return _hf_models_result(settings, "expired")
+    user = await get_optional_user(request, session)
+    if user is None or user.disabled or user.id != flow.user_id:
+        return _hf_models_result(settings, "expired")
+    try:
+        grant = await hf_oauth.exchange_code_grant(settings, code, flow, _hf_callback_url(settings))
+        if grant.scopes is not None and hf_oauth.INFERENCE_SCOPE not in grant.scopes:
+            return _hf_models_result(settings, "scope")
+        profile = await hf_oauth.fetch_profile(settings, grant.access_token)
+    except hf_oauth.HuggingFaceOAuthError:
+        return _hf_models_result(settings, "failed")
+    try:
+        _, created = await hf_models.save_connection(
+            session,
+            user_id=user.id,
+            token=grant.access_token,
+            username=profile.username,
+            settings=settings,
+            limit=MAX_CONNECTIONS,
+        )
+    except hf_models.ConnectionLimitReached:
+        return _hf_models_result(settings, "limit")
+    if created:
+        analytics.record(session, "connection_created", user.id, {"kind": hf_models.KIND})
+    request.state.user_id, request.state.username = user.id, user.username
+    return _hf_models_result(settings, "connected")

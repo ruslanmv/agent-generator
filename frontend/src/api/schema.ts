@@ -440,7 +440,7 @@ export interface paths {
         };
         /**
          * List Models
-         * @description Ask the endpoint which models it offers.
+         * @description Ask the endpoint which models it offers (Hugging Face: recommended ones first).
          */
         get: operations["list_models_api_v1_providers__connection_id__models_get"];
         put?: never;
@@ -1857,7 +1857,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "managed" | "api_key" | "local" | "ollabridge";
+            kind: "managed" | "api_key" | "local" | "ollabridge" | "huggingface";
             /** Base Url */
             base_url: string | null;
             /** Default Model */
@@ -3258,6 +3258,18 @@ export interface components {
             local_allowed: boolean;
             /** Ollabridge Available */
             ollabridge_available: boolean;
+            /**
+             * Huggingface Models Available
+             * @default false
+             */
+            huggingface_models_available: boolean;
+            /** Huggingface Router Url */
+            huggingface_router_url: string;
+            /**
+             * Huggingface Recommended
+             * @default []
+             */
+            huggingface_recommended: string[];
         };
         /** PublishOut */
         PublishOut: {

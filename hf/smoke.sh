@@ -31,6 +31,7 @@ docker run -d --name "$name" -p 127.0.0.1::7860 \
   -e HF_SPACE_HOST=example-agent-generator.hf.space \
   -e AG_HF_ADMIN_EMAIL=owner@example.com -e "AG_HF_ADMIN_PASSWORD=$password" \
   -e OAUTH_CLIENT_ID=smoke-client-id -e OPENID_PROVIDER_URL=https://huggingface.co \
+  -e "OAUTH_SCOPES=openid profile inference-api" \
   "$image" >/dev/null
 # Docker may allocate a different host port after a restart. Resolve it
 # on every attempt; only publish the base URL once real readiness succeeds.
@@ -138,6 +139,21 @@ status, h = raw("/api/v1/auth/huggingface/callback?code=x&state=" + query["state
 assert status == 302 and h["Location"] == space + "/?auth_error=signin_expired", (status, h["Location"])
 assert "ag_session" not in (h.get("Set-Cookie") or "")
 print("PASS: Hugging Face sign-in redirect, PKCE, flow cookie and replay refusal")
+
+# "Connect Hugging Face models": offered because the Space declares inference-api
+# (OAUTH_SCOPES, injected from hf_oauth_scopes), and a separate consent from sign-in.
+providers = get("/api/v1/providers", token=login["access_token"])
+assert providers["huggingface_models_available"], providers
+assert providers["huggingface_router_url"] == "https://router.huggingface.co/v1", providers
+status, h = raw("/api/v1/auth/huggingface/models/connect")
+assert status == 401, status  # only for a signed-in user
+status, h = raw("/api/v1/auth/huggingface/models/connect",
+                headers={"Authorization": "Bearer " + login["access_token"]})
+assert status == 302, status
+query = {k: v[0] for k, v in parse_qs(urlsplit(h["Location"]).query).items()}
+assert query["scope"] == "openid profile inference-api" and query["code_challenge_method"] == "S256", query
+assert query["redirect_uri"] == space + "/api/v1/auth/huggingface/callback", query
+print("PASS: Connect Hugging Face models is a separate inference-api consent")
 
 # The guest builder is gone; its old address leads to sign-in.
 status, h = raw("/guest")
