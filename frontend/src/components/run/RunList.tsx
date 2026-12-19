@@ -4,6 +4,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { runs } from '@/api/endpoints';
 import type { Run, RunStatus } from '@/api/types';
+import { Icon } from '@/components/icons/Icon';
 import { Button } from '@/components/primitives/Button';
 import { Toggle } from '@/components/primitives/Toggle';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/feedback';
@@ -12,6 +13,7 @@ import { RunStatusPill } from '@/components/ui/layout';
 import { duration, RUN_STATUS_LABEL, timeAgo } from '@/lib/format';
 import { usePrefs } from '@/lib/prefs';
 import { useAsync } from '@/lib/useAsync';
+import { destination, destinationPath } from '@/lib/navigation';
 import { tokens } from '@/styles/tokens';
 
 const PAGE = 50;
@@ -64,8 +66,18 @@ export function RunList({ agentId, showAgent = true }: { agentId?: string; showA
       {list.loading && <Loading />}
       {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
       {list.data && all.length === 0 && (
-        <EmptyState icon="activity" title={status || active ? 'No runs match' : 'No runs yet'}>
-          {status || active ? 'Try another filter.' : 'Runs appear here when you chat with an agent or call a published one.'}
+        <EmptyState
+          icon="activity"
+          title={status || active ? 'No runs match' : 'Your agent runs will appear here.'}
+          action={
+            status || active ? undefined : (
+              <Link to={agentId ? destinationPath(destination('run'), agentId) : '/run'} className="ag-btn ag-btn-primary ag-btn-sm">
+                <Icon name="play" size={13} /> {agentId ? 'Run this agent' : 'Run an agent'}
+              </Link>
+            )
+          }
+        >
+          {status || active ? 'Try another filter.' : 'Runs appear here when you chat with an agent, run or test it, or call a published one.'}
         </EmptyState>
       )}
       {all.length > 0 && (

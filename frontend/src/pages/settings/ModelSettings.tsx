@@ -71,9 +71,23 @@ export function ModelSettings() {
         <DefaultNote />
         {own.length === 0 ? (
           <div style={{ padding: 16 }}>
-            <EmptyState icon="llm" title="No model connection yet">
-              OllaBridge is the preferred provider. You can also add another compatible endpoint here.
-            </EmptyState>
+            {connections.length === 0 ? (
+              <EmptyState
+                icon="llm"
+                title="Connect an AI model to get started."
+                action={
+                  <Button size="sm" variant="primary" onClick={() => setEditing('new')}>
+                    <Icon name="llm" size={12} /> Configure model
+                  </Button>
+                }
+              >
+                Pair OllaBridge above (the preferred provider), or add any OpenAI-compatible endpoint, such as Ollama on this computer.
+              </EmptyState>
+            ) : (
+              <EmptyState icon="llm" title="No other model connection">
+                OllaBridge is connected. You can also add another compatible endpoint here.
+              </EmptyState>
+            )}
           </div>
         ) : (
           <div style={{ marginTop: 8 }}>
