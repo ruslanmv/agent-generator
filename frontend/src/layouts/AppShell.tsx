@@ -2,14 +2,18 @@
 //
 // Desktop: a collapsible sidebar with every destination, and a top bar with breadcrumbs,
 // the project switcher, the command palette and the shortcut reference.
-// Phones: a top bar and a bottom bar with the four most used destinations plus "More",
-// which lists every destination — nothing is hidden on small screens.
+// Phones: a top bar (menu button, title, one contextual action) and a drawer from the left
+// that lists every destination — nothing is hidden on small screens, and nothing takes
+// space at the bottom of the screen.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '@/components/icons/Icon';
 import { AgentGeneratorMark } from '@/components/icons/Logo';
 import { CommandPalette } from '@/components/shell/CommandPalette';
+import { MobileDrawer } from '@/components/shell/MobileDrawer';
+import { MobileHeaderProvider } from '@/components/shell/MobileHeader';
+import { useMobileHeaderTarget } from '@/components/shell/mobile-header-context';
 import { ProjectSwitcher } from '@/components/shell/ProjectSwitcher';
 import { ShortcutsDialog } from '@/components/shell/ShortcutsList';
 import { Segmented } from '@/components/ui/forms';
@@ -30,7 +34,7 @@ import { displayKey, useGlobalShortcuts } from '@/lib/shortcuts';
 import { tokens } from '@/styles/tokens';
 
 const GROUPS: Destination['group'][] = ['build', 'operate', 'ship'];
-const PHONE_PRIMARY = ['create', 'projects', 'run', 'history'] as const;
+const PHONE = '(max-width: 767px)';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const prefs = usePrefs();
@@ -39,7 +43,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { projectId } = useProjects();
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
-  const [more, setMore] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
 
   useGlobalShortcuts({
     palette: () => setPalette((open) => !open),
@@ -55,10 +61,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     },
   });
 
-  // Close the phone "More" sheet after navigating.
-  useEffect(() => setMore(false), [location.pathname]);
+  // Close the drawer after navigating, and when the screen grows past the phone layout.
+  useEffect(() => setDrawer(false), [location.pathname, location.search]);
+  useEffect(() => {
+    const phone = window.matchMedia(PHONE);
+    const onChange = () => !phone.matches && setDrawer(false);
+    phone.addEventListener('change', onChange);
+    return () => phone.removeEventListener('change', onChange);
+  }, []);
+  useVisualViewportHeight();
 
   return (
+    <MobileHeaderProvider>
     <div className="ag-shell">
       <a href="#main" className="ag-skip-link">Skip to content</a>
       <Sidebar />
@@ -80,17 +94,43 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Icon name="keyboard" size={16} />
           </button>
         </header>
-        <MobileTopBar onSearch={() => setPalette(true)} />
+        <MobileTopBar menuOpen={drawer} onMenu={() => setDrawer(true)} menuButton={menuButton} />
         <main className="ag-content" id="main" tabIndex={-1}>
           {children}
         </main>
       </div>
-      <BottomNav onMore={() => setMore(true)} />
-      {more && <MoreSheet onClose={() => setMore(false)} onSearch={() => { setMore(false); setPalette(true); }} />}
+      <MobileDrawer open={drawer} onClose={closeDrawer} onSearch={() => setPalette(true)} trigger={menuButton} />
       {palette && <CommandPalette onClose={() => setPalette(false)} onShortcuts={() => setHelp(true)} />}
       {help && <ShortcutsDialog onClose={() => setHelp(false)} sequencesEnabled={prefs.shortcuts} />}
     </div>
+    </MobileHeaderProvider>
   );
+}
+
+/**
+ * Phones: keep the frame the height of what is visible. When the on-screen keyboard opens,
+ * browsers that shrink only the visual viewport (iOS Safari) would otherwise leave the
+ * message box behind the keyboard. Writes --ag-vvh on <html>; CSS falls back to 100dvh.
+ */
+function useVisualViewportHeight() {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    const phone = window.matchMedia(PHONE);
+    const update = () => {
+      if (phone.matches) root.style.setProperty('--ag-vvh', `${Math.round(vv.height)}px`);
+      else root.style.removeProperty('--ag-vvh');
+    };
+    update();
+    vv.addEventListener('resize', update);
+    phone.addEventListener('change', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      phone.removeEventListener('change', update);
+      root.style.removeProperty('--ag-vvh');
+    };
+  }, []);
 }
 
 function useActiveDestination(): Destination | null {
@@ -263,106 +303,49 @@ function Breadcrumbs() {
   );
 }
 
-function MobileTopBar({ onSearch }: { onSearch: () => void }) {
+function MobileTopBar({
+  menuOpen,
+  onMenu,
+  menuButton,
+}: {
+  menuOpen: boolean;
+  onMenu: () => void;
+  menuButton: RefObject<HTMLButtonElement>;
+}) {
+  const location = useLocation();
   const active = useActiveDestination();
+  const title = useMobileHeaderTarget('title');
+  const action = useMobileHeaderTarget('action');
   return (
-    <header className="ag-topbar ag-mobile-topbar">
-      <Link to="/" aria-label="Agent Generator home" className="ag-home-link"><AgentGeneratorMark size={26} /></Link>
-      <span style={{ fontWeight: 600, fontSize: 15, flex: 1, minWidth: 0 }} className="ag-truncate">
-        {active?.label ?? 'Agent Generator'}
-      </span>
-      {active?.scoped && <ProjectSwitcher compact />}
-      <button type="button" className="ag-iconbtn" onClick={onSearch} aria-label="Search and commands">
-        <Icon name="search" size={17} />
-      </button>
-    </header>
-  );
-}
-
-function BottomNav({ onMore }: { onMore: () => void }) {
-  const active = useActiveDestination();
-  const { projectId } = useProjects();
-  const inPrimary = PHONE_PRIMARY.some((id) => id === active?.id);
-  return (
-    <nav className="ag-bottom-nav" aria-label="Main navigation">
-      {PHONE_PRIMARY.map((id) => {
-        const d = destination(id);
-        const on = active?.id === id;
-        return (
-          <Link key={id} to={destinationPath(d, projectId)} className={on ? 'ag-bottom-link active' : 'ag-bottom-link'} aria-current={on ? 'page' : undefined}>
-            <Icon name={d.icon} size={19} />
-            {d.label}
-          </Link>
-        );
-      })}
-      <button type="button" className={!inPrimary && active ? 'ag-bottom-link active' : 'ag-bottom-link'} onClick={onMore} aria-haspopup="dialog">
-        <Icon name="more" size={19} />
-        More
-      </button>
-    </nav>
-  );
-}
-
-function MoreSheet({ onClose, onSearch }: { onClose: () => void; onSearch: () => void }) {
-  const { projectId } = useProjects();
-  const active = useActiveDestination();
-  const sheet = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    sheet.current?.querySelector<HTMLElement>('a, button')?.focus();
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', esc);
-    return () => document.removeEventListener('keydown', esc);
-  }, [onClose]);
-  return (
-    <div
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-      style={{ position: 'fixed', inset: 0, background: 'var(--ag-backdrop)', zIndex: 85, display: 'flex', alignItems: 'flex-end', animation: 'ag-fade 120ms ease-out' }}
-    >
-      <div
-        ref={sheet}
-        role="dialog"
-        aria-modal="true"
-        aria-label="All destinations"
-        style={{
-          width: '100%',
-          background: tokens.panel,
-          borderRadius: '20px 20px 0 0',
-          padding: '14px 14px calc(18px + env(safe-area-inset-bottom))',
-          boxShadow: tokens.shadowLg,
-          maxHeight: '85dvh',
-          overflow: 'auto',
-          animation: 'ag-pop 160ms ease-out',
-        }}
+    <header className="ag-mobile-topbar">
+      <button
+        ref={menuButton}
+        type="button"
+        className="ag-iconbtn ag-mobile-menu"
+        aria-label="Open navigation"
+        aria-haspopup="dialog"
+        aria-expanded={menuOpen}
+        aria-controls="ag-drawer"
+        onClick={onMenu}
       >
-        <div style={{ width: 40, height: 4, borderRadius: 2, background: tokens.borderStrong, margin: '0 auto 14px' }} />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-          {DESTINATIONS.map((d) => (
-            <Link
-              key={d.id}
-              to={destinationPath(d, projectId)}
-              aria-current={active?.id === d.id ? 'page' : undefined}
-              className="ag-card"
-              style={{ padding: 12, alignItems: 'center', textAlign: 'center', gap: 6, fontSize: 12, fontWeight: 500, borderColor: active?.id === d.id ? tokens.accent : undefined }}
-            >
-              <Icon name={d.icon} size={20} stroke={active?.id === d.id ? tokens.accent : tokens.ink3} />
-              {d.label}
-            </Link>
+        <Icon name="menu" size={20} />
+      </button>
+      <div className="ag-mobile-title" ref={title.ref}>
+        {!title.claimed &&
+          (active?.scoped ? (
+            <ProjectSwitcher heading={active.label} />
+          ) : (
+            <span className="ag-truncate ag-mobile-title-text">{active?.label === 'Projects' ? 'My agents' : active?.label ?? 'Agent Generator'}</span>
           ))}
-        </div>
-        <div className="ag-row" style={{ justifyContent: 'space-between', marginTop: 16, flexWrap: 'wrap', gap: 10 }}>
-          <ModeSwitch />
-          <div className="ag-row">
-            <ThemeButton />
-            <button type="button" className="ag-iconbtn" onClick={onSearch} aria-label="Search and commands">
-              <Icon name="search" size={16} />
-            </button>
-          </div>
-        </div>
-        <div style={{ marginTop: 12, borderTop: `1px solid ${tokens.border}`, paddingTop: 8 }}>
-          <AccountMenu collapsed={false} openUp={false} />
-        </div>
       </div>
-    </div>
+      <div className="ag-mobile-action" ref={action.ref}>
+        {!action.claimed && location.pathname !== '/create' && (
+          <Link to="/create" className="ag-iconbtn" aria-label="New agent" title="New agent">
+            <Icon name="plus" size={20} />
+          </Link>
+        )}
+      </div>
+    </header>
   );
 }
 

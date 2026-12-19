@@ -1,10 +1,12 @@
-// One project: header, setup checklist and its tabs.
+// One project: header, setup checklist and its tabs. On phones the header folds into the
+// top bar: the agent's name there opens a menu with the tabs and actions (AgentTitleMenu).
 
-import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { agents } from '@/api/endpoints';
 import type { Agent } from '@/api/types';
 import { Icon } from '@/components/icons/Icon';
 import { Pill } from '@/components/primitives/Pill';
+import { MobileHeaderSlot } from '@/components/shell/MobileHeader';
 import { ErrorState, Loading, Notice } from '@/components/ui/feedback';
 import { RouteTabs } from '@/components/ui/layout';
 import { timeAgo } from '@/lib/format';
@@ -15,6 +17,7 @@ import { useAsync } from '@/lib/useAsync';
 import { useDocumentTitle } from '@/lib/use-document-title';
 import { tokens } from '@/styles/tokens';
 import { ActivityTab } from './ActivityTab';
+import { AgentTitleMenu } from './AgentTitleMenu';
 import { ChatTab } from './ChatTab';
 import { FilesTab } from './FilesTab';
 import { KnowledgeTab } from './KnowledgeTab';
@@ -38,6 +41,7 @@ export function AgentWorkspace() {
   useSelectProject(agentId);
   const state = useAsync(() => agents.get(agentId), [agentId]);
   const { developer } = usePrefs();
+  const location = useLocation();
   useDocumentTitle(state.data?.name);
 
   if (state.loading) return <div className="ag-page"><Loading label="Loading project…" /></div>;
@@ -54,10 +58,17 @@ export function AgentWorkspace() {
 
   const agent = state.data;
   const props: AgentTabProps = { agent, onAgent: (a) => state.setData(a), reload: state.reload };
+  // Which tab is open ('' for Overview): on phones only Overview keeps the header block.
+  const base = projectPath(agent.id);
+  const tab = location.pathname.startsWith(base) ? location.pathname.slice(base.length).replace(/^\//, '').split('/')[0] : '';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
-      <div style={{ padding: '20px 28px 0', borderBottom: `1px solid ${tokens.border}`, background: tokens.panel }}>
+      <MobileHeaderSlot slot="title">
+        <AgentTitleMenu agent={agent} />
+      </MobileHeaderSlot>
+      {tab && <h1 className="ag-sr-only ag-workspace-mobile-h1">{agent.name}</h1>}
+      <div className={tab ? 'ag-workspace-head ag-workspace-head-tab' : 'ag-workspace-head'} style={{ borderBottom: `1px solid ${tokens.border}`, background: tokens.panel }}>
         <div className="ag-row" style={{ flexWrap: 'wrap', gap: 12, alignItems: 'flex-start' }}>
           <div style={{ flex: '1 1 320px', minWidth: 0 }}>
             <div className="ag-row" style={{ flexWrap: 'wrap', gap: 8 }}>
@@ -71,7 +82,7 @@ export function AgentWorkspace() {
             </div>
             {developer && <div className="ag-mono ag-small" style={{ marginTop: 4 }}>{agent.framework} · {agent.id}</div>}
           </div>
-          <div className="ag-row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          <div className="ag-row ag-workspace-actions" style={{ gap: 6, flexWrap: 'wrap' }}>
             {QUICK.map((id) => {
               const d = destination(id);
               const primary = id === 'run';
@@ -88,7 +99,7 @@ export function AgentWorkspace() {
             })}
           </div>
         </div>
-        <div style={{ marginTop: 14 }}>
+        <div className="ag-workspace-tabs" style={{ marginTop: 14 }}>
           <RouteTabs
             items={PROJECT_TABS.map((t) => ({
               to: projectPath(agent.id, t.path),
@@ -101,7 +112,7 @@ export function AgentWorkspace() {
       </div>
 
       {agent.setup_needed.length > 0 && (
-        <div style={{ padding: '14px 28px 0' }}>
+        <div className="ag-workspace-notice">
           <Notice tone="warn" title="Finish setting up this agent">
             <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
               {agent.setup_needed.map((item) => (

@@ -12,6 +12,7 @@ export const tokens = {
   bg: v('bg'), // application background
   panel: v('panel'), // cards, panels, dialogs, inputs
   surface: v('surface'), // subtle fills, hover rows
+  input: v('input'), // text field and composer background
   surface2: v('surface2'),
   border: v('border'),
   borderStrong: v('border-strong'),
@@ -74,7 +75,7 @@ export type Tokens = typeof tokens;
 // Accent swatches. `value` is the light-theme colour; dark theme derives a lighter tint
 // (`dark`) so text and focus rings keep their contrast on dark surfaces.
 export const ACCENTS = [
-  { id: 'cobalt', label: 'Cobalt', value: '#2b55e6', dim: '#1c3bb0', hi: '#e8eeff', dark: '#7c9bff' },
+  { id: 'cobalt', label: 'Cobalt', value: '#3155e7', dim: '#2342c2', hi: '#edf1ff', dark: '#829bff' },
   { id: 'teal', label: 'Teal', value: '#0f7b76', dim: '#0a524f', hi: '#e0f5f3', dark: '#4fd1c5' },
   { id: 'magenta', label: 'Magenta', value: '#b0337f', dim: '#7a1f57', hi: '#fde8f3', dark: '#f17ab8' },
   { id: 'amber', label: 'Amber', value: '#a15c00', dim: '#6e3f00', hi: '#fff3dc', dark: '#f5b54a' },
