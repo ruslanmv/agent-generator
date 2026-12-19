@@ -1,5 +1,5 @@
 // Phone navigation: one modal drawer from the left, opened from the top bar's menu button.
-// It lists every destination (see DRAWER_* in lib/navigation), the user's recent agents
+// It lists every destination (see NAV_* in lib/navigation), the user's recent agents
 // (real projects only; hidden when there are none), the developer tools, and Settings,
 // appearance and the account at the bottom.
 //
@@ -16,15 +16,17 @@ import { Toggle } from '@/components/primitives/Toggle';
 import { Segmented } from '@/components/ui/forms';
 import { userInitials } from '@/lib/format';
 import {
-  DRAWER_DEVELOPER,
-  DRAWER_FOOTER,
-  DRAWER_LABEL,
-  DRAWER_PRIMARY,
+  agentHome,
+  ADVANCED_NAV_LABEL,
+  MODE_HINT,
+  NAV_ADVANCED,
+  NAV_FOOTER,
+  NAV_PRIMARY,
+  advancedNavOpen,
   destination,
   destinationFor,
   destinationPath,
   projectInPath,
-  projectPath,
   recentProjects,
   type DestinationId,
 } from '@/lib/navigation';
@@ -55,6 +57,7 @@ export function MobileDrawer({
   const closeButton = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   const active = location.pathname === '/' ? null : destinationFor(location.pathname);
+  const advancedOpen = advancedNavOpen(prefs.advancedNavChoice, prefs.developer);
   const currentProject = projectInPath(location.pathname);
   const recent = recentProjects(projects, 5);
   const local = session?.auth_mode === 'local';
@@ -150,7 +153,7 @@ export function MobileDrawer({
         onClick={onClose}
       >
         <Icon name={d.icon} size={18} />
-        <span className="ag-truncate">{DRAWER_LABEL[id] ?? d.label}</span>
+        <span className="ag-truncate">{d.label}</span>
       </Link>
     );
   };
@@ -186,7 +189,7 @@ export function MobileDrawer({
           <nav aria-label="Main navigation" className="ag-drawer-group">
             <Link to="/create" className="ag-drawer-item ag-drawer-new" aria-current={active?.id === 'create' ? 'page' : undefined} onClick={onClose}>
               <Icon name="plus" size={18} />
-              <span>{DRAWER_LABEL.create}</span>
+              <span>{destination('create').label}</span>
             </Link>
             <button
               type="button"
@@ -199,19 +202,18 @@ export function MobileDrawer({
               <Icon name="search" size={18} />
               <span>Search</span>
             </button>
-            {DRAWER_PRIMARY.map(item)}
+            {NAV_PRIMARY.filter((id) => id !== 'create').map(item)}
           </nav>
 
           {recent.length > 0 && (
             <section className="ag-drawer-group" aria-labelledby="ag-drawer-recent">
               <h2 id="ag-drawer-recent" className="ag-drawer-heading">Recent agents</h2>
               {recent.map((p) => {
-                const chat = p.runnable && Boolean(p.connection_id);
                 const on = currentProject === p.id;
                 return (
                   <Link
                     key={p.id}
-                    to={projectPath(p.id, chat ? 'chat' : '')}
+                    to={agentHome(p)}
                     className="ag-drawer-item ag-drawer-recent"
                     aria-current={on ? 'true' : undefined}
                     onClick={onClose}
@@ -224,17 +226,28 @@ export function MobileDrawer({
           )}
 
           <section className="ag-drawer-group" aria-labelledby="ag-drawer-dev">
-            <h2 id="ag-drawer-dev" className="ag-drawer-heading">Developer tools</h2>
-            {DRAWER_DEVELOPER.map(item)}
-            <div className="ag-drawer-item ag-drawer-static">
+            <h2 id="ag-drawer-dev" className="ag-drawer-heading" style={{ padding: 0 }}>
+              <button
+                type="button"
+                className="ag-drawer-toggle"
+                aria-expanded={advancedOpen}
+                aria-controls="ag-drawer-advanced"
+                onClick={() => prefs.setAdvancedNavChoice(!advancedOpen)}
+              >
+                <span className="ag-grow">{ADVANCED_NAV_LABEL}</span>
+                <Icon name="chev-d" size={14} style={{ transform: advancedOpen ? undefined : 'rotate(-90deg)', transition: 'transform .15s' }} />
+              </button>
+            </h2>
+            <div id="ag-drawer-advanced">{NAV_ADVANCED.filter((id) => advancedOpen || id === active?.id).map(item)}</div>
+            <div className="ag-drawer-item ag-drawer-static" title={MODE_HINT}>
               <Icon name="code" size={18} />
-              <label htmlFor="ag-drawer-developer" className="ag-grow">Developer mode</label>
-              <Toggle id="ag-drawer-developer" checked={prefs.developer} onChange={prefs.setDeveloper} label="Developer mode" />
+              <label htmlFor="ag-drawer-developer" className="ag-grow">Advanced mode</label>
+              <Toggle id="ag-drawer-developer" checked={prefs.developer} onChange={prefs.setDeveloper} label="Advanced mode" />
             </div>
           </section>
 
           <div className="ag-drawer-foot">
-            {DRAWER_FOOTER.map(item)}
+            {NAV_FOOTER.map(item)}
             <div className="ag-drawer-appearance">
               <span id="ag-drawer-theme" className="ag-drawer-heading" style={{ padding: 0 }}>Appearance</span>
               <Segmented<ThemePref>

@@ -21,6 +21,7 @@ import { Markdown } from '@/components/ui/Markdown';
 import { RunStatusPill } from '@/components/ui/layout';
 import { chatDraftKey, clearChatDraft, loadChatDraft, saveChatDraft } from '@/lib/chat-drafts';
 import { duration, timeAgo } from '@/lib/format';
+import { destination, destinationPath, projectPath } from '@/lib/navigation';
 import { usePrefs } from '@/lib/prefs';
 import { useCapabilities, useSession } from '@/lib/session';
 import { useAsync } from '@/lib/useAsync';
@@ -144,16 +145,31 @@ export function ChatTab({ agent }: AgentTabProps) {
         </div>
       ) : (
         <div style={{ padding: 28 }}>
-          <Notice tone="warn" title="This agent can't chat yet">
-            {!agent.runnable
-              ? `Agents built for ${agent.framework} can be exported and run on your own machine, but not in this app. Only LangGraph agents run here.`
-              : (
-                <>
-                  Choose a model connection first.{' '}
-                  <Link to={`/projects/${agent.id}/settings`} style={{ color: tokens.accent }}>Open Settings</Link>
-                </>
-              )}
-          </Notice>
+          {!agent.runnable ? (
+            <Notice
+              tone="info"
+              title="Download the code to run this agent"
+              action={
+                <Link to={destinationPath(destination('export'), agent.id)} className="ag-btn ag-btn-primary ag-btn-sm">
+                  <Icon name="download" size={13} /> Download code
+                </Link>
+              }
+            >
+              Agents built for {agent.framework} can be exported and run on your own machine, but not chatted with in this app. Only LangGraph agents run here.
+            </Notice>
+          ) : (
+            <Notice
+              tone="warn"
+              title="Connect an AI model to get started."
+              action={
+                <Link to={projectPath(agent.id, 'settings')} className="ag-btn ag-btn-primary ag-btn-sm">
+                  <Icon name="llm" size={13} /> Configure model
+                </Link>
+              }
+            >
+              Choose the AI model this agent uses in Configure. If you have none yet, connect one in Settings → AI models.
+            </Notice>
+          )}
         </div>
       )}
     </div>
@@ -323,8 +339,11 @@ function Thread({
           {Boolean(loadError) && <ErrorState error={loadError} />}
           {!loading && !turns.length && !loadError && (
             <div className="ag-chat-empty">
-              <h2>Chat with {agentName}</h2>
-              <p>Replies come from the agent&apos;s model, using its tools and documents.</p>
+              <h2>Start a conversation with your agent.</h2>
+              <p>Replies come from {agentName}&apos;s AI model, using its tools and documents.</p>
+              <Button variant="ghost" size="sm" onClick={() => input.current?.focus()}>
+                <Icon name="chat" size={13} /> Message your agent
+              </Button>
             </div>
           )}
           <div className="ag-thread-turns">

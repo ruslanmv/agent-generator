@@ -46,7 +46,7 @@ export function ProjectSwitcher({ compact = false, heading }: { compact?: boolea
   };
 
   const filtered = (projects ?? []).filter((p) => !query || p.name.toLowerCase().includes(query.toLowerCase()));
-  const label = current?.name ?? (projectId && !projects ? 'Loading…' : 'Select a project');
+  const label = current?.name ?? (projectId && !projects ? 'Loading…' : 'Select an agent');
 
   return (
     <div ref={box} style={{ position: heading ? 'static' : 'relative', minWidth: 0, maxWidth: heading ? '100%' : compact ? 180 : 260 }}>
@@ -55,7 +55,7 @@ export function ProjectSwitcher({ compact = false, heading }: { compact?: boolea
           type="button"
           aria-haspopup="listbox"
           aria-expanded={open}
-          aria-label={`${heading}: ${label}. Change project`}
+          aria-label={`${heading}: ${label}. Change agent`}
           onClick={() => setOpen(!open)}
           className="ag-mobile-titlebtn"
         >
@@ -70,7 +70,7 @@ export function ProjectSwitcher({ compact = false, heading }: { compact?: boolea
           type="button"
           aria-haspopup="listbox"
           aria-expanded={open}
-          aria-label={`Project: ${label}. Change project`}
+          aria-label={`Agent: ${label}. Change agent`}
           onClick={() => setOpen(!open)}
           className="ag-btn ag-btn-ghost ag-btn-sm"
           style={{ maxWidth: '100%', justifyContent: 'flex-start', gap: 8 }}
@@ -87,22 +87,22 @@ export function ProjectSwitcher({ compact = false, heading }: { compact?: boolea
             <input
               ref={search}
               className="ag-input"
-              placeholder="Find a project…"
+              placeholder="Find an agent…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              aria-label="Find a project"
+              aria-label="Find an agent"
               style={{ height: 32 }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && filtered[0]) choose(filtered[0].id);
               }}
             />
           </div>
-          <div role="listbox" aria-label="Projects" style={{ maxHeight: 320, overflow: 'auto', marginTop: 4 }}>
+          <div role="listbox" aria-label="My agents" style={{ maxHeight: 320, overflow: 'auto', marginTop: 4 }}>
             {loading && !projects && (
-              <div className="ag-row ag-small" style={{ padding: 10 }}><Spinner /> Loading projects…</div>
+              <div className="ag-row ag-small" style={{ padding: 10 }}><Spinner /> Loading agents…</div>
             )}
             {projects && filtered.length === 0 && (
-              <div className="ag-small" style={{ padding: 10 }}>{projects.length ? 'No project matches.' : 'You have no projects yet.'}</div>
+              <div className="ag-small" style={{ padding: 10 }}>{projects.length ? 'No agent matches.' : 'You have no agents yet.'}</div>
             )}
             {filtered.map((p) => (
               <button
@@ -124,7 +124,7 @@ export function ProjectSwitcher({ compact = false, heading }: { compact?: boolea
             <Icon name="plus" size={14} /> New agent
           </button>
           <button type="button" className="ag-menu-item" onClick={() => { setOpen(false); navigate('/projects'); }}>
-            <Icon name="folder" size={14} /> All projects
+            <Icon name="folder" size={14} /> All my agents
           </button>
         </div>
       )}

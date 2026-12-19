@@ -26,6 +26,9 @@ interface Prefs {
   setAccent: (accent: AccentId) => void;
   sidebarCollapsed: boolean;
   setSidebarCollapsed: (collapsed: boolean) => void;
+  /** The "Advanced tools" navigation group: the user's choice, or null (follow the mode). */
+  advancedNavChoice: boolean | null;
+  setAdvancedNavChoice: (open: boolean) => void;
   /** Two-key "g then x" navigation shortcuts (modifier shortcuts are always on). */
   shortcuts: boolean;
   setShortcuts: (on: boolean) => void;
@@ -40,6 +43,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const [density, setDensityState] = useState<Density>(storedDensity);
   const [accent, setAccentState] = useState<AccentId>(storedAccent);
   const [sidebarCollapsed, setSidebarState] = useState(() => read(KEYS.sidebar) === '1');
+  const [advancedNavChoice, setAdvancedNavState] = useState<boolean | null>(() => {
+    const stored = read(KEYS.advancedNav);
+    return stored === '1' ? true : stored === '0' ? false : null;
+  });
   const [shortcuts, setShortcutsState] = useState(() => read(KEYS.shortcuts) !== '0');
 
   useEffect(() => {
@@ -77,6 +84,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     setSidebarState(collapsed);
     write(KEYS.sidebar, collapsed ? '1' : '0');
   }, []);
+  const setAdvancedNavChoice = useCallback((open: boolean) => {
+    setAdvancedNavState(open);
+    write(KEYS.advancedNav, open ? '1' : '0');
+  }, []);
   const setShortcuts = useCallback((on: boolean) => {
     setShortcutsState(on);
     write(KEYS.shortcuts, on ? '1' : '0');
@@ -95,10 +106,12 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       setAccent,
       sidebarCollapsed,
       setSidebarCollapsed,
+      advancedNavChoice,
+      setAdvancedNavChoice,
       shortcuts,
       setShortcuts,
     }),
-    [developer, setDeveloper, theme, resolvedTheme, setTheme, density, setDensity, accent, setAccent, sidebarCollapsed, setSidebarCollapsed, shortcuts, setShortcuts],
+    [developer, setDeveloper, theme, resolvedTheme, setTheme, density, setDensity, accent, setAccent, sidebarCollapsed, setSidebarCollapsed, advancedNavChoice, setAdvancedNavChoice, shortcuts, setShortcuts],
   );
   return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
 }

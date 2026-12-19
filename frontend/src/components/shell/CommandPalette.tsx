@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '@/components/icons/Icon';
-import { DESTINATIONS, destinationPath, projectPath } from '@/lib/navigation';
+import { agentHome, DESTINATIONS, destinationPath } from '@/lib/navigation';
 import { usePrefs } from '@/lib/prefs';
 import { useProjects } from '@/lib/project-context';
 import { useSession } from '@/lib/session';
@@ -14,7 +14,7 @@ import { tokens } from '@/styles/tokens';
 
 interface Command {
   id: string;
-  group: 'Go to' | 'Projects' | 'Actions' | 'Settings';
+  group: 'Go to' | 'My agents' | 'Actions' | 'Settings';
   label: string;
   hint?: string;
   icon: IconName;
@@ -73,14 +73,14 @@ export function CommandPalette({ onClose, onShortcuts }: { onClose: () => void; 
     for (const p of projects ?? []) {
       out.push({
         id: `project-${p.id}`,
-        group: 'Projects',
+        group: 'My agents',
         label: p.name,
         hint: `${p.framework}${p.version ? ` · v${p.version}` : ''}${p.runnable ? '' : ' · export only'}`,
         icon: 'agent',
         run: () => {
           setProjectId(p.id);
           onClose();
-          navigate(projectPath(p.id));
+          navigate(agentHome(p));
         },
       });
     }
@@ -89,8 +89,8 @@ export function CommandPalette({ onClose, onShortcuts }: { onClose: () => void; 
       {
         id: 'mode',
         group: 'Actions',
-        label: prefs.developer ? 'Switch to Simple mode' : 'Switch to Developer mode',
-        hint: 'Developer mode shows specifications, ids, files and traces',
+        label: prefs.developer ? 'Switch to Simple mode' : 'Switch to Advanced mode',
+        hint: 'Advanced mode shows every tool up front, plus specifications, ids, files and traces',
         icon: 'code',
         keys: ['Mod', '.'],
         run: () => {
@@ -140,7 +140,7 @@ export function CommandPalette({ onClose, onShortcuts }: { onClose: () => void; 
           onShortcuts();
         },
       },
-      { id: 's-models', group: 'Settings', label: 'Model connections', hint: 'OllaBridge pairing and providers', icon: 'llm', run: go('/settings/models') },
+      { id: 's-models', group: 'Settings', label: 'AI model settings', hint: 'Model connections: OllaBridge pairing and providers', icon: 'llm', run: go('/settings/models') },
       { id: 's-general', group: 'Settings', label: 'Appearance and general', icon: 'monitor', run: go('/settings/general') },
       { id: 's-account', group: 'Settings', label: 'Account', icon: 'user', run: go('/settings/account') },
       { id: 's-usage', group: 'Settings', label: 'Usage and limits', icon: 'activity', run: go('/settings/usage') },

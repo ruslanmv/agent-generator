@@ -252,7 +252,7 @@ def shoot(origin: str, out: Path, data: dict, model: str) -> None:
         print("· screens")
         page = open_page("light", DESKTOP)
 
-        visit(page, "/create", "What would you like to automate?")
+        visit(page, "/create", "What would you like to build?")
         page.fill("#prompt", CREATE_PROMPT)
         page.select_option("#mp-connection", data["connection"]["id"])
         page.locator("#mp-model").wait_for()
@@ -262,11 +262,11 @@ def shoot(origin: str, out: Path, data: dict, model: str) -> None:
             page.fill("#mp-model", model)
         save(page, "create")
 
-        page.get_by_role("button", name=re.compile("Draft my agent")).click()
+        page.get_by_role("button", name=re.compile("Create agent")).click()
         page.get_by_role("heading", name="Review your agent").wait_for(timeout=600_000)
-        page.get_by_role("button", name="Create agent").wait_for()
+        page.get_by_role("button", name="Approve and create").wait_for()
         save(page, "review")
-        page.get_by_role("button", name="Create agent").click()
+        page.get_by_role("button", name="Approve and create").click()
         page.wait_for_url(re.compile(r".*/projects/[^/]+"), timeout=60_000)
 
         visit(page, "/projects", DOC_AGENT)

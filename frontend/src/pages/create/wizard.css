@@ -117,3 +117,16 @@
   .ag-create-suggestions { justify-content: flex-start; }
 }
 @media (pointer: coarse) { .ag-create-chip, .ag-create-suggestion { min-height: 44px; } }
+
+/* Creating an agent: Describe → Review → Use. */
+.ag-create-stages { display: flex; gap: 6px; list-style: none; margin: 0 0 18px; padding: 0; font-size: 13px; color: var(--ag-muted); flex-wrap: wrap; }
+.ag-create-head .ag-create-stages { justify-content: center; }
+.ag-create-stages li { display: inline-flex; align-items: center; gap: 6px; }
+.ag-create-stages li + li::before { content: ''; width: 18px; height: 1px; background: var(--ag-border-strong); margin-right: 2px; }
+.ag-create-stage-num {
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px;
+  border: 1px solid var(--ag-border-strong); font-size: 11px; font-weight: 600;
+}
+.ag-create-stages li[aria-current='step'] { color: var(--ag-ink); font-weight: 500; }
+.ag-create-stages li[aria-current='step'] .ag-create-stage-num { background: var(--ag-accent); border-color: var(--ag-accent); color: var(--ag-on-accent); }
+.ag-create-stages li[data-done] .ag-create-stage-num { border-color: var(--ag-accent); color: var(--ag-accent); }

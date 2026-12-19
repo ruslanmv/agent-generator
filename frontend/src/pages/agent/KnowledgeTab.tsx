@@ -117,8 +117,16 @@ export function KnowledgeTab({ agent, reload: reloadAgent }: AgentTabProps) {
           <Panel title={`Documents · ${info.files.length}`} padded={false}>
             {info.files.length === 0 ? (
               <div style={{ padding: 16 }}>
-                <EmptyState icon="doc" title="No documents yet">
-                  Upload the files this agent should answer from. They are only used by this agent.
+                <EmptyState
+                  icon="doc"
+                  title="Give your agent documents to work with."
+                  action={
+                    <Button size="sm" variant="primary" onClick={() => input.current?.click()}>
+                      <Icon name="upload" size={13} /> Upload documents
+                    </Button>
+                  }
+                >
+                  Upload the files this agent should answer from: TXT, Markdown, PDF or CSV. They are only used by this agent, and its answers name the document they come from.
                 </EmptyState>
               </div>
             ) : (
