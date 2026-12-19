@@ -147,7 +147,7 @@ def main() -> int:
         expected = {
             "New agent": "/create",
             "My agents": "/projects",
-            "Marketplace": "/marketplace",
+            "Templates": "/marketplace",
             "Run": "/run",
             "History": "/history",
             "Pipeline": "/pipeline",
@@ -160,7 +160,12 @@ def main() -> int:
             page.goto(base + "/projects")
             page.wait_for_load_state("networkidle")
             open_drawer(page)
-            page.locator("#ag-drawer").get_by_role("link", name=label, exact=True).click()
+            link = page.locator("#ag-drawer").get_by_role("link", name=label, exact=True)
+            if not link.is_visible():
+                # Simple mode: the advanced tools are one tap away, under "Advanced tools".
+                page.locator("#ag-drawer .ag-drawer-toggle").click()
+                page.wait_for_timeout(150)
+            link.click()
             page.wait_for_timeout(400)
             url = page.url.removeprefix(base)
             check(f"drawer reaches {label}", url.startswith(path) and not drawer_open(page), url)
@@ -210,10 +215,10 @@ def main() -> int:
             labels[:12],
         )
         check(
-            "agent menu lists Run, Pipeline, Test Lab, Export",
+            "agent menu lists Run, Pipeline, Test Lab, Download code, Runtime",
             all(
-                any(t.strip() == x for t in labels)
-                for x in ["Run", "Pipeline", "Test Lab", "Export"]
+                any(t.strip() in (x if isinstance(x, tuple) else (x,)) for t in labels)
+                for x in ["Run", "Pipeline", "Test Lab", ("Download code", "Export"), "Runtime"]
             ),
         )
         page.wait_for_timeout(800)

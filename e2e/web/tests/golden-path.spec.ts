@@ -59,7 +59,10 @@ async function openTab(page: Page, label: string) {
   await page.locator('.ag-workspace-head').first().waitFor({ state: 'attached' });
   const tabs = page.locator('.ag-workspace-tabs');
   if (await tabs.isVisible()) {
-    await tabs.getByRole('link', { name: label, exact: true }).click();
+    // Simple mode keeps some sections under "More"; they are one click away.
+    const link = tabs.getByRole('link', { name: label, exact: true });
+    if (!(await link.isVisible())) await tabs.locator('.ag-workspace-more > button').click();
+    await link.click();
   } else {
     await page.locator('.ag-mobile-title .ag-mobile-titlebtn').click();
     await page.locator('#ag-agent-menu').getByRole('link', { name: label, exact: true }).click();
@@ -114,14 +117,15 @@ test('describe → review → create → chat', async ({ page }, info) => {
   await expect(page.getByRole('heading', { name: 'What would you like to build?' })).toBeVisible();
   await page.locator('#prompt').fill('Answer questions about our product and keep replies short.');
   await chooseModel(page, connection);
-  await page.getByRole('button', { name: /Draft my agent/ }).click();
+  await page.getByRole('button', { name: /Create agent/ }).click();
 
-  // Review: the plan came from the chosen model and nothing is saved yet.
-  const create = page.getByRole('button', { name: 'Create agent' });
+  // Review: the plan came from the chosen model and nothing is saved until it is approved.
+  const create = page.getByRole('button', { name: 'Approve and create' });
   await expect(create).toBeVisible(ANSWER);
   await page.getByLabel('Name').fill(`Product helper ${tag(info)}`);
   await create.click();
-  await expect(page).toHaveURL(/\/projects\/[^/]+$/);
+  // An agent that can run now opens in Chat.
+  await expect(page).toHaveURL(/\/projects\/[^/]+\/chat$/);
 
   // Chat with the real runtime (the test double answers).
   await openTab(page, 'Chat');
@@ -159,17 +163,17 @@ test('template → upload a document → cited answer → activity', async ({ pa
   await expect(page.locator('.ag-answer').last()).toContainText('25 days', ANSWER);
   await expect(page.getByText('handbook.md').last()).toBeVisible();
 
-  // The run is listed in the project's Activity tab and opens with its steps.
-  await openTab(page, 'Activity');
+  // The run is listed in the agent's History tab and opens with its steps.
+  await openTab(page, 'History');
   await page.locator('table a', { hasText: 'How many days of paid leave' }).first().click();
   await expect(page.getByText('returned a result', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('Done', { exact: true }).first()).toBeVisible();
 });
 
 test('signed-in shell: every destination is reachable on this screen size', async ({ page, viewport }) => {
-  await page.goto('/agents'); // v0.2.1 address: must land in Projects
+  await page.goto('/agents'); // v0.2.1 address: must land in My agents
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My agents' })).toBeVisible();
   const phone = Boolean(viewport && viewport.width < 768);
   const go = async (label: string) => {
     if (phone) {
@@ -181,7 +185,7 @@ test('signed-in shell: every destination is reachable on this screen size', asyn
   };
   await go('History');
   await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
-  await go('Marketplace');
+  await go('Templates');
   await expect(page).toHaveURL(/\/marketplace/);
   await go('Settings');
   await expect(page.getByText('Model connections')).toBeVisible();
@@ -239,7 +243,7 @@ test('chat keeps unsent text per conversation; on phones the drawer manages focu
 test('command palette opens with the keyboard and navigates', async ({ page, viewport }) => {
   test.skip(Boolean(viewport && viewport.width < 768), 'keyboard shortcut is a desktop interaction');
   await page.goto('/projects');
-  await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My agents' })).toBeVisible();
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   // The shortcut listener attaches just after first paint; under load the first press can
   // arrive before it, so press again until the palette opens.
@@ -258,7 +262,7 @@ test('guided creation: customize the steps, then preview the generated project',
   await openModelChoice(page);
   const connection = page.locator('#mp-connection');
   if (await connection.isVisible()) await connection.selectOption({ label: 'No model (draft from keywords)' });
-  await page.getByRole('button', { name: /Draft my agent/ }).click();
+  await page.getByRole('button', { name: /Create agent/ }).click();
 
   // Fast path lands on the review; the server generated a preview of the exact spec.
   await expect(page.getByRole('heading', { name: 'Review your agent' })).toBeVisible();
@@ -295,9 +299,9 @@ test('pipeline: add a step in the list view and save it as a new version', async
   await openModelChoice(page);
   const connection = page.locator('#mp-connection');
   if (await connection.isVisible()) await connection.selectOption({ label: 'No model (draft from keywords)' });
-  await page.getByRole('button', { name: /Draft my agent/ }).click();
+  await page.getByRole('button', { name: /Create agent/ }).click();
   await page.getByLabel('Name').fill('Pipeline edit check');
-  await page.getByRole('button', { name: 'Create agent' }).click();
+  await page.getByRole('button', { name: 'Approve and create' }).click();
   await expect(page).toHaveURL(/\/projects\/[^/]+$/);
   const agentId = new URL(page.url()).pathname.split('/').pop();
 
@@ -329,7 +333,7 @@ test('account defaults reach a new agent and are named in the review', async ({ 
       await openModelChoice(page);
       const connection = page.locator('#mp-connection');
       if (await connection.isVisible()) await connection.selectOption({ label: 'No model (draft from keywords)' });
-      await page.getByRole('button', { name: /Draft my agent/ }).click();
+      await page.getByRole('button', { name: /Create agent/ }).click();
       await expect(page.getByText('Your defaults were applied')).toBeVisible();
       await expect(page.getByText(/3 turns per step/)).toBeVisible();
     } finally {
