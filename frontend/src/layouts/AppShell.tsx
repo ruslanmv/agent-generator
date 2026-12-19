@@ -19,9 +19,13 @@ import { ShortcutsDialog } from '@/components/shell/ShortcutsList';
 import { Segmented } from '@/components/ui/forms';
 import { userInitials } from '@/lib/format';
 import {
+  ADVANCED_NAV_LABEL,
   DESTINATIONS,
-  GROUP_LABEL,
+  MODE_HINT,
+  NAV_ADVANCED,
+  NAV_PRIMARY,
   PROJECT_TABS,
+  advancedNavOpen,
   destination,
   destinationFor,
   destinationPath,
@@ -33,7 +37,6 @@ import { useSession } from '@/lib/session';
 import { displayKey, useGlobalShortcuts } from '@/lib/shortcuts';
 import { tokens } from '@/styles/tokens';
 
-const GROUPS: Destination['group'][] = ['build', 'operate', 'ship'];
 const PHONE = '(max-width: 767px)';
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -173,14 +176,10 @@ function Sidebar() {
         </button>
       )}
       <nav style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
-        {GROUPS.map((group) => (
-          <div key={group}>
-            <div className="ag-sidebar-section ag-cap">{GROUP_LABEL[group]}</div>
-            {DESTINATIONS.filter((d) => d.group === group).map((d) => (
-              <NavItem key={d.id} d={d} active={active?.id === d.id} projectId={projectId} collapsed={collapsed} />
-            ))}
-          </div>
+        {NAV_PRIMARY.map((id) => (
+          <NavItem key={id} d={destination(id)} active={active?.id === id} projectId={projectId} collapsed={collapsed} />
         ))}
+        <AdvancedNav active={active} projectId={projectId} collapsed={collapsed} />
       </nav>
       <div style={{ borderTop: `1px solid ${tokens.border}`, paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <NavItem d={destination('settings')} active={active?.id === 'settings'} projectId={projectId} collapsed={collapsed} />
@@ -190,6 +189,40 @@ function Sidebar() {
         <AccountMenu collapsed={collapsed} />
       </div>
     </aside>
+  );
+}
+
+/**
+ * The advanced tools (Run, Pipeline, Test Lab, Export, Runtime): a group the user opens or
+ * closes, remembered; by default open in Advanced mode and closed in Simple mode. Closed,
+ * it still shows the page you are on. The icon rail always shows every tool.
+ */
+function AdvancedNav({ active, projectId, collapsed }: { active: Destination | null; projectId: string | null; collapsed: boolean }) {
+  const prefs = usePrefs();
+  const open = advancedNavOpen(prefs.advancedNavChoice, prefs.developer);
+  const shown = collapsed || open ? NAV_ADVANCED : NAV_ADVANCED.filter((id) => id === active?.id);
+  return (
+    <div className="ag-nav-advanced">
+      {collapsed ? (
+        <div className="ag-sidebar-sep" role="separator" />
+      ) : (
+        <button
+          type="button"
+          className="ag-sidebar-section ag-sidebar-toggle"
+          aria-expanded={open}
+          aria-controls="ag-nav-advanced"
+          onClick={() => prefs.setAdvancedNavChoice(!open)}
+        >
+          <span className="ag-cap">{ADVANCED_NAV_LABEL}</span>
+          <Icon name="chev-d" size={12} style={{ transform: open ? undefined : 'rotate(-90deg)', transition: 'transform .15s' }} />
+        </button>
+      )}
+      <div id="ag-nav-advanced">
+        {shown.map((id) => (
+          <NavItem key={id} d={destination(id)} active={active?.id === id} projectId={projectId} collapsed={collapsed} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -216,14 +249,14 @@ function NavItem({ d, active, projectId, collapsed }: { d: Destination; active: 
 function ModeSwitch() {
   const { developer, setDeveloper } = usePrefs();
   return (
-    <div title="Developer mode shows specifications, ids and hashes, generated files, event traces and token counts. It does not change what you are allowed to do.">
+    <div title={MODE_HINT}>
       <Segmented
         label="Interface mode"
         value={developer ? 'developer' : 'simple'}
         onChange={(v) => setDeveloper(v === 'developer')}
         options={[
           { id: 'simple', label: 'Simple' },
-          { id: 'developer', label: <><Icon name="code" size={12} /> Developer</> },
+          { id: 'developer', label: <><Icon name="code" size={12} /> Advanced</> },
         ]}
       />
     </div>
@@ -337,7 +370,7 @@ function MobileTopBar({
           (active?.scoped ? (
             <ProjectSwitcher heading={active.label} />
           ) : (
-            <span className="ag-truncate ag-mobile-title-text">{active?.label === 'Projects' ? 'My agents' : active?.label ?? 'Agent Generator'}</span>
+            <span className="ag-truncate ag-mobile-title-text">{active?.label ?? 'Agent Generator'}</span>
           ))}
       </div>
       <div className="ag-mobile-action" ref={action.ref}>

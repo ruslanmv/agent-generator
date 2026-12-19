@@ -1,6 +1,6 @@
 // Phones: the agent's name in the top bar opens this panel. It replaces the row of tabs and
 // action buttons that sit under the name on wider screens: every tab, the project actions
-// (Run, Pipeline, Test Lab, Export) and, for an agent that can chat, its conversations.
+// (Run, Pipeline, Test Lab, Download code, Runtime) and, for an agent that can chat, its conversations.
 
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -10,13 +10,15 @@ import { Icon } from '@/components/icons/Icon';
 import { InlineError, Spinner } from '@/components/ui/feedback';
 import { timeAgo } from '@/lib/format';
 import { destination, destinationPath, PROJECT_TABS, projectPath, type DestinationId } from '@/lib/navigation';
+import { usePrefs } from '@/lib/prefs';
 
-const ACTIONS: DestinationId[] = ['run', 'pipeline', 'test', 'export'];
+const ACTIONS: DestinationId[] = ['run', 'pipeline', 'test', 'export', 'runtime'];
 /** How many recent conversations the panel lists. */
 const RECENT_CONVERSATIONS = 15;
 
 export function AgentTitleMenu({ agent }: { agent: Agent }) {
   const location = useLocation();
+  const { developer } = usePrefs();
   const [open, setOpen] = useState(false);
   const [conversations, setConversations] = useState<{ loading: boolean; error: unknown; data: Conversation[] | null }>({
     loading: false,
@@ -109,9 +111,9 @@ export function AgentTitleMenu({ agent }: { agent: Agent }) {
             {ACTIONS.map((id) => {
               const d = destination(id);
               return (
-                <Link key={id} to={destinationPath(d, agent.id)} className="ag-menu-item">
+                <Link key={id} to={destinationPath(d, agent.id)} className="ag-menu-item" title={d.description}>
                   <Icon name={d.icon} size={15} />
-                  {d.label}
+                  {id === 'export' && !developer ? 'Download code' : d.label}
                 </Link>
               );
             })}

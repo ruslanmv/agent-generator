@@ -19,7 +19,7 @@ import './settings.css';
 export function SettingsPage() {
   const { user } = useSession();
   const tabs: TabItem[] = [
-    { to: '/settings/models', label: 'Models' },
+    { to: '/settings/models', label: 'AI models' },
     { to: '/settings/general', label: 'General' },
     { to: '/settings/defaults', label: 'Defaults' },
     { to: '/settings/templates', label: 'Templates' },

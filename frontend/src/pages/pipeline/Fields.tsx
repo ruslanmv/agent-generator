@@ -326,7 +326,7 @@ export function AgentFields({ agentId, showRemove = true }: { agentId: string; s
           {runnable
             ? 'The runtime on this server uses the project model for every agent, so this setting has no effect here.'
             : 'Only some exported frameworks (CrewAI) use it.'}{' '}
-          It is kept as it is; edit it in the specification JSON (Developer mode, Workflow tab).
+          It is kept as it is; edit it in the specification JSON (Advanced mode, Workflow tab).
         </Notice>
       )}
       {showRemove && <RemoveButton nodeKeyValue={nodeKey.agent(agentId)} label="Remove agent" />}
