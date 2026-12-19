@@ -349,6 +349,13 @@ a.ag-card:hover, button.ag-card:hover { border-color: var(--ag-border-strong); b
 .ag-table tbody tr:hover { background: var(--ag-surface); }
 
 .ag-chat { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: 100%; min-height: 0; }
+/* Tablet and desktop: the chat takes the height the agent header leaves, however tall the
+   header is (a wrapped name, a setup notice). Short windows scroll the page instead. */
+@media (min-width: 768px) {
+  .ag-workspace-fill { height: 100%; }
+  .ag-workspace-fill > .ag-workspace-body { display: flex; flex-direction: column; }
+  .ag-workspace-fill > .ag-workspace-body > .ag-chat { flex: 1; min-height: 420px; }
+}
 .ag-chat-list-item {
   display: block; width: 100%; text-align: left; border: none; border-left: 2px solid transparent; background: transparent;
   padding: 10px 14px; cursor: pointer; font: inherit;

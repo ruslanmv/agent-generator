@@ -40,20 +40,22 @@ def get(base: str, path: str) -> object:
         return json.load(reply)
 
 
-def chat_agent(base: str) -> tuple[str, list[str]]:
-    """An agent that can chat, preferring one with conversations; and its conversation ids."""
-    best: tuple[str, list[str]] | None = None
+def chat_agent(base: str) -> tuple[str, list[str], str | None]:
+    """An agent that can chat, preferring one with conversations: its id, its conversation
+    ids (newest first, as the API lists them) and its longest conversation, so the
+    scrolling checks get a thread tall enough to scroll."""
+    best: tuple[str, list[dict]] | None = None
     for agent in get(base, "/api/v1/agents"):  # type: ignore[union-attr]
         if not (agent["runnable"] and agent["connection_id"]):
             continue
-        convos = [
-            c["conversation_id"] for c in get(base, f"/api/v1/agents/{agent['id']}/conversations")
-        ]  # type: ignore[union-attr]
+        convos = list(get(base, f"/api/v1/agents/{agent['id']}/conversations"))  # type: ignore[arg-type]
         if best is None or len(convos) > len(best[1]):
             best = (agent["id"], convos)
     if best is None:
         raise SystemExit("no agent on this server can chat (runnable, with a model connection)")
-    return best
+    agent_id, convos = best
+    longest = max(convos, key=lambda c: c.get("turns", 0))["conversation_id"] if convos else None
+    return agent_id, [c["conversation_id"] for c in convos], longest
 
 
 def phone(browser, width: int = 390, height: int = 844):
@@ -96,7 +98,7 @@ def main() -> int:
     args = parser.parse_args()
     base = args.base.rstrip("/")
     args.out.mkdir(parents=True, exist_ok=True)
-    agent, convos = chat_agent(base)
+    agent, convos, longest = chat_agent(base)
     chat = f"/projects/{agent}/chat"
 
     with sync_playwright() as p:
@@ -241,8 +243,8 @@ def main() -> int:
             "draft survives a reload",
             page.get_by_label("Message").input_value() == "unsent draft for the new thread",
         )
-        if convos:
-            page.goto(f"{base}{chat}?c={convos[0]}")
+        if longest:
+            page.goto(f"{base}{chat}?c={longest}")
             page.wait_for_load_state("networkidle")
             page.wait_for_timeout(600)
             check("?c= opens that conversation", page.locator(".ag-bubble-user").count() > 0)

@@ -76,7 +76,7 @@ export function ChatTab({ agent }: AgentTabProps) {
   };
 
   return (
-    <div className="ag-chat" style={{ height: 'calc(100vh - 190px)', minHeight: 420 }}>
+    <div className="ag-chat">
       {canChat && (
         <MobileHeaderSlot slot="action">
           <button type="button" className="ag-iconbtn" aria-label="New conversation" title="New conversation" onClick={() => open(null)}>

@@ -63,7 +63,7 @@ export function AgentWorkspace() {
   const tab = location.pathname.startsWith(base) ? location.pathname.slice(base.length).replace(/^\//, '').split('/')[0] : '';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
+    <div className={tab === 'chat' ? 'ag-workspace ag-workspace-fill' : 'ag-workspace'} style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
       <MobileHeaderSlot slot="title">
         <AgentTitleMenu agent={agent} />
       </MobileHeaderSlot>
