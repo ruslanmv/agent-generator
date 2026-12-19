@@ -14,7 +14,7 @@ import { tokens } from '@/styles/tokens';
 
 interface Command {
   id: string;
-  group: 'Go to' | 'Projects' | 'Actions' | 'Settings';
+  group: 'Go to' | 'My agents' | 'Actions' | 'Settings';
   label: string;
   hint?: string;
   icon: IconName;
