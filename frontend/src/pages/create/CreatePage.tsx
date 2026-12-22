@@ -16,10 +16,11 @@ import { ModelPicker, type ModelChoice } from '@/components/ModelPicker';
 import { Icon } from '@/components/icons/Icon';
 import { Button } from '@/components/primitives/Button';
 import { Input } from '@/components/primitives/Input';
-import { InlineError, Notice } from '@/components/ui/feedback';
-import { Field, Select, Textarea } from '@/components/ui/forms';
+import { InlineError, Notice, Spinner } from '@/components/ui/feedback';
+import { Field, Select } from '@/components/ui/forms';
 import { Page, Panel } from '@/components/ui/layout';
 import { useToast } from '@/components/ui/Toast';
+import { projectPath } from '@/lib/navigation';
 import { usePrefs } from '@/lib/prefs';
 import { useCapabilities } from '@/lib/session';
 import { displayName, setModel } from '@/lib/spec-edit';
@@ -38,11 +39,54 @@ import { TeamStep } from './TeamStep';
 import { ToolsStep } from './ToolsStep';
 import './wizard.css';
 
-const EXAMPLES = [
-  'Answer questions about our HR policies from the PDFs I upload, and say which document each answer comes from.',
-  'Research a topic on the web and write a short briefing with numbered sources.',
-  'Look at the sales CSV I upload and explain revenue by region and product.',
+/**
+ * Starting points: each fills the box with a description the user can edit before drafting.
+ * Each uses only what agents can really do here: web search, uploaded documents (TXT, MD,
+ * PDF, CSV) with sources, chat, and exact CSV aggregates computed by code.
+ */
+const SUGGESTIONS = [
+  { label: 'Research assistant', prompt: 'Research a topic on the web and write a short briefing with numbered sources.' },
+  {
+    label: 'Customer support assistant',
+    prompt: 'Answer customer questions from the help-center articles I upload, say which article each answer comes from, and ask me before promising refunds.',
+  },
+  {
+    label: 'Document assistant',
+    prompt: 'Read the documents I upload, summarize each one, and answer questions about them, naming the document each answer comes from.',
+  },
+  {
+    label: 'Code reviewer',
+    prompt: 'Review code I paste into the chat: point out bugs, risky patterns and missing tests, and suggest clearer names.',
+  },
+  {
+    label: 'Data analyst',
+    prompt: 'Answer questions about the CSV spreadsheets I upload: totals, averages and breakdowns by column, computed exactly, and say which table each answer comes from.',
+  },
 ];
+
+const STAGES = [
+  { id: 'describe', label: 'Describe' },
+  { id: 'review', label: 'Review' },
+  { id: 'use', label: 'Use' },
+] as const;
+
+/** Where creating an agent stands: describe it, review the draft, then use the agent. */
+function CreateStages({ current }: { current: 'describe' | 'review' }) {
+  const at = STAGES.findIndex((s) => s.id === current);
+  return (
+    <ol className="ag-create-stages" aria-label="Creating an agent">
+      {STAGES.map((s, i) => (
+        <li key={s.id} aria-current={i === at ? 'step' : undefined} data-done={i < at || undefined}>
+          <span className="ag-create-stage-num" aria-hidden="true">
+            {i < at ? <Icon name="check" size={10} /> : i + 1}
+          </span>
+          {s.label}
+          {i < at && <span className="ag-sr-only"> (done)</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 type Update = (change: Partial<Draft>) => void;
 
@@ -122,16 +166,40 @@ function Describe({ draft, update }: { draft: Draft; update: Update }) {
     defaultsStatus !== 'loading' &&
     (!draft.choice.connectionId || Boolean(draft.choice.model));
 
-  return (
-    <Page width={820}>
-      <div className="ag-eyebrow" style={{ marginBottom: 10 }}>Create an agent</div>
-      <h1 className="ag-h1" style={{ margin: '0 0 12px' }}>What would you like to automate?</h1>
-      <p className="ag-body" style={{ margin: '0 0 24px', color: tokens.ink3, maxWidth: 620 }}>
-        Describe the job in a sentence or two. You&apos;ll review and edit everything before the agent is created.
-      </p>
+  const [modelOpen, setModelOpen] = useState(false);
+  const promptBox = useRef<HTMLTextAreaElement>(null);
+  const modelLabel = draft.choice.connectionId
+    ? draft.choice.model
+      ? draft.choice.model
+      : 'choose a model'
+    : 'none, draft from keywords';
+  const applySuggestion = (prompt: string) => {
+    update({ prompt });
+    // Put the cursor at the end, so the example can be edited straight away.
+    requestAnimationFrame(() => {
+      const box = promptBox.current;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+    });
+  };
 
-      {hasDraft && (
-        <div style={{ marginBottom: 20 }}>
+  return (
+    <Page width={760}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (canSubmit) void plan.run();
+        }}
+        className="ag-create"
+      >
+        <header className="ag-create-head">
+          <CreateStages current="describe" />
+          <h1 className="ag-create-title">What would you like to build?</h1>
+          <p className="ag-create-lead">Describe your AI agent and we&apos;ll help you create it. You review it before anything is saved.</p>
+        </header>
+
+        {hasDraft && (
           <Notice
             title="You have a draft in progress"
             action={
@@ -142,82 +210,111 @@ function Describe({ draft, update }: { draft: Draft; update: Update }) {
           >
             Drafting again replaces it.
           </Notice>
-        </div>
-      )}
+        )}
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (canSubmit) void plan.run();
-        }}
-        className="ag-stack"
-        style={{ gap: 20 }}
-      >
-        <div>
-          <label htmlFor="prompt" className="ag-sr-only">Describe the job</label>
-          <Textarea
+        <div className="ag-create-composer">
+          <label htmlFor="prompt" className="ag-sr-only">Describe your agent</label>
+          <textarea
             id="prompt"
-            rows={5}
+            ref={promptBox}
+            className="ag-create-input"
+            rows={4}
             maxLength={8000}
-            placeholder="For example: answer customer questions from our help-center articles, and ask me before escalating anything."
+            placeholder="Describe your agent…"
             value={draft.prompt}
             onChange={(e) => update({ prompt: e.target.value })}
-            style={{ fontSize: 16, padding: 16 }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && canSubmit) {
+                e.preventDefault();
+                void plan.run();
+              }
+            }}
+            aria-describedby="ag-create-help"
           />
-          <div className="ag-row" style={{ flexWrap: 'wrap', marginTop: 10, gap: 6 }}>
-            <span className="ag-small">Try:</span>
-            {EXAMPLES.map((example) => (
-              <button
-                key={example}
-                type="button"
-                onClick={() => update({ prompt: example })}
-                className="ag-pill ag-pill-wrap"
-                style={{ cursor: 'pointer', background: tokens.panel }}
-              >
-                {example.length > 64 ? `${example.slice(0, 62)}…` : example}
-              </button>
-            ))}
+          <div className="ag-create-bar">
+            <button
+              type="button"
+              className="ag-create-chip"
+              aria-expanded={modelOpen}
+              aria-controls="ag-create-model"
+              aria-label={`Model: ${modelLabel}. ${modelOpen ? 'Hide' : 'Change'} model`}
+              onClick={() => setModelOpen(!modelOpen)}
+            >
+              <Icon name="llm" size={14} />
+              <span className="ag-truncate">{modelLabel}</span>
+              <Icon name="chev-d" size={12} />
+            </button>
+            <Button type="submit" variant="primary" disabled={!canSubmit} aria-busy={plan.busy || undefined}>
+              {plan.busy ? 'Drafting…' : defaultsStatus === 'loading' ? 'Loading your defaults…' : 'Create agent'} <Icon name="arrow" size={14} />
+            </Button>
           </div>
         </div>
+        <p id="ag-create-help" className="ag-create-help">
+          A sentence or two is enough: what the agent does, what it works from, and what it should ask you first.
+        </p>
 
-        <Panel title="Model">
-          <div className="ag-stack">
-            <ModelPicker value={draft.choice} onChange={onChoice} allowNone preferOllaBridge />
-            {!draft.choice.connectionId && (
-              <div className="ag-small">
-                Without a model, the draft is made from keywords in your description — no AI is used for it. You can still edit it, and choose a model to run the agent later.
-              </div>
+        <div id="ag-create-model" className="ag-create-model" hidden={!modelOpen}>
+          <ModelPicker value={draft.choice} onChange={onChoice} allowNone preferOllaBridge />
+        </div>
+        {!draft.choice.connectionId && (
+          <div className="ag-small" role="note">
+            Without a model, the draft is made from keywords in your description — no AI is used for it. You can still edit it, and choose a model to run the agent later.{' '}
+            {!modelOpen && (
+              <button type="button" className="ag-link" style={{ background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer' }} onClick={() => setModelOpen(true)}>
+                Choose a model
+              </button>
             )}
-            {!developer && draft.planner !== 'auto' && (
-              <div className="ag-small">
-                Drafting: {draft.planner === 'model' ? 'with the chosen model only' : 'from keyword rules only'} (your default in Settings → Defaults).
-              </div>
-            )}
-            {developer && (
-              <Field label="Planner" hint="Auto uses the model when one is chosen. There is no silent fallback: if the model fails, you see the error.">
-                <Select value={draft.planner} onChange={(e) => update({ planner: e.target.value as Draft['planner'] })}>
-                  <option value="auto">Auto</option>
-                  <option value="model">Model only</option>
-                  <option value="rules">Keyword rules only</option>
-                </Select>
-              </Field>
-            )}
+            {!modelOpen && ' or '}
+            <Link to="/settings/models" className="ag-link">{modelOpen ? 'Connect a model in Settings' : 'connect one in Settings'}</Link>.
           </div>
-        </Panel>
+        )}
+
+        <div className="ag-create-suggestions" role="group" aria-label="Examples to start from">
+          {SUGGESTIONS.map((s) => (
+            <button key={s.label} type="button" className="ag-create-suggestion" onClick={() => applySuggestion(s.prompt)} title={s.prompt}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+
+        {/* In both modes: collapsed unless a non-default planner is set, so it is never hidden. */}
+        <details className="ag-create-advanced" open={draft.planner !== 'auto' ? true : undefined}>
+          <summary>Advanced options</summary>
+          <div className="ag-stack" style={{ paddingTop: 12 }}>
+            <Field
+              label="Planner"
+              htmlFor="ag-create-planner"
+              hint="Auto uses the model when one is chosen, otherwise keyword rules. There is no silent fallback: if the model fails, you see the error. Your default is in Settings → Defaults."
+            >
+              <Select id="ag-create-planner" value={draft.planner} onChange={(e) => update({ planner: e.target.value as Draft['planner'] })}>
+                <option value="auto">Auto</option>
+                <option value="model">Model only</option>
+                <option value="rules">Keyword rules only</option>
+              </Select>
+            </Field>
+            <div className="ag-small">
+              The framework, team, tools and permissions are set in the next stage: review the draft, or choose <b>Customize step by step</b> there.
+              {developer ? '' : ' Advanced mode also shows the specification and ids.'}
+            </div>
+          </div>
+        </details>
 
         {defaultsStatus === 'error' && (
           <div className="ag-small" role="status">
             Your new-agent defaults (Settings → Defaults) could not be loaded, so this draft starts without them.
           </div>
         )}
+        {plan.busy && (
+          <div className="ag-create-progress" role="status">
+            <Spinner />
+            {usesModel ? `Drafting your agent with ${draft.choice.model}. A local model can take a minute.` : 'Drafting your agent from keyword rules…'}
+          </div>
+        )}
         <InlineError error={plan.error} />
-        <div className="ag-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-          <Link to="/marketplace" style={{ color: tokens.accent, fontSize: 14 }}>
+        <div className="ag-create-foot">
+          <Link to="/marketplace" className="ag-link">
             Or start from a template <Icon name="arrow" size={12} />
           </Link>
-          <Button type="submit" variant="primary" disabled={!canSubmit}>
-            {plan.busy ? 'Drafting…' : defaultsStatus === 'loading' ? 'Loading your defaults…' : 'Draft my agent'} <Icon name="arrow" size={14} />
-          </Button>
         </div>
       </form>
     </Page>
@@ -264,7 +361,8 @@ function Wizard({ draft, update }: { draft: Draft; update: Update }) {
     clearDraft();
     toast('Agent created');
     void projects.reload();
-    navigate(`/projects/${agent.id}`);
+    // Use: straight to Chat when the agent can run now; otherwise its overview says what is next.
+    navigate(projectPath(agent.id, agent.runnable && agent.connection_id ? 'chat' : ''));
   });
 
   const identity = (
@@ -280,6 +378,7 @@ function Wizard({ draft, update }: { draft: Draft; update: Update }) {
 
   return (
     <Page width={980}>
+      <CreateStages current="review" />
       <div className="ag-eyebrow" style={{ marginBottom: 10 }}>Create an agent</div>
       <h1 ref={heading} tabIndex={-1} className="ag-h2" style={{ margin: '0 0 6px', outline: 'none' }}>
         {current.title}
@@ -341,7 +440,7 @@ function Wizard({ draft, update }: { draft: Draft; update: Update }) {
               Customize step by step
             </Button>
             <Button variant="primary" onClick={() => void create.run()} disabled={create.busy || !draft.name.trim()}>
-              {create.busy ? 'Creating…' : 'Create agent'}
+              {create.busy ? 'Creating…' : 'Approve and create'}
             </Button>
           </div>
         ) : (

@@ -44,7 +44,9 @@ jobs:
 
       - name: Install project + dev deps
         # The engine comes from this repository, not PyPI: the backend runs its agent runtime.
-        run: uv pip install --python .venv/bin/python -e "..[runtime]" -e ".[dev]"
+        # The optional MCP gateway (app/mcp) is installed too, so strict mypy checks it against
+        # the real SDK instead of failing on a missing import.
+        run: uv pip install --python .venv/bin/python -e "..[runtime]" -e ".[dev,mcp]"
 
       - name: Ruff
         run: .venv/bin/ruff check app tests

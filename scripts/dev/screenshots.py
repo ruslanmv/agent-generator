@@ -12,7 +12,7 @@ What it does:
      server.
   3. Drives Chromium (Playwright) through the Studio, including the Create flow with the
      model planner, and saves PNGs: the pipeline hero at 2x in light and dark, the other
-     desktop screens at 1x, the phone at 2x.
+     desktop screens at 1x, the phone (a chat and the navigation drawer) at 2x.
 
 Needs: Playwright with Chromium in the venv (`uv pip install playwright` and
 `python -m playwright install chromium`) and an OpenAI-compatible model server — by default
@@ -179,6 +179,7 @@ def seed(api: httpx.Client, base_url: str, model: str) -> dict:
     with open(ROOT / "README.md", "rb") as fh:
         check(api.post(f"/api/v1/agents/{doc['id']}/knowledge", files={"file": ("README.md", fh, "text/markdown")}))
 
+    conversations = []
     for messages in CHATS:
         conversation = None
         for message in messages:
@@ -191,6 +192,7 @@ def seed(api: httpx.Client, base_url: str, model: str) -> dict:
             print(f"  {done['status']} in {done['duration_ms']} ms, {len(done['citations'])} citations")
             if done["status"] != "succeeded":
                 sys.exit(f"chat run failed: {done.get('error')}")
+        conversations.append(conversation)
 
     print("· test lab")
     for name, text, assertions in TEST_CASES:
@@ -213,7 +215,7 @@ def seed(api: httpx.Client, base_url: str, model: str) -> dict:
     print(f"  {done['status']} in {done['duration_ms']} ms, usage {done.get('usage')}")
     if done["status"] != "succeeded":
         sys.exit(f"run failed: {done.get('error')}")
-    return {"connection": conn, "doc": doc, "run": done["id"]}
+    return {"connection": conn, "doc": doc, "run": done["id"], "conversations": conversations}
 
 
 def shoot(origin: str, out: Path, data: dict, model: str) -> None:
@@ -252,21 +254,28 @@ def shoot(origin: str, out: Path, data: dict, model: str) -> None:
         print("· screens")
         page = open_page("light", DESKTOP)
 
-        visit(page, "/create", "What would you like to automate?")
+        visit(page, "/create", "What would you like to build?")
         page.fill("#prompt", CREATE_PROMPT)
+        # The model choice folds into a "Model: …" chip: open it to choose, then fold it
+        # again so the picture shows the page as people first see it.
+        chip = page.get_by_role("button", name=re.compile(r"^Model:"))
+        if chip.get_attribute("aria-expanded") == "false":
+            chip.click()
         page.select_option("#mp-connection", data["connection"]["id"])
         page.locator("#mp-model").wait_for()
         if page.locator("select#mp-model").count():
             page.select_option("select#mp-model", model)
         else:
             page.fill("#mp-model", model)
+        if chip.get_attribute("aria-expanded") == "true":
+            chip.click()
         save(page, "create")
 
-        page.get_by_role("button", name=re.compile("Draft my agent")).click()
+        page.get_by_role("button", name=re.compile("Create agent")).click()
         page.get_by_role("heading", name="Review your agent").wait_for(timeout=600_000)
-        page.get_by_role("button", name="Create agent").wait_for()
+        page.get_by_role("button", name="Approve and create").wait_for()
         save(page, "review")
-        page.get_by_role("button", name="Create agent").click()
+        page.get_by_role("button", name="Approve and create").click()
         page.wait_for_url(re.compile(r".*/projects/[^/]+"), timeout=60_000)
 
         visit(page, "/projects", DOC_AGENT)
@@ -299,7 +308,7 @@ def shoot(origin: str, out: Path, data: dict, model: str) -> None:
         page.locator("table").wait_for()
         save(page, "history")
 
-        visit(page, f"/export/{doc_id}", "Project ZIP")
+        visit(page, f"/export/{doc_id}", "Unzip and follow README.md")
         save(page, "export")
 
         visit(page, "/marketplace", "Use this template")
@@ -311,14 +320,16 @@ def shoot(origin: str, out: Path, data: dict, model: str) -> None:
 
         pipeline(open_page("dark", HERO), "pipeline-dark")
 
+        # Phones pick conversations from the agent menu; open the latest one by its link.
         phone = open_page("light", PHONE)
-        phone.goto(f"{origin}/projects/{doc_id}/chat")
-        chats = phone.locator('select[aria-label="Chats"]')
-        chats.wait_for()
-        phone.wait_for_function("document.querySelector('select[aria-label=Chats]').options.length > 1")
-        chats.select_option(index=1)
+        phone.goto(f"{origin}/projects/{doc_id}/chat?c={data['conversations'][-1]}")
         phone.locator(".ag-answer").first.wait_for()
         save(phone, "mobile-chat")
+
+        # The navigation drawer, opened from the menu button over the same chat.
+        phone.get_by_role("button", name="Open navigation").click()
+        phone.locator("#ag-drawer").wait_for()
+        save(phone, "mobile-drawer")
         browser.close()
 
 

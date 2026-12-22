@@ -2,12 +2,16 @@
 // account-wide start page and mode for new devices (saved to the account). None of these
 // changes an agent or what the account may do.
 
+import { useState } from 'react';
 import { Icon } from '@/components/icons/Icon';
+import { Button } from '@/components/primitives/Button';
 import { Toggle } from '@/components/primitives/Toggle';
 import { InlineError } from '@/components/ui/feedback';
 import { Segmented } from '@/components/ui/forms';
 import { Panel } from '@/components/ui/layout';
+import { onboardingHidden, setOnboardingHidden } from '@/lib/onboarding';
 import { usePrefs, type Density, type ThemePref } from '@/lib/prefs';
+import { useSession } from '@/lib/session';
 import { ACCENTS } from '@/styles/tokens';
 import { tokens } from '@/styles/tokens';
 import { PreferencesGate, SettingRow } from './common';
@@ -29,13 +33,15 @@ export function GeneralSettings() {
             onChange={(v) => prefs.setDeveloper(v === 'developer')}
             options={[
               { id: 'simple', label: 'Simple' },
-              { id: 'developer', label: 'Developer' },
+              { id: 'developer', label: 'Advanced' },
             ]}
           />
           <div className="ag-small">
-            Simple mode explains agents in plain language. Developer mode also shows specifications, ids and hashes,
-            generated files, event traces and token counts. Both modes can reach every page; the mode never changes what you are allowed to do.
+            Simple mode explains agents in plain language and keeps the advanced tools one click away. Advanced mode shows every tool up
+            front, plus specifications, ids and hashes, generated files, event traces and token counts. Both modes can reach every page;
+            the mode never changes what you are allowed to do, or any setting.
           </div>
+          <OnboardingToggle />
         </div>
       </Panel>
 
@@ -51,11 +57,11 @@ export function GeneralSettings() {
                   onChange={(landing) => void update((p) => ({ ...p, ui: { ...p.ui, landing } }))}
                   options={[
                     { id: 'auto', label: 'Automatic' },
-                    { id: 'projects', label: 'Projects' },
-                    { id: 'create', label: 'Create' },
+                    { id: 'projects', label: 'My agents' },
+                    { id: 'create', label: 'New agent' },
                   ]}
                 />
-                <div className="ag-small" style={{ marginTop: 6 }}>Automatic opens Create until you have an agent, then Projects.</div>
+                <div className="ag-small" style={{ marginTop: 6 }}>Automatic opens New agent until you have an agent, then My agents.</div>
               </SettingRow>
               <SettingRow label="Mode on new devices" hint="Used the first time you sign in on a device; after that each device keeps its own choice.">
                 <Segmented<Mode>
@@ -64,7 +70,7 @@ export function GeneralSettings() {
                   onChange={(mode) => void update((p) => ({ ...p, ui: { ...p.ui, default_developer_mode: mode === 'developer' } }))}
                   options={[
                     { id: 'simple', label: 'Simple' },
-                    { id: 'developer', label: 'Developer' },
+                    { id: 'developer', label: 'Advanced' },
                   ]}
                 />
               </SettingRow>
@@ -138,6 +144,28 @@ export function GeneralSettings() {
           </SettingRow>
         </div>
       </Panel>
+    </div>
+  );
+}
+
+/** Show the getting-started checklist on My agents again after it was hidden. */
+function OnboardingToggle() {
+  const { user } = useSession();
+  const [hidden, setHidden] = useState(() => onboardingHidden(user?.id));
+  if (!user || !hidden) return null;
+  return (
+    <div className="ag-row ag-small" style={{ gap: 8, flexWrap: 'wrap' }}>
+      The getting-started checklist is hidden.
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => {
+          setOnboardingHidden(user.id, false);
+          setHidden(false);
+        }}
+      >
+        Show it on My agents
+      </Button>
     </div>
   );
 }

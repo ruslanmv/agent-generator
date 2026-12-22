@@ -7,6 +7,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { agents } from '@/api/endpoints';
 import type { AgentSummary } from '@/api/types';
 import { Icon } from '@/components/icons/Icon';
+import { GettingStarted } from '@/components/onboarding/GettingStarted';
 import { Button } from '@/components/primitives/Button';
 import { Input } from '@/components/primitives/Input';
 import { Pill } from '@/components/primitives/Pill';
@@ -16,6 +17,7 @@ import { Segmented, Select } from '@/components/ui/forms';
 import { Page, PageHeader } from '@/components/ui/layout';
 import { useToast } from '@/components/ui/Toast';
 import { timeAgo } from '@/lib/format';
+import { agentHome } from '@/lib/navigation';
 import { usePrefs } from '@/lib/prefs';
 import { useProjects } from '@/lib/project-context';
 import { useAsync } from '@/lib/useAsync';
@@ -127,14 +129,16 @@ export function AgentsPage() {
     <Page>
       <PageHeader
         eyebrow="Build"
-        title="Projects"
-        subtitle="Agents you created. Open one to chat with it, edit its pipeline, test it or export it."
+        title="My agents"
+        subtitle="Agents you created (your projects). Open one to chat with it, add documents, configure it or download its code."
         actions={
           <Button variant="primary" onClick={() => navigate('/create')}>
             <Icon name="plus" size={13} /> New agent
           </Button>
         }
       />
+
+      <GettingStarted />
 
       <div className="ag-row" style={{ gap: 10, flexWrap: 'wrap', marginBottom: 16, alignItems: 'center' }}>
         <div style={{ flex: '1 1 240px', maxWidth: 360 }}>
@@ -188,10 +192,10 @@ export function AgentsPage() {
         ) : (
           <EmptyState
             icon="agent"
-            title="No agents yet"
+            title="You haven't created an agent yet."
             action={
-              <div className="ag-row">
-                <Button variant="primary" onClick={() => navigate('/create')}>Create an agent</Button>
+              <div className="ag-row" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+                <Button variant="primary" onClick={() => navigate('/create')}>Create your first agent</Button>
                 <Button variant="ghost" onClick={() => navigate('/marketplace')}>Browse templates</Button>
               </div>
             }
@@ -267,7 +271,7 @@ function RowActions({ agent, onDuplicate, onDelete }: { agent: AgentSummary; onD
 function AgentCard({ agent, onDuplicate, onDelete }: { agent: AgentSummary; onDuplicate: () => void; onDelete: () => void }) {
   return (
     <div className="ag-card" style={{ position: 'relative' }}>
-      <Link to={`/projects/${agent.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+      <Link to={agentHome(agent)} style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
         <div className="ag-row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <span className="ag-h4" style={{ fontSize: 15 }}>{agent.name}</span>
           <Icon name="chev-r" size={14} stroke={tokens.muted} />
@@ -304,7 +308,7 @@ function AgentTable({ agents: rows, onDuplicate, onDelete }: { agents: AgentSumm
           {rows.map((agent) => (
             <tr key={agent.id}>
               <td style={{ minWidth: 180 }}>
-                <Link to={`/projects/${agent.id}`} style={{ fontWeight: 500, color: tokens.ink }}>
+                <Link to={agentHome(agent)} style={{ fontWeight: 500, color: tokens.ink }}>
                   {agent.name}
                 </Link>
                 {agent.description && (

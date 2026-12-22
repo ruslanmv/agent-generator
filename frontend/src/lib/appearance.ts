@@ -9,6 +9,8 @@ export type Density = 'comfortable' | 'compact';
 
 export const KEYS = {
   developer: 'ag.developer_mode',
+  /** "Advanced tools" navigation group: '1' open, '0' closed, absent: follow the mode. */
+  advancedNav: 'ag.nav_advanced_open',
   theme: 'ag.theme',
   density: 'ag.density',
   sidebar: 'ag.sidebar_collapsed',

@@ -30,7 +30,7 @@ export function WorkflowTab({ agent, onAgent }: AgentTabProps) {
         {developer ? (
           <SpecEdit agentId={agent.id} spec={spec} onAgent={onAgent} />
         ) : (
-          <div className="ag-small">Switch to Developer mode to see and edit the full specification, or open the Pipeline to edit the graph.</div>
+          <div className="ag-small">Switch to Advanced mode to see and edit the full specification, or open the Pipeline to edit the graph.</div>
         )}
       </div>
     </Page>

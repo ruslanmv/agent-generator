@@ -2,7 +2,8 @@
 
     .venv/Scripts/python.exe scripts/dev/mobile_touch.py --base http://127.0.0.1:4190 --out <dir>
 
-Checks: the More sheet and the search palette fit the screen at 320 px; on the pipeline
+Checks: the navigation drawer (opened by a tap on the menu button) and the search palette fit
+the screen at 320 px, and the drawer closes with a tap on the page; on the pipeline
 canvas a one-finger drag pans, a two-finger pinch zooms and a tap on a node opens its
 editor as a sheet that fits the screen. Nothing is saved or sent.
 """
@@ -51,18 +52,20 @@ def main() -> int:
         page.goto(args.base + "/projects")
         page.wait_for_load_state("networkidle")
 
-        # More sheet
-        page.get_by_role("button", name="More").tap()
+        # Navigation drawer (replaced the bottom bar and its More sheet)
+        page.get_by_role("button", name="Open navigation").tap()
         page.wait_for_timeout(400)
-        sheet = page.evaluate(FITS, "[role=dialog]")
-        page.screenshot(path=str(args.out / "320-more-sheet.png"))
-        check("More sheet fits a 320x568 screen", isinstance(sheet, dict) and sheet["fits"], sheet)
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(300)
-        check("More sheet closes with Escape", page.locator("[role=dialog]").count() == 0)
+        drawer = page.evaluate(FITS, "#ag-drawer")
+        page.screenshot(path=str(args.out / "320-drawer.png"))
+        check("Drawer fits a 320x568 screen", isinstance(drawer, dict) and drawer["fits"], drawer)
+        page.touchscreen.tap(310, 300)  # the dimmed page beside the drawer
+        page.wait_for_timeout(400)
+        check("Drawer closes with a tap on the page", page.evaluate("document.querySelector('#ag-drawer').dataset.open") == "false")
 
-        # Search palette
-        page.get_by_role("button", name=re.compile("search", re.I)).first.tap()
+        # Search palette (from the drawer)
+        page.get_by_role("button", name="Open navigation").tap()
+        page.wait_for_timeout(400)
+        page.locator("#ag-drawer").get_by_role("button", name=re.compile("search", re.I)).tap()
         page.wait_for_timeout(400)
         page.keyboard.type("travel")
         page.wait_for_timeout(400)

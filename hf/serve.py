@@ -55,7 +55,9 @@ def configure_huggingface_signin() -> bool:
 
     Hugging Face injects ``OAUTH_CLIENT_ID`` and ``OPENID_PROVIDER_URL``. The token
     exchange uses PKCE only; Hugging Face documents the client secret as deprecated
-    for it, so ``OAUTH_CLIENT_SECRET`` is not used.
+    for it, so ``OAUTH_CLIENT_SECRET`` is not used. ``OAUTH_SCOPES`` lists the scopes the
+    app may request (``hf_oauth_scopes`` in the metadata adds to openid and profile):
+    with ``inference-api`` among them, signed-in users may "Connect Hugging Face models".
     """
     client_id = os.environ.get("OAUTH_CLIENT_ID", "").strip()
     if not client_id:
@@ -65,6 +67,8 @@ def configure_huggingface_signin() -> bool:
         raise PreviewConfigurationError("The Space's OAuth app configuration is not valid.")
     os.environ.setdefault("AG_HF_OAUTH_CLIENT_ID", client_id)
     os.environ.setdefault("AG_HF_OAUTH_PROVIDER_URL", provider)
+    if "inference-api" in os.environ.get("OAUTH_SCOPES", "").split():
+        os.environ.setdefault("AG_HF_OAUTH_INFERENCE", "true")
     return True
 
 

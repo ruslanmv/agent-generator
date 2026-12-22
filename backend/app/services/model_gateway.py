@@ -147,6 +147,10 @@ async def resolve_connection(
     row = await get_connection_row(session, owner_id, connection_id)
     if row.kind == "ollabridge" and row.base_url == operator_ollabridge_url(settings):
         base_url = row.base_url  # the operator's own OllaBridge server, trusted like managed
+    elif row.kind == "huggingface" and row.base_url == str(
+        normalize_base_url(settings.hf_inference_base_url)
+    ):
+        base_url = row.base_url  # the operator-configured Inference Providers router
     else:
         # Re-validated on every use: the address may have changed since it was saved.
         base_url = await validate_model_url(row.base_url, settings)

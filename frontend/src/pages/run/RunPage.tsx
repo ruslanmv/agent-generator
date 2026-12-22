@@ -464,19 +464,10 @@ function RunConsole({ agent, reload }: { agent: Agent; reload: () => void }) {
   );
 }
 
-/** An API error with its code and request id, so it can be reported. */
+/** An API error; its code and request id are under "Technical details", so it can be reported. */
 function ApiProblem({ error }: { error: unknown }) {
   if (!error) return null;
-  return (
-    <div>
-      <InlineError error={error} />
-      {isApiError(error) && error.requestId && (
-        <div className="ag-small ag-mono" style={{ marginTop: 2 }}>
-          request id {error.requestId}
-        </div>
-      )}
-    </div>
-  );
+  return <InlineError error={error} />;
 }
 
 const DOT: Record<StepStatus, string> = {

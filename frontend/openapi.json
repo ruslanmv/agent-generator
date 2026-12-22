@@ -928,7 +928,7 @@
           "providers"
         ],
         "summary": "List Models",
-        "description": "Ask the endpoint which models it offers.",
+        "description": "Ask the endpoint which models it offers (Hugging Face: recommended ones first).",
         "operationId": "list_models_api_v1_providers__connection_id__models_get",
         "parameters": [
           {
@@ -5484,7 +5484,8 @@
               "managed",
               "api_key",
               "local",
-              "ollabridge"
+              "ollabridge",
+              "huggingface"
             ],
             "title": "Kind"
           },
@@ -9156,6 +9157,23 @@
           "ollabridge_available": {
             "type": "boolean",
             "title": "Ollabridge Available"
+          },
+          "huggingface_models_available": {
+            "type": "boolean",
+            "title": "Huggingface Models Available",
+            "default": false
+          },
+          "huggingface_router_url": {
+            "type": "string",
+            "title": "Huggingface Router Url"
+          },
+          "huggingface_recommended": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Huggingface Recommended",
+            "default": []
           }
         },
         "type": "object",
@@ -9163,7 +9181,8 @@
           "connections",
           "managed_available",
           "local_allowed",
-          "ollabridge_available"
+          "ollabridge_available",
+          "huggingface_router_url"
         ],
         "title": "ProvidersOut"
       },

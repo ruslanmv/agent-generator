@@ -95,7 +95,9 @@ _RESEARCH_ASSISTANT: dict[str, Any] = {
         "Reads public web pages you point it to",
         "Writes a structured briefing with a list of sources",
     ],
-    "setup": ["Needs network access. Search covers Wikipedia; it is not a general web search engine."],
+    "setup": [
+        "Needs network access. Search covers Wikipedia; it is not a general web search engine."
+    ],
     "example_inputs": [
         "Give me a briefing on solid-state batteries.",
         "What is the history of the Hanseatic League?",
@@ -214,7 +216,11 @@ _SUPPORT_ASSISTANT: dict[str, Any] = {
         ],
         "tools": [
             *_tools("knowledge_search", "read_document"),
-            {"id": "escalate", "template": "send_webhook", "inputs": {"url_env": "AGENT_WEBHOOK_URL"}},
+            {
+                "id": "escalate",
+                "template": "send_webhook",
+                "inputs": {"url_env": "AGENT_WEBHOOK_URL"},
+            },
         ],
         "knowledge": {"enabled": True, "top_k": 4},
         "permissions": {"network": True, "external_write": True, "require_approval": ["escalate"]},
@@ -281,7 +287,8 @@ _DATA_ANALYST: dict[str, Any] = {
 
 #: Listed in the order they are offered. The first is the reference template.
 STARTER_TEMPLATES: dict[str, dict[str, Any]] = {
-    t["id"]: t for t in (_DOCUMENT_ASSISTANT, _RESEARCH_ASSISTANT, _SUPPORT_ASSISTANT, _DATA_ANALYST)
+    t["id"]: t
+    for t in (_DOCUMENT_ASSISTANT, _RESEARCH_ASSISTANT, _SUPPORT_ASSISTANT, _DATA_ANALYST)
 }
 
 
@@ -289,7 +296,9 @@ def _requirements(spec: dict[str, Any]) -> dict[str, Any]:
     tools = []
     for entry in spec["tools"]:
         definition = TOOL_CATALOG[entry["template"]]
-        approval = definition.requires_approval or entry["id"] in spec["permissions"]["require_approval"]
+        approval = (
+            definition.requires_approval or entry["id"] in spec["permissions"]["require_approval"]
+        )
         tools.append(
             {
                 "id": entry["id"],

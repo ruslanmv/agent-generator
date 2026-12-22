@@ -1,8 +1,9 @@
 """Model connections and their diagnostics.
 
 A connection is an OpenAI-compatible endpoint: the operator's managed endpoint, the
-user's own endpoint + API key, or a local model (Ollama and similar). Keys are stored
-in the secrets backend and never returned.
+user's own endpoint + API key, a local model (Ollama and similar), an OllaBridge pairing,
+or Hugging Face Inference Providers connected through Hugging Face (kind ``huggingface``,
+see ``app.services.hf_models``). Keys are stored in the secrets backend and never returned.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from app.errors import ApiError
 from app.secrets import delete_scope, get_secrets_backend, provider_scope
 from app.security.deps import get_current_user
 from app.security.ratelimit import limiter
-from app.services import analytics, model_gateway
+from app.services import analytics, hf_models, model_gateway
 from app.settings import Settings, get_settings
 
 router = APIRouter(prefix="/api/v1/providers", tags=["providers"])
@@ -56,7 +57,7 @@ class DiagnosticsOut(BaseModel):
 class ConnectionOut(BaseModel):
     id: str
     name: str
-    kind: Literal["managed", "api_key", "local", "ollabridge"]
+    kind: Literal["managed", "api_key", "local", "ollabridge", "huggingface"]
     base_url: str | None
     default_model: str | None
     has_key: bool
@@ -72,6 +73,12 @@ class ProvidersOut(BaseModel):
     #: Whether this server may connect to models on private/local addresses.
     local_allowed: bool
     ollabridge_available: bool
+    #: "Connect Hugging Face models" is offered (the OAuth app grants ``inference-api``).
+    huggingface_models_available: bool = False
+    #: The Inference Providers router, for adding it by hand with your own token.
+    huggingface_router_url: str
+    #: Recommended Hugging Face models (listed first when the router offers them).
+    huggingface_recommended: list[str] = []
 
 
 class ConnectionIn(BaseModel):
@@ -112,7 +119,8 @@ def _out(row: ProviderConnection) -> ConnectionOut:
         base_url=row.base_url,
         default_model=row.default_model,
         has_key=row.has_key,
-        editable=True,
+        # A Hugging Face connection changes only by reconnecting (or is deleted).
+        editable=row.kind != hf_models.KIND,
         last_test=DiagnosticsOut(**row.last_test) if row.last_test else None,
     )
 
@@ -147,6 +155,9 @@ async def list_connections(
         managed_available=managed is not None,
         local_allowed=settings.private_model_urls_allowed,
         ollabridge_available=settings.ollabridge_url is not None,
+        huggingface_models_available=settings.huggingface_models_enabled,
+        huggingface_router_url=hf_models.router_url(settings),
+        huggingface_recommended=list(settings.hf_inference_models),
     )
 
 
@@ -182,6 +193,13 @@ async def update_connection(
     connection_id: str, body: ConnectionPatch, user: CurrentUser, session: Db
 ) -> ConnectionOut:
     row = await model_gateway.get_connection_row(session, user.id, connection_id)
+    if row.kind == hf_models.KIND and (body.base_url is not None or body.api_key is not None):
+        raise ApiError(
+            409,
+            "connection_managed_by_huggingface",
+            "This connection's address and access come from Hugging Face. "
+            "Reconnect Hugging Face to renew it, or delete the connection.",
+        )
     if body.name is not None:
         row.name = body.name.strip()
     if body.base_url is not None:
@@ -219,9 +237,13 @@ async def delete_connection(connection_id: str, user: CurrentUser, session: Db) 
 
 @router.get("/{connection_id}/models", response_model=ModelsOut)
 async def list_models(connection_id: str, user: CurrentUser, session: Db) -> ModelsOut:
-    """Ask the endpoint which models it offers."""
+    """Ask the endpoint which models it offers (Hugging Face: recommended ones first)."""
     connection = await model_gateway.resolve_connection(session, user.id, connection_id)
-    return ModelsOut(models=await model_gateway.list_models(connection))
+    models = await model_gateway.list_models(connection)
+    settings = get_settings()
+    if connection.kind == hf_models.KIND or hf_models.is_router(connection.base_url, settings):
+        models = hf_models.rank_models(models, settings)
+    return ModelsOut(models=models)
 
 
 @router.post("/test", response_model=DiagnosticsOut)
@@ -246,6 +268,9 @@ async def test_connection(body: TestIn, user: CurrentUser, session: Db) -> Diagn
     report: dict[str, Any] = await model_gateway.diagnose(
         base_url, api_key, (body.model or "").strip() or None
     )
+    settings = get_settings()
+    if hf_models.is_router(base_url, settings):
+        report["models"] = hf_models.rank_models(report["models"], settings)
     if body.connection_id and body.connection_id != model_gateway.MANAGED_ID:
         row = await model_gateway.get_connection_row(session, user.id, body.connection_id)
         row.last_test = {**report, "models": report["models"][:50]}
