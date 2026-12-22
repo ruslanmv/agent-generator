@@ -149,7 +149,9 @@ def _parse_prompted_call(content: str, tool_ids: list[str]) -> ToolCall | None:
                 id=f"prompted_{abs(hash(text)) % 10**8}",
                 name=str(value["tool"]),
                 arguments=arguments if isinstance(arguments, dict) else {},
-                parse_error="" if isinstance(arguments, dict) else "arguments must be a JSON object",
+                parse_error=(
+                    "" if isinstance(arguments, dict) else "arguments must be a JSON object"
+                ),
             )
         break
     return None
@@ -220,7 +222,9 @@ class TaskExecutor:
         agent_id = str(task.get("agent_id"))
         agent = self._agents.get(agent_id)
         if agent is None:
-            raise RunError("invalid_spec", f"Task '{task_id}' references unknown agent '{agent_id}'.")
+            raise RunError(
+                "invalid_spec", f"Task '{task_id}' references unknown agent '{agent_id}'."
+            )
         self._sink.emit(
             "task_started",
             task_id=task_id,
