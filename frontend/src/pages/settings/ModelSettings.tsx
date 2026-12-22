@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { apiUrl, SESSION_IN_COOKIES } from '@/api/client';
 import { ollabridge, providers } from '@/api/endpoints';
 import type { Connection, Diagnostics, LocalGateway } from '@/api/types';
 import { connectionLabel } from '@/lib/format';
@@ -52,7 +53,9 @@ function presetsFor(hf: HuggingFaceInfo): Preset[] {
 
 const HF_PRICING = 'https://huggingface.co/docs/inference-providers/pricing';
 const HF_TOKENS = 'https://huggingface.co/settings/tokens';
-const HF_CONNECT = '/api/v1/auth/huggingface/models/connect';
+// Consent starts with a top-level visit to this API page, which needs the signed-in user
+// from the session cookie: see SESSION_IN_COOKIES.
+const HF_CONNECT = apiUrl('/api/v1/auth/huggingface/models/connect');
 
 const sameUrl = (a: string, b: string) => a.trim().replace(/\/+$/, '') === b.trim().replace(/\/+$/, '');
 
@@ -109,7 +112,7 @@ export function ModelSettings() {
               <ConnectionRow
                 key={c.id}
                 connection={c}
-                canReconnect={list.data!.huggingface_models_available}
+                canReconnect={list.data!.huggingface_models_available && SESSION_IN_COOKIES}
                 onEdit={() => setEditing(c)}
                 onDelete={() => setToDelete(c)}
                 onTested={list.reload}
@@ -786,18 +789,28 @@ function HuggingFacePanel({ hf, connection, onDelete }: { hf: HuggingFaceInfo; c
             <Pill variant="ok">connected</Pill>
             <span style={{ fontSize: 14 }}>{connection.name}</span>
             <span className="ag-grow" />
-            <a className="ag-btn ag-btn-ghost ag-btn-sm" href={HF_CONNECT}>
-              Reconnect
-            </a>
+            {SESSION_IN_COOKIES && (
+              <a className="ag-btn ag-btn-ghost ag-btn-sm" href={HF_CONNECT}>
+                Reconnect
+              </a>
+            )}
             <Button size="sm" variant="ghost" onClick={() => onDelete(connection)}>
               Disconnect
             </Button>
           </div>
         ) : (
-          <div>
-            <a className="ag-btn ag-btn-primary ag-btn-sm" href={HF_CONNECT}>
-              Connect Hugging Face models
-            </a>
+          SESSION_IN_COOKIES && (
+            <div>
+              <a className="ag-btn ag-btn-primary ag-btn-sm" href={HF_CONNECT}>
+                Connect Hugging Face models
+              </a>
+            </div>
+          )
+        )}
+        {!SESSION_IN_COOKIES && (
+          <div className="ag-small">
+            {connection ? 'Reconnect' : 'Connect'} from the web app: open this server in a browser, sign in with the same account and use this panel
+            there. The connection then shows here too.
           </div>
         )}
         {connection && (

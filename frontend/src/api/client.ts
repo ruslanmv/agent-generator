@@ -16,6 +16,14 @@ const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 const USES_TOKENS = API_BASE !== '';
 const REFRESH_KEY = 'ag.refresh_token';
 
+/**
+ * Whether the session lives in this browser's cookies (the web app, served with its API).
+ * Desktop and mobile shells hold a bearer token instead, which a plain link to an API page
+ * cannot carry: flows that start with such a link and need the signed-in user (connecting
+ * Hugging Face models) are offered only when this is true.
+ */
+export const SESSION_IN_COOKIES = !USES_TOKENS;
+
 export function apiUrl(path: string): string {
   return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 }
