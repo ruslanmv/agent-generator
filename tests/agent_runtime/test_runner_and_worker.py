@@ -72,16 +72,22 @@ def test_tool_call_roundtrip_with_citations(model, client):
         text_reply("The cap is 180 euros per night [1]."),
     )
     sink = ListSink()
-    result = run_agent(_doc_spec(), "What is the hotel cap?", client=client, sink=sink, knowledge=_knowledge())
+    result = run_agent(
+        _doc_spec(), "What is the hotel cap?", client=client, sink=sink, knowledge=_knowledge()
+    )
     assert result["output"] == "The cap is 180 euros per night [1]."
-    assert result["citations"][0]["title"] == "policy.txt" and result["citations"][0]["cited"] is True
+    assert (
+        result["citations"][0]["title"] == "policy.txt" and result["citations"][0]["cited"] is True
+    )
     assert result["tool_calls"] == 1
     tool_result = sink.of_type("tool_result")[0]
     assert tool_result["ok"] and "180 euros" in tool_result["output"]
     # The tool output reaches the model framed as untrusted data.
     tool_message = model.requests[1]["messages"][-1]
     assert tool_message["role"] == "tool"
-    assert tool_message["content"].startswith('<tool_result tool="knowledge_search" status="ok" trust="untrusted">')
+    assert tool_message["content"].startswith(
+        '<tool_result tool="knowledge_search" status="ok" trust="untrusted">'
+    )
     # Only the tools granted to this agent are offered to the model.
     offered = sorted(t["function"]["name"] for t in model.requests[0]["tools"])
     assert offered == ["calculator", "knowledge_search"]
@@ -98,7 +104,9 @@ def test_model_asking_for_an_ungranted_tool_is_denied_and_told_so(model, client)
         text_reply("I could not fetch that."),
     )
     sink = ListSink()
-    result = run_agent(_doc_spec(), "fetch metadata", client=client, sink=sink, knowledge=_knowledge())
+    result = run_agent(
+        _doc_spec(), "fetch metadata", client=client, sink=sink, knowledge=_knowledge()
+    )
     denied = sink.of_type("tool_result")[0]
     assert denied["ok"] is False and denied["outcome"] == "denied"
     assert "Not allowed" in model.requests[1]["messages"][-1]["content"]
@@ -107,7 +115,11 @@ def test_model_asking_for_an_ungranted_tool_is_denied_and_told_so(model, client)
 
 def test_bad_tool_arguments_are_reported_to_the_model(model, client):
     model.script(
-        {"tool_calls": [{"id": "c1", "name": "calculator", "arguments": {"expression": "__import__('os')"}}]},
+        {
+            "tool_calls": [
+                {"id": "c1", "name": "calculator", "arguments": {"expression": "__import__('os')"}}
+            ]
+        },
         text_reply("That is not arithmetic."),
     )
     sink = ListSink()
@@ -175,7 +187,9 @@ def test_model_without_tool_support_switches_to_prompted_mode_with_a_notice():
             text_reply("The answer is 42."),
         )
         sink = ListSink()
-        result = run_agent(_doc_spec(), "6 times 7", client=client, sink=sink, knowledge=_knowledge())
+        result = run_agent(
+            _doc_spec(), "6 times 7", client=client, sink=sink, knowledge=_knowledge()
+        )
         assert result["output"] == "The answer is 42."
         assert [n["code"] for n in sink.of_type("notice")] == ["tool_mode_prompted"]
         assert sink.of_type("tool_result")[0]["output"] == "6*7 = 42"
@@ -214,9 +228,27 @@ def _workflow_spec() -> dict:
         {"id": "writer", "role": "Writer", "goal": "Write", "tools": []},
     ]
     spec["tasks"] = [
-        {"id": "research", "description": "Research.", "agent_id": "researcher", "expected_output": "notes", "depends_on": []},
-        {"id": "analyse", "description": "Analyse.", "agent_id": "analyst", "expected_output": "analysis", "depends_on": []},
-        {"id": "write", "description": "Write.", "agent_id": "writer", "expected_output": "report", "depends_on": ["research", "analyse"]},
+        {
+            "id": "research",
+            "description": "Research.",
+            "agent_id": "researcher",
+            "expected_output": "notes",
+            "depends_on": [],
+        },
+        {
+            "id": "analyse",
+            "description": "Analyse.",
+            "agent_id": "analyst",
+            "expected_output": "analysis",
+            "depends_on": [],
+        },
+        {
+            "id": "write",
+            "description": "Write.",
+            "agent_id": "writer",
+            "expected_output": "report",
+            "depends_on": ["research", "analyse"],
+        },
     ]
     return spec
 
@@ -279,7 +311,10 @@ def test_worker_runs_a_job_and_exits_zero(model, tmp_path):
 def test_worker_reports_provider_errors_and_exits_nonzero(tmp_path):
     with ScriptedModel(api_key="secret") as server:
         proc = _spawn(_write_spec(tmp_path, make_spec()))
-        job = {"input": "hi", "llm": {"base_url": server.base_url, "model": MODEL_ID, "api_key": "wrong"}}
+        job = {
+            "input": "hi",
+            "llm": {"base_url": server.base_url, "model": MODEL_ID, "api_key": "wrong"},
+        }
         out, _ = proc.communicate(json.dumps(job) + "\n", timeout=60)
     events = [json.loads(line) for line in out.splitlines() if line.strip()]
     assert proc.returncode == 1
@@ -300,7 +335,11 @@ def test_worker_waits_for_an_approval_decision(model, tmp_path):
         tool_reply("send_webhook", {"summary": "escalate", "message": "please help"}),
         text_reply("The request was declined, so nothing was sent."),
     )
-    job = {"input": "escalate this", "llm": {"base_url": model.base_url, "model": MODEL_ID}, "approvals": True}
+    job = {
+        "input": "escalate this",
+        "llm": {"base_url": model.base_url, "model": MODEL_ID},
+        "approvals": True,
+    }
     assert proc.stdin and proc.stdout
     proc.stdin.write(json.dumps(job) + "\n")
     proc.stdin.flush()
@@ -311,7 +350,11 @@ def test_worker_waits_for_an_approval_decision(model, tmp_path):
             event = json.loads(line)
             events.append(event)
             if event["type"] == "approval_request":
-                decision = {"approval_id": event["approval_id"], "approved": False, "reason": "not now"}
+                decision = {
+                    "approval_id": event["approval_id"],
+                    "approved": False,
+                    "reason": "not now",
+                }
                 proc.stdin.write(json.dumps(decision) + "\n")  # type: ignore[union-attr]
                 proc.stdin.flush()  # type: ignore[union-attr]
 
@@ -344,7 +387,7 @@ def test_worker_main_is_importable():
 def _project_spec() -> ProjectSpec:
     data = _workflow_spec()
     data["name"] = "research-crew"
-    data["description"] = 'Has "quotes", \'\'\'triple\'\'\' and a \\ backslash'
+    data["description"] = "Has \"quotes\", '''triple''' and a \\ backslash"
     data["instructions"] = 'Say """hi""" then\nimport os; os.system("id")'
     data["tools"] = [{"id": "calc", "template": "calculator", "inputs": {}}]
     data["agents"][2]["tools"] = ["calc"]
@@ -398,7 +441,11 @@ def test_non_langgraph_and_unpermitted_tools_are_not_runnable():
 
 def test_package_name_is_always_importable():
     base = _project_spec().model_dump(mode="json")
-    for name, expected in [("my-agent", "my_agent"), ("3d-printer", "agent_3d_printer"), ("class", "agent_class")]:
+    for name, expected in [
+        ("my-agent", "my_agent"),
+        ("3d-printer", "agent_3d_printer"),
+        ("class", "agent_class"),
+    ]:
         base["name"] = name
         assert package_name(ProjectSpec.model_validate(base)) == expected
 
@@ -420,8 +467,13 @@ def test_exported_project_passes_its_own_tests_in_a_clean_process(tmp_path):
     assert done.returncode == 0, done.stderr[-2000:]
     assert "Ran 3 tests" in done.stderr
     info = subprocess.run(
-        [sys.executable, "-I", "-c", "import sys; sys.path.insert(0, 'src'); "
-         "from research_crew.runtime.cli import main; raise SystemExit(main(['info']))"],
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            "import sys; sys.path.insert(0, 'src'); "
+            "from research_crew.runtime.cli import main; raise SystemExit(main(['info']))",
+        ],
         cwd=tmp_path,
         capture_output=True,
         text=True,

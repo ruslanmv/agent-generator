@@ -190,9 +190,7 @@ class ToolBox:
         if definition.network and not self._permissions.get("network"):
             raise PermissionDenied(f"'{tool_id}' needs network access, which is not granted.")
         if definition.writes and not self._permissions.get("external_write"):
-            raise PermissionDenied(
-                f"'{tool_id}' changes external systems, which is not granted."
-            )
+            raise PermissionDenied(f"'{tool_id}' changes external systems, which is not granted.")
         return definition
 
     def execute(

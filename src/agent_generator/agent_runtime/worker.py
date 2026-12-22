@@ -86,7 +86,9 @@ def main(argv: list[str] | None = None) -> int:
             llm.get("api_key") or None,
             timeout=float(llm.get("timeout") or 120),
         )
-        knowledge = KnowledgeIndex.load(job["knowledge_index"]) if job.get("knowledge_index") else None
+        knowledge = (
+            KnowledgeIndex.load(job["knowledge_index"]) if job.get("knowledge_index") else None
+        )
         run_agent(
             spec,
             str(job.get("input") or ""),

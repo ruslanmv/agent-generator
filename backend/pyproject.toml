@@ -10,7 +10,11 @@ requires-python = ">=3.11"
 dependencies = [
   # The generation engine and the agent runtime the workers execute.
   "agent-generator[runtime] >=0.2.0",
-  "fastapi[standard] >=0.115,<1",
+  # Same range as backend/Dockerfile and hf/requirements.txt. Newer FastAPI runs the teardown of
+  # `yield` dependencies after the response is sent, so get_session commits after the client
+  # has its answer; with SQLite's single writer the audit write then waits out busy_timeout
+  # and is lost. Moving past 0.116 needs get_session to commit before the response.
+  "fastapi[standard] >=0.115,<0.117",
   "uvicorn[standard] >=0.32,<1",
   "pydantic >=2.9,<3",
   "pydantic-settings >=2.6,<3",

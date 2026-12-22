@@ -221,7 +221,9 @@ class ChatClient:
             method="POST" if payload is not None else "GET",
         )
         try:
-            return urllib.request.urlopen(request, timeout=self.timeout)  # noqa: S310 - http(s) only
+            return urllib.request.urlopen(
+                request, timeout=self.timeout
+            )  # noqa: S310 - http(s) only
         except urllib.error.HTTPError as exc:
             body = ""
             try:
@@ -372,7 +374,9 @@ class ChatClient:
         for index, raw in enumerate(message.get("tool_calls") or []):
             fn = (raw or {}).get("function") or {}
             result.tool_calls.append(
-                _make_tool_call(raw.get("id") or f"call_{index}", fn.get("name"), fn.get("arguments"))
+                _make_tool_call(
+                    raw.get("id") or f"call_{index}", fn.get("name"), fn.get("arguments")
+                )
             )
         return result
 

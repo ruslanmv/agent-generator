@@ -167,7 +167,10 @@ def _requirements(spec: ProjectSpec) -> str:
 
 
 def _constraints() -> str:
-    lines = ["# Versions this agent's runtime was tested with.", "# pip install -c constraints.txt ."]
+    lines = [
+        "# Versions this agent's runtime was tested with.",
+        "# pip install -c constraints.txt .",
+    ]
     lines += [f"{name}=={version}" for name, version in sorted(TESTED_DEPENDENCIES.items())]
     return "\n".join(lines) + "\n"
 
@@ -247,7 +250,9 @@ PDF files need the optional extra: `pip install ".[pdf]"`.
 """
     secrets = ""
     if credentials:
-        secrets = "\nThis agent's tools also need: " + ", ".join(f"`{c}`" for c in credentials) + ".\n"
+        secrets = (
+            "\nThis agent's tools also need: " + ", ".join(f"`{c}`" for c in credentials) + ".\n"
+        )
     return f"""# {spec.name}
 
 {spec.description}
@@ -487,13 +492,13 @@ def build_runtime_project(spec: ProjectSpec) -> ArtifactBundle:
                 syntax_errors.append(
                     ValidationIssue(level="error", message=f"{path}: line {exc.lineno}: {exc.msg}")
                 )
-    checks.append(
-        {"name": "python syntax", "status": "failed" if syntax_errors else "passed"}
-    )
+    checks.append({"name": "python syntax", "status": "failed" if syntax_errors else "passed"})
     secret_leaks = [
         path for path, content in files.items() if path == ".env.example" and _has_values(content)
     ]
-    checks.append({"name": "no credentials in output", "status": "failed" if secret_leaks else "passed"})
+    checks.append(
+        {"name": "no credentials in output", "status": "failed" if secret_leaks else "passed"}
+    )
 
     bundle = ArtifactBundle(
         files=[

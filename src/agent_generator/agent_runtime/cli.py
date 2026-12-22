@@ -1,9 +1,9 @@
 """Command line for an exported agent.
 
-    python -m <package> run "your question"
-    python -m <package> chat
-    python -m <package> ingest ./docs/handbook.pdf ./data/sales.csv
-    python -m <package> info
+python -m <package> run "your question"
+python -m <package> chat
+python -m <package> ingest ./docs/handbook.pdf ./data/sales.csv
+python -m <package> info
 """
 
 from __future__ import annotations
@@ -47,7 +47,10 @@ def _printer(verbose: bool) -> CallbackSink:
         elif kind == "message":
             sys.stdout.write("\n")
         elif kind == "tool_call":
-            print(f"\n  → {event['tool']} {json.dumps(event['arguments'], ensure_ascii=False)}", file=sys.stderr)
+            print(
+                f"\n  → {event['tool']} {json.dumps(event['arguments'], ensure_ascii=False)}",
+                file=sys.stderr,
+            )
         elif kind == "tool_result" and (verbose or not event["ok"]):
             mark = "ok" if event["ok"] else event.get("outcome", "error")
             print(f"  ← {event['tool']} [{mark}] {event['output'][:300]}", file=sys.stderr)
@@ -68,7 +71,9 @@ def _ask_approval(request: dict[str, Any]) -> tuple[bool, str]:
     return answer in ("y", "yes"), ""
 
 
-def _execute(spec: dict[str, Any], text: str, history: list[dict[str, str]], verbose: bool) -> dict[str, Any]:
+def _execute(
+    spec: dict[str, Any], text: str, history: list[dict[str, str]], verbose: bool
+) -> dict[str, Any]:
     env = resolve_environment()
     client = model_settings(spec, env).client()
     knowledge = KnowledgeIndex.load(INDEX_PATH) if INDEX_PATH.exists() else None
@@ -138,7 +143,9 @@ def cmd_ingest(args: argparse.Namespace, _spec: dict[str, Any]) -> int:
     for raw in args.paths:
         path = Path(raw)
         if path.is_dir():
-            paths.extend(p for p in sorted(path.rglob("*")) if p.suffix.lower() in SUPPORTED_EXTENSIONS)
+            paths.extend(
+                p for p in sorted(path.rglob("*")) if p.suffix.lower() in SUPPORTED_EXTENSIONS
+            )
         else:
             paths.append(path)
     failed = 0
@@ -158,7 +165,11 @@ def cmd_ingest(args: argparse.Namespace, _spec: dict[str, Any]) -> int:
         if name in names:
             chunks = [c for c in chunks if c.document != name]
         names.add(name)
-        new = chunk_segments(segments, doc_id="doc-" + hashlib.sha256(name.encode("utf-8")).hexdigest()[:10], document=name)
+        new = chunk_segments(
+            segments,
+            doc_id="doc-" + hashlib.sha256(name.encode("utf-8")).hexdigest()[:10],
+            document=name,
+        )
         chunks.extend(new)
         if extension_of(name) == ".csv":
             FILES_DIR.mkdir(parents=True, exist_ok=True)
@@ -203,7 +214,9 @@ def main(argv: list[str] | None = None) -> int:
             reconfigure(encoding="utf-8", errors="replace")
     try:
         spec = load_spec(args.spec)
-        handler = {"run": cmd_run, "chat": cmd_chat, "ingest": cmd_ingest, "info": cmd_info}[args.command]
+        handler = {"run": cmd_run, "chat": cmd_chat, "ingest": cmd_ingest, "info": cmd_info}[
+            args.command
+        ]
         return handler(args, spec)
     except (LLMError, RunError) as exc:
         print(f"\nerror [{exc.code}]: {exc.message}", file=sys.stderr)

@@ -8,13 +8,12 @@ import { runs } from '@/api/endpoints';
 import type { Agent, Conversation } from '@/api/types';
 import { Icon } from '@/components/icons/Icon';
 import { InlineError, Spinner } from '@/components/ui/feedback';
+import { RECENT_CONVERSATIONS, shortConversationList } from '@/lib/conversation-list';
 import { timeAgo } from '@/lib/format';
 import { destination, destinationPath, PROJECT_TABS, projectPath, type DestinationId } from '@/lib/navigation';
 import { usePrefs } from '@/lib/prefs';
 
 const ACTIONS: DestinationId[] = ['run', 'pipeline', 'test', 'export', 'runtime'];
-/** How many recent conversations the panel lists. */
-const RECENT_CONVERSATIONS = 15;
 
 export function AgentTitleMenu({ agent }: { agent: Agent }) {
   const location = useLocation();
@@ -25,6 +24,9 @@ export function AgentTitleMenu({ agent }: { agent: Agent }) {
     error: null,
     data: null,
   });
+  // Phones have no other conversation picker, so every conversation the server returns
+  // stays one tap away: the list is short until "Show all" is chosen.
+  const [showAll, setShowAll] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const canChat = agent.runnable && Boolean(agent.connection_id);
@@ -39,6 +41,7 @@ export function AgentTitleMenu({ agent }: { agent: Agent }) {
   useEffect(() => {
     if (!open || !canChat) return;
     let active = true;
+    setShowAll(false);
     setConversations((c) => ({ ...c, loading: true, error: null }));
     runs
       .conversations(agent.id)
@@ -72,6 +75,14 @@ export function AgentTitleMenu({ agent }: { agent: Agent }) {
   }, [open]);
 
   const current = PROJECT_TABS.find((t) => t.path === tab);
+  const chats = conversations.data ?? [];
+  const { listed, hidden } = shortConversationList(chats, currentConversation, showAll);
+
+  const revealAll = () => {
+    setShowAll(true);
+    // Keep the keyboard where the new rows start.
+    requestAnimationFrame(() => panel.current?.querySelectorAll<HTMLElement>('.ag-agent-menu-chat')[RECENT_CONVERSATIONS]?.focus());
+  };
 
   return (
     <>
@@ -138,7 +149,7 @@ export function AgentTitleMenu({ agent }: { agent: Agent }) {
                   </div>
                 )}
                 {conversations.data?.length === 0 && <div className="ag-small" style={{ padding: '6px 10px' }}>No conversations yet.</div>}
-                {conversations.data?.slice(0, RECENT_CONVERSATIONS).map((c) => (
+                {listed.map((c) => (
                   <Link
                     key={c.conversation_id}
                     to={`${projectPath(agent.id, 'chat')}?c=${encodeURIComponent(c.conversation_id)}`}
@@ -149,6 +160,12 @@ export function AgentTitleMenu({ agent }: { agent: Agent }) {
                     <span className="ag-small">{timeAgo(c.last_at)}</span>
                   </Link>
                 ))}
+                {hidden > 0 && (
+                  <button type="button" className="ag-menu-item" onClick={revealAll}>
+                    <Icon name="chev-d" size={15} />
+                    Show all {chats.length} conversations
+                  </button>
+                )}
               </section>
             </>
           )}
