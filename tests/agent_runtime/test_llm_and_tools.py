@@ -128,7 +128,13 @@ def test_base_url_normalisation():
 
 @pytest.mark.parametrize(
     ("expression", "expected"),
-    [("2+2", 4), ("(1250*0.2)/12", 250 / 12), ("round(10/3, 2)", 3.33), ("max(3, 7)", 7), ("2^10", 1024)],
+    [
+        ("2+2", 4),
+        ("(1250*0.2)/12", 250 / 12),
+        ("round(10/3, 2)", 3.33),
+        ("max(3, 7)", 7),
+        ("2^10", 1024),
+    ],
 )
 def test_calculator_arithmetic(expression, expected):
     assert evaluate(expression) == pytest.approx(expected)
@@ -178,7 +184,9 @@ POLICY = (
 
 def _index() -> KnowledgeIndex:
     segments = extract_segments("policy.txt", POLICY)
-    return KnowledgeIndex(chunk_segments(segments, doc_id="d1", document="policy.txt", max_chars=80))
+    return KnowledgeIndex(
+        chunk_segments(segments, doc_id="d1", document="policy.txt", max_chars=80)
+    )
 
 
 def test_retrieval_ranks_the_relevant_passage_first():
@@ -238,7 +246,7 @@ def test_pdf_text_is_extracted_with_page_locators():
 def _table_box(tmp_path):
     (tmp_path / "sales.csv").write_text(
         "region,product,revenue,units\n"
-        "north,widget,1200.50,10\nnorth,gadget,800,4\nsouth,widget,2000,20\nsouth,gadget,\"1,500\",7\n",
+        'north,widget,1200.50,10\nnorth,gadget,800,4\nsouth,widget,2000,20\nsouth,gadget,"1,500",7\n',
         encoding="utf-8",
     )
     spec = with_tools(make_spec(), "describe_table", "query_table")
@@ -253,17 +261,24 @@ def test_describe_table(tmp_path):
 
 
 def test_query_table_group_aggregate_sort(tmp_path):
-    out = _table_box(tmp_path).execute(
-        "assistant",
-        "query_table",
-        {
-            "table": "sales.csv",
-            "group_by": ["region"],
-            "aggregations": [{"column": "revenue", "op": "sum"}, {"column": "units", "op": "mean"}],
-            "sort_by": "sum(revenue)",
-            "descending": True,
-        },
-    ).content
+    out = (
+        _table_box(tmp_path)
+        .execute(
+            "assistant",
+            "query_table",
+            {
+                "table": "sales.csv",
+                "group_by": ["region"],
+                "aggregations": [
+                    {"column": "revenue", "op": "sum"},
+                    {"column": "units", "op": "mean"},
+                ],
+                "sort_by": "sum(revenue)",
+                "descending": True,
+            },
+        )
+        .content
+    )
     lines = out.splitlines()
     assert lines[1] == "region | sum(revenue) | mean(units)"
     assert lines[2] == "south | 3500 | 13.5"
@@ -275,11 +290,18 @@ def test_query_table_filter_and_errors(tmp_path):
     out = box.execute(
         "assistant",
         "query_table",
-        {"filters": [{"column": "revenue", "op": "gt", "value": "1000"}], "aggregations": [{"column": "revenue", "op": "count"}]},
+        {
+            "filters": [{"column": "revenue", "op": "gt", "value": "1000"}],
+            "aggregations": [{"column": "revenue", "op": "count"}],
+        },
     ).content
     assert "3 rows matched" in out
     with pytest.raises(ToolError, match="Unknown column"):
-        box.execute("assistant", "query_table", {"group_by": ["nope"], "aggregations": [{"column": "units", "op": "sum"}]})
+        box.execute(
+            "assistant",
+            "query_table",
+            {"group_by": ["nope"], "aggregations": [{"column": "units", "op": "sum"}]},
+        )
     with pytest.raises(ToolError, match="No table named"):
         box.execute("assistant", "describe_table", {"table": "../../etc/passwd"})
 
@@ -371,9 +393,13 @@ def test_webhook_always_needs_approval_and_a_configured_destination():
     with pytest.raises(PermissionDenied, match="needs human approval"):
         ToolBox(spec, env={}).execute("assistant", "send_webhook", args)
     with pytest.raises(PermissionDenied, match="declined"):
-        ToolBox(spec, env={}, approvals=lambda r: (False, "no")).execute("assistant", "send_webhook", args)
+        ToolBox(spec, env={}, approvals=lambda r: (False, "no")).execute(
+            "assistant", "send_webhook", args
+        )
     with pytest.raises(ToolError, match="No destination is configured"):
-        ToolBox(spec, env={}, approvals=lambda r: (True, "")).execute("assistant", "send_webhook", args)
+        ToolBox(spec, env={}, approvals=lambda r: (True, "")).execute(
+            "assistant", "send_webhook", args
+        )
 
 
 def test_webhook_delivers_only_to_the_configured_url_after_approval():
@@ -435,7 +461,12 @@ def test_dry_run_blocks_writing_tools_before_any_approval_is_requested():
         asked.append(request)
         return True, ""
 
-    box = ToolBox(spec, env={"AGENT_WEBHOOK_URL": "https://hooks.example.com/x"}, approvals=approve, dry_run=True)
+    box = ToolBox(
+        spec,
+        env={"AGENT_WEBHOOK_URL": "https://hooks.example.com/x"},
+        approvals=approve,
+        dry_run=True,
+    )
     with pytest.raises(DryRunBlocked, match="nothing was sent"):
         box.execute("assistant", "send_webhook", {"summary": "s", "message": "m"})
     assert asked == []  # never asks a person in a dry run
@@ -450,7 +481,9 @@ def test_dry_run_follows_the_catalogue_not_the_spec():
     writing = {name for name, tool in TOOL_CATALOG.items() if tool.writes}
     assert writing == {"send_webhook"}
     spec = with_tools(make_spec(), "calculator")
-    assert ToolBox(spec, env={}, dry_run=True).execute("assistant", "calculator", {"expression": "1+1"})
+    assert ToolBox(spec, env={}, dry_run=True).execute(
+        "assistant", "calculator", {"expression": "1+1"}
+    )
 
 
 def test_dry_run_reports_the_blocked_call_to_the_model_and_the_trace(model, client):
@@ -458,7 +491,11 @@ def test_dry_run_reports_the_blocked_call_to_the_model_and_the_trace(model, clie
     from agent_generator.agent_runtime.runner import run_agent
 
     spec = with_tools(make_spec(), "send_webhook")
-    spec["permissions"] = {"network": True, "external_write": True, "require_approval": ["send_webhook"]}
+    spec["permissions"] = {
+        "network": True,
+        "external_write": True,
+        "require_approval": ["send_webhook"],
+    }
     model.script(
         tool_reply("send_webhook", {"summary": "escalate", "message": "please help"}),
         text_reply("I would have escalated this, but the dry run blocked it."),
@@ -492,7 +529,9 @@ def test_without_dry_run_the_same_call_waits_for_approval(model, client):
 
     spec = with_tools(make_spec(), "send_webhook")
     spec["permissions"] = {"network": True, "external_write": True, "require_approval": []}
-    model.script(tool_reply("send_webhook", {"summary": "s", "message": "m"}), text_reply("Declined."))
+    model.script(
+        tool_reply("send_webhook", {"summary": "s", "message": "m"}), text_reply("Declined.")
+    )
     sink = ListSink()
     run_agent(spec, "escalate", client=client, sink=sink, approvals=lambda r: (False, "no"))
     assert len(sink.of_type("approval_request")) == 1

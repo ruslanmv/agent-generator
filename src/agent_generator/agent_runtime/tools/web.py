@@ -71,7 +71,9 @@ class _GuardedRedirects(urllib.request.HTTPRedirectHandler):
     def __init__(self, env: Mapping[str, str]) -> None:
         self._env = env
 
-    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+    def redirect_request(
+        self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str
+    ) -> Any:
         check_url(newurl, self._env)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -98,7 +100,21 @@ def _http_get(url: str, env: Mapping[str, str], accept: str) -> tuple[bytes, str
 
 class _TextExtractor(HTMLParser):
     _SKIP = {"script", "style", "noscript", "template", "svg", "head", "nav", "footer", "form"}
-    _BLOCK = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article"}
+    _BLOCK = {
+        "p",
+        "div",
+        "br",
+        "li",
+        "tr",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "section",
+        "article",
+    }
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -179,7 +195,9 @@ def _fetch(arguments: dict[str, Any], context: ToolContext) -> ToolResult:
     number = context.cite(source) if context.cite else 0
     source["n"] = number
     note = "\n\n(Page truncated.)" if truncated else ""
-    return ToolResult(content=f"[{number}] {title or final_url}\n{final_url}\n\n{text}{note}", sources=[source])
+    return ToolResult(
+        content=f"[{number}] {title or final_url}\n{final_url}\n\n{text}{note}", sources=[source]
+    )
 
 
 def _search(arguments: dict[str, Any], context: ToolContext) -> ToolResult:
@@ -209,7 +227,9 @@ def _search(arguments: dict[str, Any], context: ToolContext) -> ToolResult:
     for hit in hits:
         title = str(hit.get("title", ""))
         snippet = html.unescape(re.sub(r"<[^>]+>", "", str(hit.get("snippet", ""))))
-        page = f"https://{language}.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_"))
+        page = f"https://{language}.wikipedia.org/wiki/" + urllib.parse.quote(
+            title.replace(" ", "_")
+        )
         source = {"kind": "web", "title": title, "locator": page, "snippet": snippet, "ref": page}
         number = context.cite(source) if context.cite else 0
         source["n"] = number

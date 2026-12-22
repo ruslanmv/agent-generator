@@ -98,29 +98,36 @@ jobs:
           format: spdx-json
           output-file: backend-sbom.spdx.json
 
+      # docker/metadata-action gives one tag per line. Pasting that list into the script
+      # split the `for` statement across lines (a bash syntax error), so read it from the
+      # environment, one line at a time.
       - name: Cosign keyless sign
         env:
           COSIGN_EXPERIMENTAL: "true"
           DIGEST: ${{ needs.build.outputs.digest }}
+          TAGS: ${{ needs.build.outputs.tags }}
         run: |
           set -euo pipefail
-          for tag in ${{ needs.build.outputs.tags }}; do
+          while IFS= read -r tag; do
+            [ -n "${tag}" ] || continue
             ref="${tag%@*}@${DIGEST}"
             echo "::group::cosign sign ${ref}"
             cosign sign --yes "${ref}"
             echo "::endgroup::"
-          done
+          done <<< "${TAGS}"
 
       - name: Cosign attach SBOM
         env:
           DIGEST: ${{ needs.build.outputs.digest }}
+          TAGS: ${{ needs.build.outputs.tags }}
         run: |
           set -euo pipefail
-          for tag in ${{ needs.build.outputs.tags }}; do
+          while IFS= read -r tag; do
+            [ -n "${tag}" ] || continue
             ref="${tag%@*}@${DIGEST}"
             cosign attest --yes --predicate backend-sbom.spdx.json \
               --type spdxjson "${ref}"
-          done
+          done <<< "${TAGS}"
 
       - name: GitHub attestation (SLSA-3 provenance)
         uses: actions/attest-build-provenance@v2

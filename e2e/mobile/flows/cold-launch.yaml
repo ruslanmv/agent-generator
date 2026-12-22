@@ -1,0 +1,24 @@
+appId: io.agent_generator.app
+name: cold-launch-smoke
+tags:
+  - smoke
+---
+# The debug APK built in CI has no Agent Generator server to talk to: it is built without
+# VITE_API_URL and nothing listens for it. A cold launch must still load the bundled web
+# app and then show the real connection state, with a way to retry. The app never shows
+# sample data in place of a server (see AGENTS.md, "Nothing simulated in the product").
+#
+# Flows that create and run agents on Android need a reachable backend over HTTPS (the
+# shell refuses cleartext); they are not part of this smoke run.
+- launchApp:
+    clearState: true
+# The WebView loads the SPA, which asks the server for its capabilities and session.
+- extendedWaitUntil:
+    visible: ".*Can't reach the Agent Generator server.*"
+    timeout: 60000
+- assertVisible: ".*Try again.*"
+# Retrying without a server reports the same failure again, not a fake success.
+- tapOn: ".*Try again.*"
+- extendedWaitUntil:
+    visible: ".*Can't reach the Agent Generator server.*"
+    timeout: 30000

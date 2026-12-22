@@ -69,7 +69,9 @@ jobs:
       matrix:
         platform:
           - id: macos
-            runner: macos-14
+            # macos-14 images are retired: jobs asking for them are cancelled at once
+            # ("The configuration 'macos-14-arm64-us-default' is not supported").
+            runner: macos-15
             # `universal-apple-darwin` is a Tauri/lipo meta-target — it
             # isn't a real rustup target, so install both arch-specific
             # toolchains and let `tauri build --target universal-...`

@@ -36,7 +36,9 @@ def load_spec(path: str | Path | None = None) -> dict[str, Any]:
     return data
 
 
-def trim_history(spec: Mapping[str, Any], history: list[dict[str, Any]] | None) -> list[dict[str, str]]:
+def trim_history(
+    spec: Mapping[str, Any], history: list[dict[str, Any]] | None
+) -> list[dict[str, str]]:
     """Apply the specification's memory settings to prior conversation turns."""
     memory = spec.get("memory") or {}
     if not history or not memory.get("conversation", True):
@@ -82,7 +84,9 @@ def run_agent(
         raise RunError("invalid_config", f"Unknown tool mode '{tool_mode}'.")
     errors, _warnings = check_spec_tools(spec)
     if errors:
-        raise RunError("invalid_spec", "The agent configuration is not runnable: " + " ".join(errors))
+        raise RunError(
+            "invalid_spec", "The agent configuration is not runnable: " + " ".join(errors)
+        )
 
     state = RunState(tool_mode=tool_mode)
 
@@ -98,7 +102,9 @@ def run_agent(
         )
         assert approvals is not None
         approved, reason = approvals({**request, "approval_id": approval_id})
-        sink.emit("approval_decision", approval_id=approval_id, approved=bool(approved), reason=reason)
+        sink.emit(
+            "approval_decision", approval_id=approval_id, approved=bool(approved), reason=reason
+        )
         return bool(approved), reason
 
     toolbox = ToolBox(
@@ -134,7 +140,8 @@ def run_agent(
     else:
         by_id = {str(t["id"]): t for t in ordered_tasks(spec)}
         output = "\n\n".join(
-            f"## {by_id[leaf].get('description') or leaf}\n{outputs.get(leaf, '')}" for leaf in leaves
+            f"## {by_id[leaf].get('description') or leaf}\n{outputs.get(leaf, '')}"
+            for leaf in leaves
         )
     if not output.strip():
         raise RunError("empty_result", "The agent finished without producing a result.")
