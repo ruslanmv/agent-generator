@@ -1,0 +1,2060 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Describe an AI team in plain English. Get a runnable project.">
+      
+      
+        <meta name="author" content="Ruslan M. V.">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Product refinement: simpler by default, nothing removed - agent-generator</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#product-refinement-simpler-by-default-nothing-removed" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="agent-generator" class="md-header__button md-logo" aria-label="agent-generator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            agent-generator
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Product refinement: simpler by default, nothing removed
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ruslanmv/agent-generator" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../installation/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../matrix-engine/quickstart/" class="md-tabs__link">
+          
+  
+  
+  Matrix engine
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../gitpilot-integration/" class="md-tabs__link">
+          
+  
+  
+  Integrations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../architecture/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Architecture
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../platform/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Platform overview
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../production-readiness/" class="md-tabs__link">
+          
+  
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="agent-generator" class="md-nav__button md-logo" aria-label="agent-generator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    agent-generator
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ruslanmv/agent-generator" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install in 30s
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pick a framework
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matrix engine
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Matrix engine
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/mb-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mb — local-first CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/public-engine-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public engine API (SDK)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/contracts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contracts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/blueprint-candidates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blueprint candidates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/controlled-blueprint-compiler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controlled blueprint compiler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/standards-loader/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standards loader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/validation-and-repair/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation & repair
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/ai-coder-adapters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI coder adapters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/matrix-bundle-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matrix Bundle export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/matrixhub-publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MatrixHub publishing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/repo-boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repo boundary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/ruslan-magana-definitions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ruslan Magana Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/compatibility-matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compatibility matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrix-engine/ci-self-compliance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI self-compliance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Integrations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gitpilot-integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitPilot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../production-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release-process/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release process
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#navigation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Navigation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simple-and-advanced-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Simple and Advanced mode
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#feature-preservation-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Feature preservation matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#screenshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Screenshots
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limitations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recommendations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recommendations
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/ruslanmv/agent-generator/edit/master/docs/product-refinement.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="product-refinement-simpler-by-default-nothing-removed">Product refinement: simpler by default, nothing removed<a class="headerlink" href="#product-refinement-simpler-by-default-nothing-removed" title="Permanent link">&para;</a></h1>
+<p>This change makes the web app easier for a first-time user without taking anything away
+from an experienced one. Everyday tasks come first, and the advanced tools stay one click
+away. Every route, feature, setting and API contract from before still works. No backend
+code changed.</p>
+<p>It follows the mobile and navigation design in PR #23 and builds on the premium mobile work
+in PR #24.</p>
+<h2 id="what-changed">What changed<a class="headerlink" href="#what-changed" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Before</th>
+<th>Now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Navigation</td>
+<td>Sidebar grouped as Build, Operate, Ship</td>
+<td><strong>New agent, My agents, Templates, History</strong>, then <strong>Advanced tools</strong> (Run, Pipeline, Test Lab, Export, Runtime) as a group you open or close (remembered), then Settings</td>
+</tr>
+<tr>
+<td>Modes</td>
+<td>Simple / Developer</td>
+<td><strong>Simple / Advanced</strong>. Simple keeps the advanced tools one click away; Advanced shows every tool up front, plus the technical details Developer mode showed</td>
+</tr>
+<tr>
+<td>Create</td>
+<td>"Draft my agent", 4 examples, planner only in Developer mode</td>
+<td><strong>Create agent</strong>, 5 editable examples, a <strong>Describe → Review → Use</strong> indicator, the planner under <strong>Advanced options</strong> in both modes, and <strong>Approve and create</strong> on the review</td>
+</tr>
+<tr>
+<td>Agent workspace</td>
+<td>9 tabs and 4 action buttons on every agent</td>
+<td>Simple: <strong>Chat, Knowledge, Configure, Code</strong> plus <strong>More</strong>, with <strong>Run</strong> and <strong>Download code</strong>. Advanced: every tab and tool</td>
+</tr>
+<tr>
+<td>Opening an agent</td>
+<td>Always the overview</td>
+<td><strong>Chat</strong> if it can run now, <strong>Code</strong> if it only exports, otherwise the overview, which says what to set up. <code>/projects/&lt;id&gt;</code> is still the overview</td>
+</tr>
+<tr>
+<td>Code ownership</td>
+<td>File browser</td>
+<td><strong>Your agent's code</strong>: what the download contains, how to run it locally, how to change it, and a Download code button</td>
+</tr>
+<tr>
+<td>Errors</td>
+<td>Server message, with the code or the request id</td>
+<td>A plain explanation and a link to the fix. <strong>Technical details</strong> keeps the message, code, HTTP status and request id</td>
+</tr>
+<tr>
+<td>Empty states</td>
+<td>Varied</td>
+<td>The wording from the brief, each with its action</td>
+</tr>
+<tr>
+<td>Onboarding</td>
+<td>None</td>
+<td>An optional <strong>Getting started</strong> checklist on My agents, ticked from the account's real state, hideable (remembered)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="navigation">Navigation<a class="headerlink" href="#navigation" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>New agent        /create
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>My agents        /projects
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Templates        /marketplace     (Templates, Tools, MatrixHub, MCP servers)
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>History          /history
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>Advanced tools ▸ Run /run · Pipeline /pipeline · Test Lab /test · Export /export · Runtime /runtime
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>Settings         /settings
+</code></pre></div>
+<ul>
+<li><strong>One registry.</strong> The sidebar, the phone drawer and the collapsed icon rail all read
+  <code>NAV_PRIMARY</code>, <code>NAV_ADVANCED</code> and <code>NAV_FOOTER</code> in <code>frontend/src/lib/navigation.ts</code>. A unit
+  test checks that each destination appears exactly once.</li>
+<li><strong>The advanced group remembers its state.</strong> Until the user opens or closes it, it follows
+  the mode: open in Advanced, closed in Simple. After that it stays as the user left it
+  (<code>ag.nav_advanced_open</code>).</li>
+<li><strong>You never lose your place.</strong> When the group is closed, the advanced page you are on
+  still shows in the list.</li>
+<li><strong>Unchanged:</strong></li>
+<li>addresses and old-address redirects</li>
+<li><kbd>G</kbd> shortcuts and the command palette</li>
+<li>project context and roles</li>
+</ul>
+<h2 id="simple-and-advanced-mode">Simple and Advanced mode<a class="headerlink" href="#simple-and-advanced-mode" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Where to switch:</strong> the sidebar foot, the phone drawer, Settings → General, the command
+  palette, or <kbd>Ctrl</kbd> <kbd>.</kbd>.</li>
+<li><strong>What is stored:</strong> the same <code>developer</code> preference as before, per device, with the
+  account default for new devices. Existing choices carry over.</li>
+<li><strong>What switching changes:</strong> presentation only. It never changes a setting, an agent or a
+  permission. It keeps the address and unsaved text; the check below confirms this.</li>
+<li><strong>What Simple mode does:</strong> keeps tabs and tools under <strong>More</strong> or <strong>Advanced tools</strong>. It
+  hides nothing for good, and nothing it keeps aside is out of reach.</li>
+</ul>
+<h2 id="terminology">Terminology<a class="headerlink" href="#terminology" title="Permanent link">&para;</a></h2>
+<p>These are label changes only. Identifiers, routes, API fields and stored values did not
+change. Where the old word helps, the tooltip keeps it.</p>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>Now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Projects</td>
+<td>My agents ("Your agents (projects)…")</td>
+</tr>
+<tr>
+<td>Create / Draft my agent</td>
+<td>New agent / Create agent; the review step's button is "Approve and create"</td>
+</tr>
+<tr>
+<td>Marketplace (navigation)</td>
+<td>Templates. The page is "Templates and tools", under the "Marketplace" eyebrow</td>
+</tr>
+<tr>
+<td>Settings → Models</td>
+<td>Settings → AI models; the palette entry is "AI model settings"</td>
+</tr>
+<tr>
+<td>Agent tabs: Settings / Files / Activity</td>
+<td>Configure / Code / History</td>
+</tr>
+<tr>
+<td>Export (agent action, Simple mode)</td>
+<td>Download code</td>
+</tr>
+<tr>
+<td>Developer mode</td>
+<td>Advanced mode</td>
+</tr>
+<tr>
+<td>Select a project, Choose a project…</td>
+<td>Select an agent, Choose an agent…</td>
+</tr>
+</tbody>
+</table>
+<p>"Execute" and "Knowledge ingestion" did not appear in the interface. Knowledge already says
+"Upload documents".</p>
+<h2 id="feature-preservation-matrix">Feature preservation matrix<a class="headerlink" href="#feature-preservation-matrix" title="Permanent link">&para;</a></h2>
+<p>How each row was verified:</p>
+<ul>
+<li><strong>e2e:</strong> <code>e2e/web</code> golden path, against the real backend and a scripted test-double model.</li>
+<li><strong>modes:</strong> <code>refine_check</code> (both modes, 9 widths, light and dark, plus functional checks; see Test results).</li>
+<li><strong>nav:</strong> <code>scripts/dev/mobile_nav_check.py</code>.</li>
+<li><strong>unit:</strong> vitest.</li>
+<li><strong>untouched:</strong> the files were not modified by this change.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Existing feature</th>
+<th>Current location</th>
+<th>New location</th>
+<th>Verified</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Create (describe, model chip, Ctrl+Enter, no-model note)</td>
+<td>Sidebar Build → Create</td>
+<td>Sidebar <strong>New agent</strong>; same page</td>
+<td>e2e, modes</td>
+</tr>
+<tr>
+<td>Create examples</td>
+<td>4 examples</td>
+<td>5 examples (Data analyst uses the CSV table tools)</td>
+<td>modes</td>
+</tr>
+<tr>
+<td>Planner choice</td>
+<td>Developer mode, or a non-default planner</td>
+<td><strong>Advanced options</strong> in both modes</td>
+<td>modes</td>
+</tr>
+<tr>
+<td>Guided wizard (framework, agents &amp; tasks, tools &amp; memory, safety &amp; limits, review)</td>
+<td>Create → Customize step by step</td>
+<td>Unchanged</td>
+<td>e2e (guided creation)</td>
+</tr>
+<tr>
+<td>Approval before saving</td>
+<td>Review → Create agent</td>
+<td>Review → <strong>Approve and create</strong></td>
+<td>e2e</td>
+</tr>
+<tr>
+<td>Account defaults in new agents</td>
+<td>Create → Review</td>
+<td>Unchanged</td>
+<td>e2e</td>
+</tr>
+<tr>
+<td>Projects list (search, status, framework, sort, grid/list, duplicate, delete)</td>
+<td>Sidebar Build → Projects</td>
+<td>Sidebar <strong>My agents</strong>; same page</td>
+<td>e2e, modes</td>
+</tr>
+<tr>
+<td>Pipeline</td>
+<td>Sidebar Build</td>
+<td>Advanced tools; agent <strong>More</strong> (Simple) or header (Advanced)</td>
+<td>nav, e2e (pipeline)</td>
+</tr>
+<tr>
+<td>Run console</td>
+<td>Sidebar Operate; agent header</td>
+<td>Advanced tools; agent header <strong>Run</strong> (both modes)</td>
+<td>nav, e2e (opens from Test Lab)</td>
+</tr>
+<tr>
+<td>Test Lab</td>
+<td>Sidebar Operate; agent header</td>
+<td>Advanced tools; agent <strong>More</strong> (Simple) or header (Advanced)</td>
+<td>e2e (test lab), nav</td>
+</tr>
+<tr>
+<td>History</td>
+<td>Sidebar Operate</td>
+<td>Sidebar (primary)</td>
+<td>e2e</td>
+</tr>
+<tr>
+<td>Marketplace (templates, tools, MatrixHub, MCP)</td>
+<td>Sidebar Ship → Marketplace</td>
+<td>Sidebar <strong>Templates</strong>; all four tabs kept</td>
+<td>e2e, modes</td>
+</tr>
+<tr>
+<td>Export (ZIP, VS Code, Colab, Space, API endpoint, Hugging Face, watsonx, all targets)</td>
+<td>Sidebar Ship; agent header</td>
+<td>Advanced tools; agent <strong>Download code</strong> (Simple) or <strong>Export</strong> (Advanced); Code tab</td>
+<td>nav, untouched</td>
+</tr>
+<tr>
+<td>Runtime (container build context)</td>
+<td>Sidebar Ship</td>
+<td>Advanced tools; agent <strong>More</strong> (Simple) or header (Advanced); phone agent menu</td>
+<td>nav</td>
+</tr>
+<tr>
+<td>Settings: models, general, defaults, templates, shortcuts, data, account, about, audit</td>
+<td>Sidebar foot</td>
+<td>Unchanged ("Models" tab reads "AI models")</td>
+<td>e2e, untouched</td>
+</tr>
+<tr>
+<td>Old addresses (<code>/agents</code>, <code>/activity</code>, <code>/templates</code>, <code>/generate</code>, <code>/docker</code>)</td>
+<td>Redirects</td>
+<td>Unchanged</td>
+<td>e2e, unit</td>
+</tr>
+<tr>
+<td>Shortcuts (Mod+K, Mod+B, Mod+., ?, G + key)</td>
+<td>Global</td>
+<td>Unchanged; descriptions follow the labels</td>
+<td>e2e (palette), unit</td>
+</tr>
+<tr>
+<td>Command palette (destinations, agents, actions, settings)</td>
+<td>Mod+K</td>
+<td>Unchanged; group "My agents"</td>
+<td>e2e</td>
+</tr>
+<tr>
+<td>Agent picker (top bar)</td>
+<td>"Select a project"</td>
+<td>"Select an agent"</td>
+<td>modes</td>
+</tr>
+<tr>
+<td>Mode switch</td>
+<td>Sidebar, drawer, General, palette, Mod+.</td>
+<td>Same places, labelled Advanced</td>
+<td>modes</td>
+</tr>
+<tr>
+<td>Collapsed icon rail</td>
+<td>All destinations</td>
+<td>All destinations, with a separator before the advanced ones</td>
+<td>modes</td>
+</tr>
+<tr>
+<td>Phone drawer (focus trap, Escape, swipe, recent agents, search, appearance)</td>
+<td>Drawer</td>
+<td>Unchanged; Advanced tools group with a 44 px toggle</td>
+<td>nav, mobile_touch</td>
+</tr>
+<tr>
+<td>Agent overview (readiness, what it does, next steps, permissions, version evidence)</td>
+<td>Tab, <code>/projects/&lt;id&gt;</code></td>
+<td>Same address; tab in Advanced, <strong>More → Overview</strong> in Simple</td>
+<td>modes</td>
+</tr>
+<tr>
+<td>Chat (threads, drafts, streaming, Stop, approvals, citations, Details)</td>
+<td>Tab</td>
+<td>Tab (both modes); the default landing for runnable agents</td>
+<td>e2e, nav (with a real model reply)</td>
+</tr>
+<tr>
+<td>Knowledge (upload, test search, limits)</td>
+<td>Tab</td>
+<td>Tab (both modes)</td>
+<td>e2e</td>
+</tr>
+<tr>
+<td>Tools and secrets</td>
+<td>Tab</td>
+<td>Tab in Advanced; <strong>More → Tools</strong> in Simple</td>
+<td>modes</td>
+</tr>
+<tr>
+<td>Workflow (spec JSON editor in Advanced)</td>
+<td>Tab</td>
+<td>Tab in Advanced; <strong>More → Workflow</strong> in Simple</td>
+<td>modes</td>
+</tr>
+<tr>
+<td>Generated files (tree, search, copy, download, versions)</td>
+<td>Tab "Files"</td>
+<td>Tab <strong>Code</strong>, with "Your agent's code"</td>
+<td>modes</td>
+</tr>
+<tr>
+<td>Versions (view, compare, restore)</td>
+<td>Tab</td>
+<td>Tab in Advanced; <strong>More → Versions</strong> in Simple</td>
+<td>modes (deep link)</td>
+</tr>
+<tr>
+<td>Agent runs</td>
+<td>Tab "Activity"</td>
+<td>Tab <strong>History</strong> (More in Simple)</td>
+<td>e2e</td>
+</tr>
+<tr>
+<td>Agent settings (name, model, publishing, delete)</td>
+<td>Tab "Settings"</td>
+<td>Tab <strong>Configure</strong></td>
+<td>modes</td>
+</tr>
+<tr>
+<td>Setup notice with Fix links</td>
+<td>Workspace</td>
+<td>Unchanged</td>
+<td>modes</td>
+</tr>
+<tr>
+<td>Phone agent menu (tabs, actions, conversations)</td>
+<td>Top-bar title</td>
+<td>Unchanged; adds Runtime; shows "Download code" in Simple</td>
+<td>nav, modes</td>
+</tr>
+<tr>
+<td>Technical details (spec JSON, ids, hashes, traces, tokens)</td>
+<td>Developer mode</td>
+<td>Advanced mode; the same gates</td>
+<td>unit (pipeline render), untouched</td>
+</tr>
+<tr>
+<td>Error details (code, request id)</td>
+<td>Shown inline, varying by screen</td>
+<td>Under <strong>Technical details</strong> on every screen</td>
+<td>unit, modes (real model error)</td>
+</tr>
+<tr>
+<td>Sign-in (Hugging Face, GitHub, email)</td>
+<td>Sign-in page</td>
+<td>Unchanged</td>
+<td>hf_signin_check</td>
+</tr>
+<tr>
+<td>Frameworks (LangGraph runs here; CrewAI, CrewAI Flow, ReAct, watsonx export)</td>
+<td>Create, Defaults, filters</td>
+<td>Unchanged; export-only agents open on Code</td>
+<td>modes (CrewAI agent)</td>
+</tr>
+<tr>
+<td>Providers (OllaBridge local/cloud, API key, local, managed)</td>
+<td>Settings → Models</td>
+<td>Unchanged</td>
+<td>untouched</td>
+</tr>
+<tr>
+<td>API and backend</td>
+<td>—</td>
+<td>No change: no backend file is modified</td>
+<td>git diff</td>
+</tr>
+</tbody>
+</table>
+<h2 id="test-results">Test results<a class="headerlink" href="#test-results" title="Permanent link">&para;</a></h2>
+<p>All run on 2026-12-19 against the real local platform, with Ollama models for real
+replies.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test.sh frontend</code> (tsc -b, vitest, vite build) and eslint (0 warnings)</td>
+<td>pass; 166/166 unit tests (156 before; new tests cover workspace tabs, landing, sections, errors and onboarding)</td>
+</tr>
+<tr>
+<td>e2e golden path (desktop and phone profiles)</td>
+<td>17 passed, 1 skipped. The skip is the existing desktop-only keyboard test on the phone profile</td>
+</tr>
+<tr>
+<td>Both modes × 320, 360, 375, 390, 412, 430, 768, 1024, 1440 × light and dark (8 screens each), plus functional checks</td>
+<td>788/788. Covers: no sideways scrolling, theme applied, no JS errors, tabs and actions per mode, phone agent menu, sidebar and drawer memory, More menu, Escape and focus, deep links, Back/Forward, mode switch keeps the address, agent settings and unsaved text, examples, stages, landing links, export-only agent, a real model error with technical details, onboarding</td>
+</tr>
+<tr>
+<td><code>mobile_nav_check.py --send</code></td>
+<td>56/56, including a real reply from a local model</td>
+</tr>
+<tr>
+<td><code>mobile_touch.py</code></td>
+<td>all pass</td>
+</tr>
+<tr>
+<td><code>desktop_check.py</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td><code>mobile_audit.py</code> (264 screens)</td>
+<td>No sideways scrolling, no covered controls, no zoom-triggering fields, no JS errors. Small-target spacing warnings fell from 35 to 19; all are in components this change does not touch</td>
+</tr>
+<tr>
+<td><code>mobile_perf.py</code> (throttled phone, FCP / LCP)</td>
+<td>My agents 1.04 / 1.62 s, chat 1.00 / 2.10 s, pipeline 1.00 / 2.12 s. Before: 1.01 / 1.80, 0.97 / 2.06, 0.98 / 2.09</td>
+</tr>
+<tr>
+<td><code>hf_signin_check.py</code></td>
+<td>29/29</td>
+</tr>
+<tr>
+<td>Backend</td>
+<td>not run for this branch: no backend file changed</td>
+</tr>
+</tbody>
+</table>
+<p>The onboarding checklist's unfinished state was checked with a <strong>test double</strong>: one
+intercepted request answered with an empty run list. The real local account has already
+done every step, and with the real data the checklist correctly stays hidden.</p>
+<h2 id="screenshots">Screenshots<a class="headerlink" href="#screenshots" title="Permanent link">&para;</a></h2>
+<p>Before and after, desktop (1440 px, light):</p>
+<p><img alt="Before and after on a desktop" src="../assets/screenshots/refinement/desktop-before-after.png" /></p>
+<p>Before and after on a phone (390 px):</p>
+<p><img alt="Before and after on a phone" src="../assets/screenshots/refinement/mobile-before-after.png" /></p>
+<p>Simple and Advanced mode on the same agent:</p>
+<p><img alt="Simple and Advanced mode" src="../assets/screenshots/refinement/modes.png" /></p>
+<p>States: the More menu, the code panel, an export-only agent, a real model error with
+technical details, no model chosen, and the getting-started checklist (test double):</p>
+<p><img alt="States" src="../assets/screenshots/refinement/states.png" /></p>
+<p>Dark theme:</p>
+<p><img alt="Dark theme" src="../assets/screenshots/refinement/dark.png" /></p>
+<h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Emulated devices only.</strong> Phones and tablets were tested with Playwright emulation
+  (Chromium), not on real iOS or Android devices.</li>
+<li><strong>Old tour screenshots.</strong> The tour screenshots in the frontend guide and the README
+  still show the previous labels. Regenerate them with <code>scripts/dev/screenshots.py</code>.</li>
+<li><strong>Wording pass is not complete.</strong> Deeper pages (Pipeline, Run, Export, Runtime, Test Lab)
+  still say "project" in places, for example "The project changed".</li>
+<li><strong>No public templates preview.</strong> A read-only preview for signed-out visitors needs
+  anonymous access to the templates API, which is a backend change. It is left for a
+  follow-up.</li>
+<li><strong>Onboarding is in one place.</strong> The checklist shows on My agents only. A first-time user
+  lands on New agent (the start page setting is unchanged) and sees it after creating
+  their first agent.</li>
+<li><strong>Old audit findings remain.</strong> The 19 small-target spacing warnings and the 11–11.5 px
+  pill text predate this change.</li>
+</ul>
+<h2 id="recommendations">Recommendations<a class="headerlink" href="#recommendations" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Regenerate the tour screenshots and README images once this lands.</li>
+<li>Finish the wording pass in the deeper pages, so "agent" is used everywhere for the
+   object called "project" today.</li>
+<li>Add a public, read-only templates gallery for signed-out visitors (needs backend work).</li>
+<li>Consider making Simple mode's <strong>More</strong> sections searchable from the command palette by
+   agent, for example "Versions of <agent>".</li>
+<li>Fix the old small-target spacing findings: the tool checkboxes, the project bar title
+   and the template card titles.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.top", "navigation.tabs", "toc.follow", "content.code.copy", "content.action.edit", "search.suggest", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
