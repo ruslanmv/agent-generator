@@ -102,8 +102,8 @@ def start_flow(
         purpose=purpose,
         user_id=user_id,
     )
-    data = {"s": flow.state, "v": flow.verifier, "n": flow.next}
-    if purpose == MODELS:
+    data: dict[str, str] = {"s": flow.state, "v": flow.verifier, "n": flow.next}
+    if purpose == MODELS and user_id:  # checked above; repeated so the type is str
         data |= {"p": MODELS, "u": user_id}
     return flow, _serializer().dumps(data)
 
