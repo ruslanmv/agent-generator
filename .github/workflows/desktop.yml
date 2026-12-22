@@ -12,7 +12,7 @@ name: desktop
 #
 # Matrix
 # ---------------------------------------------------------------
-#   macos-14    universal2  -> .dmg + .app       (codesign + notarization)
+#   macos-15    universal2  -> .dmg + .app       (codesign + notarization)
 #   windows-2022 x86_64      -> .msi + setup.exe (signtool, EV cert)
 #   ubuntu-22.04 x86_64      -> .AppImage / .deb / .rpm (GPG signed)
 #
@@ -195,6 +195,30 @@ jobs:
         run: npx tauri icon ./src-tauri/icons/source.png
 
       # ── Tauri build ─────────────────────────────────────────────
+      # Tauri's macOS bundler notarizes as soon as APPLE_ID, APPLE_PASSWORD and
+      # APPLE_TEAM_ID are *defined*, even when empty, and then fails with "Team ID must
+      # be at least 3 characters". A step-level `env:` entry always defines the
+      # variable (an expression that yields '' still sets it to ''), so export the
+      # three only when every one of them is configured.
+      - name: Notarization credentials (only when all are configured)
+        if: matrix.platform.id == 'macos'
+        shell: bash
+        env:
+          SECRET_APPLE_ID: ${{ secrets.APPLE_ID }}
+          SECRET_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          SECRET_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "${SECRET_APPLE_ID}" ] && [ -n "${SECRET_APPLE_PASSWORD}" ] && [ -n "${SECRET_APPLE_TEAM_ID}" ]; then
+            {
+              echo "APPLE_ID=${SECRET_APPLE_ID}"
+              echo "APPLE_PASSWORD=${SECRET_APPLE_PASSWORD}"
+              echo "APPLE_TEAM_ID=${SECRET_APPLE_TEAM_ID}"
+            } >> "$GITHUB_ENV"
+            echo "Notarization: credentials configured."
+          else
+            echo "Notarization: skipped (APPLE_ID, APPLE_PASSWORD and APPLE_TEAM_ID are not all configured)."
+          fi
+
       - name: Build (signed when secrets present)
         working-directory: ${{ env.DESKTOP_DIR }}
         env:
@@ -205,15 +229,10 @@ jobs:
           # Ad-hoc signing produces an unsigned-but-bundled .app that
           # PR CI can still publish as an artefact.
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY || '-' }}
-          # Apple notarization credentials are forwarded to the Tauri
-          # bundler only when *all three* are configured. Tauri's macOS
-          # bundler enters its notarize path the moment APPLE_ID is set,
-          # so a half-populated secret set (e.g. APPLE_ID configured but
-          # APPLE_TEAM_ID scoped to a production environment) crashes
-          # the build with "Team ID must be at least 3 characters".
-          APPLE_ID: ${{ (secrets.APPLE_ID != '' && secrets.APPLE_PASSWORD != '' && secrets.APPLE_TEAM_ID != '') && secrets.APPLE_ID || '' }}
-          APPLE_PASSWORD: ${{ (secrets.APPLE_ID != '' && secrets.APPLE_PASSWORD != '' && secrets.APPLE_TEAM_ID != '') && secrets.APPLE_PASSWORD || '' }}
-          APPLE_TEAM_ID: ${{ (secrets.APPLE_ID != '' && secrets.APPLE_PASSWORD != '' && secrets.APPLE_TEAM_ID != '') && secrets.APPLE_TEAM_ID || '' }}
+          # Apple notarization credentials (APPLE_ID, APPLE_PASSWORD,
+          # APPLE_TEAM_ID) come from the previous step, only when all
+          # three are configured. Do not list them here: an entry here
+          # defines the variable even when empty.
           # Windows
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
           # Tauri auto-update signing
