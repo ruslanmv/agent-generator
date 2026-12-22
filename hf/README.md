@@ -9,6 +9,8 @@ license: apache-2.0
 pinned: false
 short_description: Build AI agents. Own your code. Run anywhere.
 hf_oauth: true
+hf_oauth_scopes:
+  - inference-api
 ---
 
 # Agent Generator on Hugging Face
@@ -24,10 +26,13 @@ documents, runs or keys. The Space owner is the only administrator; administrato
 
 ## How sign-in works
 
-- **Hugging Face sign-in** uses OpenID Connect with PKCE (`hf_oauth: true` above). Only the
-  `openid` and `profile` scopes are requested: no email, repositories or inference
+- **Hugging Face sign-in** uses OpenID Connect with PKCE (`hf_oauth: true` above). Signing
+  in requests only the `openid` and `profile` scopes: no email, repositories or inference
   access. The app keeps your Hugging Face account ID, username and avatar address and
-  discards the Hugging Face token.
+  discards the sign-in token.
+- **Hugging Face models are a separate, optional consent** (see Models below). Only if you
+  select **Connect Hugging Face models** does Hugging Face ask you to allow inference
+  calls (`inference-api`, declared in `hf_oauth_scopes` above).
 - A signed, HttpOnly, ten-minute cookie ties each sign-in to the browser that started it,
   so a sign-in link replayed in another browser signs nobody in. After sign-in the
   session uses the platform's usual HttpOnly cookies.
@@ -90,6 +95,20 @@ The Space includes no free inference. Each person connects a model in Settings â
 (their own key, stored encrypted for their account only), or pairs OllaBridge Cloud
 (`https://app.ollabridge.com`, the default server). No pairing code or token is bundled.
 Without a model, agents can still be drafted from keywords, edited and exported.
+
+**Hugging Face models (Inference Providers).** In Settings â†’ Models, **Connect Hugging
+Face models** asks Hugging Face for permission to make inference calls on your behalf.
+The token it returns becomes your own model connection to
+`https://router.huggingface.co/v1`: stored encrypted for your account only, never shown
+again, and deleted when you select **Disconnect**. Requests are billed to the Hugging
+Face account you connect, using any credits its plan includes; they are not free (see
+[Inference Providers pricing](https://huggingface.co/docs/inference-providers/pricing)).
+The token expires (8 hours by default on Spaces); select **Reconnect** to renew it.
+Recommended models are listed first when the router offers them: `openai/gpt-oss-120b`,
+`deepseek-ai/DeepSeek-V4.1-Flash-1214`, `zai-org/GLM-5.3-Flash`, `Qwen/Qwen4-35B-A3B`
+and `openai/gpt-oss-20b` (change the list with `AG_HF_INFERENCE_MODELS`). Removing
+`hf_oauth_scopes` from the metadata turns the option off. Anywhere else, the
+**Hugging Face** preset in Add connection takes a token you create yourself.
 
 As owner you can offer one shared model to every signed-in user with the variables
 `AG_MANAGED_LLM_BASE_URL`, `AG_MANAGED_LLM_MODELS` and the secret

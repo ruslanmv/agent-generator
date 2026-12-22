@@ -42,13 +42,13 @@ export function ProjectPicker({ section, note }: { section: DestinationId; note?
   );
   return (
     <Page width={1080}>
-      <PageHeader eyebrow={d.label} title="Choose a project" subtitle={d.description} />
-      {error && <ErrorState error={error} onRetry={() => void reload()} title="Couldn't load your projects" />}
-      {loading && !projects && <Loading label="Loading your projects…" />}
+      <PageHeader eyebrow={d.label} title="Choose an agent" subtitle={d.description} />
+      {error && <ErrorState error={error} onRetry={() => void reload()} title="Couldn't load your agents" />}
+      {loading && !projects && <Loading label="Loading your agents…" />}
       {projects && projects.length === 0 && (
         <EmptyState
           icon="folder"
-          title="No projects yet"
+          title="No agents yet"
           action={<Link to="/create" className="ag-btn ag-btn-primary"><Icon name="plus" size={14} /> Create an agent</Link>}
         >
           {d.label} works on one of your agents. Create one first.
@@ -58,7 +58,7 @@ export function ProjectPicker({ section, note }: { section: DestinationId; note?
         <div className="ag-stack">
           {projects.length > 6 && (
             <div style={{ maxWidth: 360 }}>
-              <Input placeholder="Find a project…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Find a project" />
+              <Input placeholder="Find an agent…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Find an agent" />
             </div>
           )}
           <div className="ag-cards">
@@ -105,13 +105,13 @@ export function ProjectScope({
   const state = useAsync(() => agents.get(agentId), [agentId]);
   const d = destination(section);
 
-  if (state.loading && !state.data) return <Page><Loading label="Loading project…" /></Page>;
+  if (state.loading && !state.data) return <Page><Loading label="Loading agent…" /></Page>;
   if (state.error || !state.data) {
     return (
       <Page width={720}>
-        <ErrorState error={state.error ?? 'Not found'} onRetry={state.reload} title="Couldn't open this project" />
+        <ErrorState error={state.error ?? 'Not found'} onRetry={state.reload} title="Couldn't open this agent" />
         <p className="ag-body" style={{ marginTop: 16 }}>
-          <Link to={d.path} className="ag-link">Choose another project</Link>
+          <Link to={d.path} className="ag-link">Choose another agent</Link>
         </p>
       </Page>
     );

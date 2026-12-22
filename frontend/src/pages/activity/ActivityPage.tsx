@@ -4,7 +4,7 @@
 // bookmarked and Back/Forward work. Search is sent to the server after a short pause.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { operate } from '@/api/operate';
 import type { Run, RunStatus } from '@/api/types';
 import { Icon } from '@/components/icons/Icon';
@@ -173,7 +173,7 @@ export function HistoryPage() {
       {list.data && all.length === 0 && (
         <EmptyState
           icon="history"
-          title={filtered ? 'No runs match these filters' : 'No runs yet'}
+          title={filtered ? 'No runs match these filters' : 'Your agent runs will appear here.'}
           action={
             filtered ? (
               <Button
@@ -186,7 +186,11 @@ export function HistoryPage() {
               >
                 Clear filters
               </Button>
-            ) : undefined
+            ) : (
+              <Link to="/run" className="ag-btn ag-btn-primary ag-btn-sm">
+                <Icon name="play" size={13} /> Run an agent
+              </Link>
+            )
           }
         >
           {filtered

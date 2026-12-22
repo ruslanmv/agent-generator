@@ -96,7 +96,8 @@ dev = [
   "pytest-asyncio>=0.24",
   "mypy>=1.10",
   "ruff>=0.4",
-  "black>=24.4",
+  # Black changes its stable style once a year (in January); CI and pre-commit use the same year.
+  "black>=26.1,<27",
   "isort>=5.0",
   "pytest-cov>=5.0",
   "pre-commit>=3.7",

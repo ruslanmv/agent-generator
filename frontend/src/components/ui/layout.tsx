@@ -76,6 +76,8 @@ export interface TabItem {
   label: string;
   end?: boolean;
   badge?: ReactNode;
+  /** Tooltip: what the section holds. */
+  title?: string;
 }
 
 /** Route-based tabs: each tab is a link, so tabs are bookmarkable and work with Back. */
@@ -87,6 +89,7 @@ export function RouteTabs({ items }: { items: TabItem[] }) {
           key={item.to}
           to={item.to}
           end={item.end}
+          title={item.title}
           className={({ isActive }) => (isActive ? 'ag-tab ag-tab-on' : 'ag-tab')}
         >
           {item.label}

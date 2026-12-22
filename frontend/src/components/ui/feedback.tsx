@@ -2,10 +2,13 @@
 // a blank area or invented content while data is loading or missing.
 
 import type { ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { isApiError } from '@/api/client';
 import { Icon, type IconName } from '@/components/icons/Icon';
 import { Button } from '@/components/primitives/Button';
+import { friendlyError, type FriendlyError } from '@/lib/errors';
 import { detailLines } from '@/lib/format';
+import { projectInPath } from '@/lib/navigation';
 import { tokens } from '@/styles/tokens';
 
 export function Spinner({ size = 14, color = 'currentColor' }: { size?: number; color?: string }) {
@@ -78,10 +81,74 @@ export function EmptyState({
   );
 }
 
+/** What an error says, in plain words when its code has an explanation, and its technical facts. */
+function useProblem(error: unknown): { message: string; friendly: FriendlyError | null; code: string | null; requestId: string | null; status: number | null } {
+  const { pathname } = useLocation();
+  const message = error instanceof Error ? error.message : String(error);
+  const api = isApiError(error) ? error : null;
+  const code = api?.code ?? null;
+  return { message, friendly: friendlyError(code, projectInPath(pathname)), code, requestId: api?.requestId ?? null, status: api?.status ?? null };
+}
+
+/**
+ * The error's original message, code and request id, folded away: what support or a log
+ * search needs, without making the reader parse it first.
+ */
+function TechnicalDetails({ message, code, requestId, status, showMessage }: { message: string; code: string | null; requestId: string | null; status: number | null; showMessage: boolean }) {
+  if (!code && !requestId && !showMessage) return null;
+  return (
+    <details className="ag-problem-details">
+      <summary>Technical details</summary>
+      <dl>
+        {showMessage && (
+          <>
+            <dt>Message</dt>
+            <dd>{message}</dd>
+          </>
+        )}
+        {code && (
+          <>
+            <dt>Code</dt>
+            <dd className="ag-mono">{code}</dd>
+          </>
+        )}
+        {status !== null && status > 0 && (
+          <>
+            <dt>HTTP status</dt>
+            <dd className="ag-mono">{status}</dd>
+          </>
+        )}
+        {requestId && (
+          <>
+            <dt>Request id</dt>
+            <dd className="ag-mono">{requestId}</dd>
+          </>
+        )}
+      </dl>
+    </details>
+  );
+}
+
+function FriendlyText({ friendly }: { friendly: FriendlyError }) {
+  return (
+    <>
+      <span className="ag-problem-title">{friendly.title}</span>
+      {friendly.hint && <> {friendly.hint}</>}
+      {friendly.action && (
+        <>
+          {' '}
+          <Link to={friendly.action.to} className="ag-link ag-problem-action">
+            {friendly.action.label} <Icon name="arrow" size={10} />
+          </Link>
+        </>
+      )}
+    </>
+  );
+}
+
 /** A failed load, with the server's explanation and a retry button. */
 export function ErrorState({ error, onRetry, title }: { error: unknown; onRetry?: () => void; title?: string }) {
-  const message = error instanceof Error ? error.message : String(error);
-  const requestId = isApiError(error) ? error.requestId : null;
+  const { message, friendly, code, requestId, status } = useProblem(error);
   return (
     <div
       role="alert"
@@ -98,12 +165,8 @@ export function ErrorState({ error, onRetry, title }: { error: unknown; onRetry?
       <Icon name="warning" size={16} stroke={tokens.err} style={{ marginTop: 2 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="ag-h4" style={{ color: tokens.errFg }}>{title ?? "Couldn't load this"}</div>
-        <div className="ag-body" style={{ marginTop: 4 }}>{message}</div>
-        {requestId && (
-          <div className="ag-small ag-mono" style={{ marginTop: 6 }}>
-            request id {requestId}
-          </div>
-        )}
+        <div className="ag-body" style={{ marginTop: 4 }}>{friendly ? <FriendlyText friendly={friendly} /> : message}</div>
+        <TechnicalDetails message={message} code={code} requestId={requestId} status={status} showMessage={Boolean(friendly)} />
       </div>
       {onRetry && (
         <Button size="sm" variant="ghost" onClick={onRetry}>
@@ -117,19 +180,17 @@ export function ErrorState({ error, onRetry, title }: { error: unknown; onRetry?
 /** A compact error line under a form or next to a button. */
 export function InlineError({ error }: { error: unknown }) {
   if (!error) return null;
-  const message = error instanceof Error ? error.message : String(error);
-  const code = isApiError(error) ? error.code : null;
+  return <InlineProblem error={error} />;
+}
+
+function InlineProblem({ error }: { error: unknown }) {
+  const { message, friendly, code, requestId, status } = useProblem(error);
   const extra = isApiError(error) ? detailLines(error.details).filter((line) => !message.includes(line)) : [];
   return (
-    <div role="alert" style={{ color: tokens.err, fontSize: 13, display: 'flex', gap: 6, alignItems: 'flex-start' }}>
+    <div role="alert" className="ag-problem" style={{ color: tokens.err, fontSize: 13, display: 'flex', gap: 6, alignItems: 'flex-start' }}>
       <Icon name="warning" size={13} stroke={tokens.err} style={{ marginTop: 2, flexShrink: 0 }} />
-      <span>
-        {message}
-        {code && code !== 'validation_failed' && (
-          <span className="ag-mono" style={{ color: tokens.muted, marginLeft: 6, fontSize: 11 }}>
-            {code}
-          </span>
-        )}
+      <span style={{ minWidth: 0 }}>
+        {friendly ? <FriendlyText friendly={friendly} /> : message}
         {extra.length > 0 && (
           <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
             {extra.slice(0, 8).map((line) => (
@@ -137,6 +198,7 @@ export function InlineError({ error }: { error: unknown }) {
             ))}
           </ul>
         )}
+        <TechnicalDetails message={message} code={code && code !== 'validation_failed' ? code : null} requestId={requestId} status={status} showMessage={Boolean(friendly)} />
       </span>
     </div>
   );

@@ -4,14 +4,14 @@
 import type { CSSProperties } from 'react';
 
 export type IconName =
-  | 'arrow' | 'arrow-l' | 'plus' | 'check' | 'x'
+  | 'arrow' | 'arrow-l' | 'arrow-up' | 'arrow-down' | 'plus' | 'check' | 'x'
   | 'play' | 'pause' | 'dot' | 'square' | 'grid' | 'list'
   | 'flow' | 'spark' | 'cube' | 'wand' | 'cog'
   | 'folder' | 'doc' | 'download' | 'search' | 'bell'
   | 'kebab' | 'menu' | 'chev-d' | 'chev-r'
   | 'agent' | 'tool' | 'llm' | 'link' | 'send' | 'history' | 'star'
   | 'trash' | 'edit' | 'copy' | 'refresh' | 'external' | 'warning' | 'info'
-  | 'upload' | 'stop' | 'user' | 'lock' | 'eye' | 'chat' | 'book' | 'activity' | 'code'
+  | 'upload' | 'stop' | 'user' | 'lock' | 'eye' | 'eye-off' | 'chat' | 'book' | 'activity' | 'code'
   | 'beaker' | 'sidebar' | 'sun' | 'moon' | 'monitor' | 'keyboard' | 'shield' | 'layers'
   | 'zoom-in' | 'zoom-out' | 'undo' | 'redo' | 'maximize' | 'terminal' | 'filter' | 'rocket'
   | 'store' | 'database' | 'git' | 'globe' | 'clock' | 'more' | 'command' | 'home';
@@ -45,6 +45,8 @@ export function Icon({ name, size = 16, stroke = 'currentColor', style, classNam
   switch (name) {
     case 'arrow':    return <svg {...common}><path d="M3 8h10M9 4l4 4-4 4" /></svg>;
     case 'arrow-l':  return <svg {...common}><path d="M13 8H3M7 4 3 8l4 4" /></svg>;
+    case 'arrow-up': return <svg {...common}><path d="M8 13V3M4 7l4-4 4 4" /></svg>;
+    case 'arrow-down': return <svg {...common}><path d="M8 3v10M4 9l4 4 4-4" /></svg>;
     case 'plus':     return <svg {...common}><path d="M8 3v10M3 8h10" /></svg>;
     case 'check':    return <svg {...common}><path d="M3 8.5 6.5 12 13 5" /></svg>;
     case 'x':        return <svg {...common}><path d="M4 4l8 8M12 4l-8 8" /></svg>;
@@ -87,6 +89,7 @@ export function Icon({ name, size = 16, stroke = 'currentColor', style, classNam
     case 'user':     return <svg {...common}><circle cx="8" cy="5.5" r="2.5" /><path d="M3 13.5c.6-2.4 2.6-4 5-4s4.4 1.6 5 4" /></svg>;
     case 'lock':     return <svg {...common}><rect x="3.5" y="7" width="9" height="6.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>;
     case 'eye':      return <svg {...common}><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg>;
+    case 'eye-off':  return <svg {...common}><path d="M6.1 4A6.6 6.6 0 0 1 8 3.5C12 3.5 14.5 8 14.5 8a12 12 0 0 1-1.7 2.2M10.1 11.9a6 6 0 0 1-2.1.6C4 12.5 1.5 8 1.5 8a12 12 0 0 1 2.6-3.1M6.6 6.6a2 2 0 0 0 2.8 2.8M2 2l12 12" /></svg>;
     case 'chat':     return <svg {...common}><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2v-7z" /></svg>;
     case 'book':     return <svg {...common}><path d="M2.5 3h4A1.5 1.5 0 0 1 8 4.5V13a1.5 1.5 0 0 0-1.5-1.5h-4V3zM13.5 3h-4A1.5 1.5 0 0 0 8 4.5V13a1.5 1.5 0 0 1 1.5-1.5h4V3z" /></svg>;
     case 'activity': return <svg {...common}><path d="M1.5 8h3l2-4.5 3 9 2-4.5h3" /></svg>;

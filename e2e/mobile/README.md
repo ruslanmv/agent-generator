@@ -24,15 +24,16 @@ maestro test flows/
 
 ## Run in CI
 
-The `mobile-e2e` job in `.github/workflows/mobile.yml` (Batch 30
-follow-up) boots an `android-x86_64` emulator on `reactivecircus/
-android-emulator-runner`, installs the same debug APK, and pipes the
-Maestro output into the workflow summary.
+The `mobile (Maestro)` job in `.github/workflows/e2e.yml` opens `/dev/kvm` to the runner
+user, boots an `android-x86_64` emulator with `reactivecircus/android-emulator-runner`,
+installs the debug APK it builds from `frontend/` and runs every flow in `flows/`.
 
 ## Flows
 
-| Flow                  | What it asserts                                      |
-|-----------------------|------------------------------------------------------|
-| `wizard.yaml`         | App launches, Generate tab opens, prompt accepted   |
-| `marketplace.yaml`    | Marketplace tab renders the catalogue list          |
-| `deep-link.yaml`      | Opening `agent-generator://generate?new=1` lands on the wizard |
+| Flow               | What it asserts |
+|--------------------|-----------------|
+| `cold-launch.yaml` | The APK starts, the bundled web app loads, and with no server to reach it shows "Can't reach the Agent Generator server" with a working **Try again** (never sample data) |
+
+The CI build has no backend. Flows that create and run agents on Android need a server the
+emulator can reach over HTTPS (the shell refuses cleartext) and an APK built with
+`VITE_API_URL` pointing at it.

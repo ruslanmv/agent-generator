@@ -30,7 +30,9 @@ def webhook_env_name(inputs: Any) -> str:
     """Name of the environment variable holding the destination URL."""
     name = str((inputs or {}).get("url_env") or DEFAULT_URL_ENV).strip()
     if not _ENV_NAME_RE.match(name):
-        raise ToolError("The webhook tool is misconfigured: 'url_env' is not a valid variable name.")
+        raise ToolError(
+            "The webhook tool is misconfigured: 'url_env' is not a valid variable name."
+        )
     return name
 
 
@@ -59,9 +61,13 @@ def _send(arguments: dict[str, Any], context: ToolContext) -> ToolResult:
         with urllib.request.urlopen(request, timeout=15) as response:  # noqa: S310 - checked above
             status = response.status
     except urllib.error.HTTPError as exc:
-        raise ToolError(f"The destination answered HTTP {exc.code}; the message was not accepted.") from exc
+        raise ToolError(
+            f"The destination answered HTTP {exc.code}; the message was not accepted."
+        ) from exc
     except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as exc:
-        raise ToolError(f"The message could not be delivered: {getattr(exc, 'reason', exc)}") from exc
+        raise ToolError(
+            f"The message could not be delivered: {getattr(exc, 'reason', exc)}"
+        ) from exc
     return ToolResult(content=f"Delivered. The destination answered HTTP {status}.")
 
 

@@ -73,7 +73,9 @@ def _content_of(message: dict[str, Any]) -> str:
 class ScriptedModel:
     """Owns the HTTP server. Use as a context manager or call start()/stop()."""
 
-    def __init__(self, port: int = 0, *, api_key: str | None = None, tools_supported: bool = True) -> None:
+    def __init__(
+        self, port: int = 0, *, api_key: str | None = None, tools_supported: bool = True
+    ) -> None:
         self.api_key = api_key
         self.tools_supported = tools_supported
         self.requests: list[dict[str, Any]] = []
@@ -104,7 +106,9 @@ class ScriptedModel:
                 if not self._authorized():
                     self._send_json(401, {"error": {"message": "invalid api key"}})
                 elif self.path.rstrip("/").endswith("/models"):
-                    self._send_json(200, {"object": "list", "data": [{"id": MODEL_ID, "object": "model"}]})
+                    self._send_json(
+                        200, {"object": "list", "data": [{"id": MODEL_ID, "object": "model"}]}
+                    )
                 else:
                     self._send_json(404, {"error": {"message": "not found"}})
 
@@ -139,7 +143,9 @@ class ScriptedModel:
                 if reply.get("delay"):
                     time.sleep(float(reply["delay"]))
                 if reply.get("status"):
-                    self._send_json(int(reply["status"]), {"error": {"message": reply.get("error", "error")}})
+                    self._send_json(
+                        int(reply["status"]), {"error": {"message": reply.get("error", "error")}}
+                    )
                     return
                 try:
                     if request.get("stream"):
@@ -198,7 +204,9 @@ class ScriptedModel:
                         )
                     )
                 emit(chunk({}, "tool_calls" if calls else "stop"))
-                if (request.get("stream_options") or {}).get("include_usage") and not reply.get("no_usage"):
+                if (request.get("stream_options") or {}).get("include_usage") and not reply.get(
+                    "no_usage"
+                ):
                     emit(
                         {
                             "object": "chat.completion.chunk",
@@ -267,7 +275,10 @@ class ScriptedModel:
                 {
                     "id": c.get("id", f"call_{i}"),
                     "type": "function",
-                    "function": {"name": c["name"], "arguments": json.dumps(c.get("arguments", {}))},
+                    "function": {
+                        "name": c["name"],
+                        "arguments": json.dumps(c.get("arguments", {})),
+                    },
                 }
                 for i, c in enumerate(calls)
             ]
@@ -329,7 +340,11 @@ class ScriptedModel:
 
 def _arguments_for(name: str, text: str, request: dict[str, Any]) -> dict[str, Any]:
     schema = next(
-        (t["function"].get("parameters", {}) for t in request.get("tools") or [] if t["function"]["name"] == name),
+        (
+            t["function"].get("parameters", {})
+            for t in request.get("tools") or []
+            if t["function"]["name"] == name
+        ),
         {},
     )
     properties = schema.get("properties", {})
@@ -380,7 +395,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--api-key", default=None)
     args = parser.parse_args(argv)
     server = ScriptedModel(args.port, api_key=args.api_key).start()
-    print(f"scripted model (TEST DOUBLE) listening on {server.base_url} — model id: {MODEL_ID}", flush=True)
+    print(
+        f"scripted model (TEST DOUBLE) listening on {server.base_url} — model id: {MODEL_ID}",
+        flush=True,
+    )
     try:
         while True:
             time.sleep(3600)

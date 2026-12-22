@@ -89,8 +89,8 @@ with its own key. Same version, same bytes.
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/assets/screenshots/create.png" alt="Create: a text box asking what you would like to automate, with the model connection and model chosen">
-<p><b>Create.</b> Describe the job and pick the model that should design the agent.</p>
+<img src="docs/assets/screenshots/create.png" alt="New agent: the Describe, Review and Use stages, a description box with the chosen model on a chip, and example starting points">
+<p><b>New agent.</b> Describe the job and pick the model that should design the agent.</p>
 </td>
 <td width="50%" valign="top">
 <img src="docs/assets/screenshots/review.png" alt="Review your agent: name, connection, model, framework, agents and steps, with tabs for generated files, checks and the specification">
@@ -119,31 +119,31 @@ with its own key. Same version, same bytes.
 </tr>
 <tr>
 <td valign="top">
-<img src="docs/assets/screenshots/settings-models.png" alt="Settings, Models: OllaBridge as the preferred provider and a local Ollama connection whose six checks pass">
-<p><b>Models.</b> Connect OllaBridge, Ollama or any OpenAI-compatible endpoint and test it: connection, key, models, chat, streaming and tool calling.</p>
+<img src="docs/assets/screenshots/settings-models.png" alt="Settings, AI models: OllaBridge as the preferred provider and a local Ollama connection whose six checks pass">
+<p><b>AI models.</b> Connect OllaBridge, Ollama or any OpenAI-compatible endpoint and test it: connection, key, models, chat, streaming and tool calling.</p>
 </td>
 <td valign="top">
-<img src="docs/assets/screenshots/projects.png" alt="Projects: cards for each agent with its state and version">
-<p><b>Projects.</b> All your agents with their state: ready, needs a model, export only or published.</p>
+<img src="docs/assets/screenshots/projects.png" alt="My agents: cards for each agent with its state and version, with search, filters and sorting">
+<p><b>My agents.</b> All your agents with their state: ready, needs a model, export only or published.</p>
 </td>
 </tr>
 </table>
 
 <details>
-<summary><b>More screens</b>: agent overview, chat, documents, tools, marketplace and phone</summary>
+<summary><b>More screens</b>: agent overview, chat, documents, tools, templates and phone</summary>
 <br>
 
 | Agent overview | Chat with your documents |
 |---|---|
-| ![Agent overview: readiness, what it does, recent runs, next steps, permissions and limits](docs/assets/screenshots/overview.png) | ![Chat: answers from an uploaded README with numbered sources](docs/assets/screenshots/chat.png) |
+| ![Agent overview: readiness, what it does, recent runs, next steps, permissions and limits](docs/assets/screenshots/overview.png) | ![Chat: the conversation list and a conversation with an agent running on a local model, with sources, copy and details under each reply](docs/assets/screenshots/chat.png) |
 | **Documents** | **Tools and permissions** |
 | ![Knowledge: an uploaded document, its passages, a search test and limits](docs/assets/screenshots/knowledge.png) | ![Tools: the reviewed tool catalogue with what each tool may do, and secrets](docs/assets/screenshots/tools.png) |
-| **Marketplace** | **On a phone** |
-| ![Marketplace: the four starter templates](docs/assets/screenshots/marketplace.png) | <img src="docs/assets/screenshots/mobile-chat.png" alt="Chat on a phone, with the bottom navigation bar" width="260"> |
+| **Templates** | **On a phone** |
+| ![Templates: the four starter templates, with tabs for tools, MatrixHub and MCP servers](docs/assets/screenshots/marketplace.png) | <img src="docs/assets/screenshots/mobile-chat.png" alt="Chat on a phone: the menu button opens the navigation drawer, the agent's name opens its menu" width="260"> |
 
 </details>
 
-Light and dark themes, a command palette (<kbd>Ctrl</kbd> <kbd>K</kbd>), and a **Developer**
+Light and dark themes, a command palette (<kbd>Ctrl</kbd> <kbd>K</kbd>), and an **Advanced**
 mode that adds the specification as JSON, generated files, raw tool calls and run ids. The
 [web app guide](docs/frontend-guide.md) walks through every screen.
 
@@ -180,7 +180,7 @@ make install      # Python engine + backend + web app
 make start        # backend on :8000, web app on :5173
 ```
 
-Open <http://localhost:5173>, then add a model in **Settings → Models**. The API reference is
+Open <http://localhost:5173>, then add a model in **Settings → AI models**. The API reference is
 at <http://localhost:8000/api/docs>. To try it without installing anything, open the
 [live demo](https://huggingface.co/spaces/ruslanmv/agent-generator).
 

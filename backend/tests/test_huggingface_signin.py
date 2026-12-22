@@ -1,8 +1,10 @@
-"""Sign in with Hugging Face (OpenID Connect + PKCE), client addresses behind proxies,
-and the last-administrator rule for account deletion.
+"""Sign in with Hugging Face (OpenID Connect + PKCE), "Connect Hugging Face models"
+(Inference Providers), client addresses behind proxies, and the last-administrator rule
+for account deletion.
 
 ``FakeHuggingFace`` is a TEST DOUBLE: a local HTTP server that plays Hugging Face's
-token and userinfo endpoints, so the real exchange code runs against it.
+token and userinfo endpoints and the router's model list, so the real exchange code
+runs against it.
 """
 
 from __future__ import annotations
@@ -29,13 +31,21 @@ CLIENT_ID = "hf-client-for-tests"
 
 
 class FakeHuggingFace:
-    """TEST DOUBLE for huggingface.co's /oauth/token and /oauth/userinfo."""
+    """TEST DOUBLE for huggingface.co's /oauth/token and /oauth/userinfo, and the
+    Inference Providers router's /v1/models."""
 
     def __init__(self) -> None:
         self.codes: dict[str, tuple[str, dict[str, Any]]] = {}
         self.tokens: dict[str, dict[str, Any]] = {}
         self.token_requests: list[dict[str, Any]] = []
         self.refuse_token = False
+        #: The "scope" field of the token reply (None: not reported, as some replies do).
+        self.scope: str | None = None
+        self.models = [
+            "meta-llama/Llama-3.3-70B-Instruct",
+            "openai/gpt-oss-20b",
+            "openai/gpt-oss-120b",
+        ]
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -70,11 +80,17 @@ class FakeHuggingFace:
                     return
                 token = f"hf-token-{len(fake.tokens)}"
                 fake.tokens[token] = profile
-                self._reply(200, {"access_token": token, "token_type": "bearer"})
+                reply: dict[str, Any] = {"access_token": token, "token_type": "bearer"}
+                if fake.scope is not None:
+                    reply["scope"] = fake.scope
+                self._reply(200, reply)
 
             def do_GET(self) -> None:
                 auth = self.headers.get("Authorization", "")
                 profile = fake.tokens.get(auth.removeprefix("Bearer "))
+                if self.path == "/v1/models" and profile is not None:
+                    self._reply(200, {"object": "list", "data": [{"id": m} for m in fake.models]})
+                    return
                 if self.path != "/oauth/userinfo" or profile is None:
                     self._reply(401, {"error": "invalid_token"})
                     return
@@ -417,3 +433,201 @@ async def test_a_signed_in_user_can_delete_their_own_account(client, huggingface
     await _sign_in(client, huggingface, PROFILE)
     assert (await client.delete("/api/v1/account?confirm=delete")).status_code == 204
     assert (await client.get("/api/v1/auth/me")).status_code == 401
+
+
+# ── Connect Hugging Face models (Inference Providers) ────────────────
+
+CONNECT = "/api/v1/auth/huggingface/models/connect"
+PROVIDERS = "/api/v1/providers"
+
+
+@pytest.fixture
+def hf_models(huggingface: FakeHuggingFace, set_env: Any) -> FakeHuggingFace:
+    """The OAuth app may grant inference-api; the router is the test double too."""
+    set_env(
+        hf_oauth_inference="true",
+        hf_inference_base_url=f"{huggingface.url}/v1",
+        hf_inference_models=json.dumps(
+            ["openai/gpt-oss-120b", "zai-org/GLM-5.3-Flash", "openai/gpt-oss-20b"]
+        ),
+    )
+    huggingface.scope = "openid profile inference-api"
+    return huggingface
+
+
+async def _connect(
+    client: Any, fake: FakeHuggingFace, headers: dict[str, str], code: str = "code-m"
+) -> Any:
+    start = await client.get(CONNECT, headers=headers, follow_redirects=False)
+    assert start.status_code == 302, start.text
+    query = {k: v[0] for k, v in parse_qs(urlsplit(start.headers["location"]).query).items()}
+    fake.issue(code, query["code_challenge"], PROFILE)
+    return await client.get(
+        CALLBACK,
+        params={"code": code, "state": query["state"]},
+        headers=headers,
+        follow_redirects=False,
+    )
+
+
+def _hf_connections(listing: dict[str, Any]) -> list[dict[str, Any]]:
+    return [c for c in listing["connections"] if c["kind"] == "huggingface"]
+
+
+async def test_models_are_offered_only_when_the_app_may_grant_inference(
+    client, huggingface, set_env, alice
+):
+    listing = (await client.get(PROVIDERS, headers=alice)).json()
+    assert listing["huggingface_models_available"] is False
+    assert listing["huggingface_router_url"] == "https://router.huggingface.co/v1"
+    refused = await client.get(CONNECT, headers=alice, follow_redirects=False)
+    assert refused.status_code == 404
+    assert refused.json()["error"]["code"] == "huggingface_models_unavailable"
+
+    set_env(hf_oauth_inference="true")
+    assert (await client.get(PROVIDERS, headers=alice)).json()["huggingface_models_available"]
+    # Sign-in itself never asks for more than openid and profile.
+    assert (await _start(client))["scope"] == "openid profile"
+
+
+async def test_connecting_needs_a_signed_in_user(client, hf_models):
+    reply = await client.get(CONNECT, follow_redirects=False)
+    assert reply.status_code == 401
+
+
+async def test_connect_asks_for_inference_with_pkce_bound_to_this_browser(client, hf_models, alice):
+    start = await client.get(CONNECT, headers=alice, follow_redirects=False)
+    query = {k: v[0] for k, v in parse_qs(urlsplit(start.headers["location"]).query).items()}
+    assert query["scope"] == "openid profile inference-api"
+    assert query["code_challenge_method"] == "S256" and len(query["state"]) >= 32
+    assert query["redirect_uri"] == "http://testserver/api/v1/auth/huggingface/callback"
+    flow_cookie = next(
+        h for h in start.headers.get_list("set-cookie") if h.startswith("ag_hf_oauth=")
+    )
+    assert "httponly" in flow_cookie.lower()
+    assert "path=/api/v1/auth/huggingface" in flow_cookie.lower()
+
+
+async def test_the_connection_is_private_and_its_token_never_comes_back(
+    client, hf_models, alice, bob
+):
+    reply = await _connect(client, hf_models, alice)
+    assert reply.status_code == 302
+    assert reply.headers["location"] == "http://testserver/settings/models?hf=connected"
+
+    listing = await client.get(PROVIDERS, headers=alice)
+    assert "hf-token-" not in listing.text  # the key is never returned
+    (conn,) = _hf_connections(listing.json())
+    assert conn["name"] == "Hugging Face (ada-builds)"
+    assert conn["base_url"] == f"{hf_models.url}/v1"
+    assert conn["has_key"] is True and conn["editable"] is False
+    assert conn["default_model"] == "openai/gpt-oss-120b"
+
+    # The stored token reaches the router: its live list, recommended models first.
+    models = (await client.get(f"{PROVIDERS}/{conn['id']}/models", headers=alice)).json()
+    assert models["models"] == [
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "meta-llama/Llama-3.3-70B-Instruct",
+    ]  # GLM is recommended but not offered by this router, so it is not listed
+
+    # Another user neither sees nor reaches it.
+    assert _hf_connections((await client.get(PROVIDERS, headers=bob)).json()) == []
+    other = await client.get(f"{PROVIDERS}/{conn['id']}/models", headers=bob)
+    assert other.status_code == 404
+
+
+async def test_reconnecting_renews_the_same_connection(client, hf_models, alice):
+    await _connect(client, hf_models, alice, code="first")
+    await _connect(client, hf_models, alice, code="second")
+    listing = (await client.get(PROVIDERS, headers=alice)).json()
+    (conn,) = _hf_connections(listing)
+    models = await client.get(f"{PROVIDERS}/{conn['id']}/models", headers=alice)
+    assert models.status_code == 200  # the renewed token (hf-token-1) is the one stored
+
+
+async def test_the_token_lands_only_in_the_account_that_started(client, hf_models, alice, bob):
+    start = await client.get(CONNECT, headers=alice, follow_redirects=False)
+    query = {k: v[0] for k, v in parse_qs(urlsplit(start.headers["location"]).query).items()}
+    hf_models.issue("code-x", query["code_challenge"], PROFILE)
+    # Someone else is signed in by the time Hugging Face sends the browser back.
+    reply = await client.get(
+        CALLBACK,
+        params={"code": "code-x", "state": query["state"]},
+        headers=bob,
+        follow_redirects=False,
+    )
+    assert reply.headers["location"].endswith("/settings/models?hf_error=expired")
+    assert hf_models.token_requests == []  # the code was never exchanged
+    for who in (alice, bob):
+        assert _hf_connections((await client.get(PROVIDERS, headers=who)).json()) == []
+
+
+async def test_a_refused_inference_scope_is_reported_not_saved(client, hf_models, alice):
+    hf_models.scope = "openid profile"
+    reply = await _connect(client, hf_models, alice)
+    assert reply.headers["location"].endswith("/settings/models?hf_error=scope")
+    assert _hf_connections((await client.get(PROVIDERS, headers=alice)).json()) == []
+
+
+async def test_cancelling_the_consent_returns_to_settings(client, hf_models, alice):
+    start = await client.get(CONNECT, headers=alice, follow_redirects=False)
+    state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
+    reply = await client.get(
+        CALLBACK,
+        params={"error": "access_denied", "state": state},
+        headers=alice,
+        follow_redirects=False,
+    )
+    assert reply.headers["location"].endswith("/settings/models?hf_error=cancelled")
+
+
+async def test_a_hugging_face_connection_changes_only_by_reconnecting(client, hf_models, alice):
+    await _connect(client, hf_models, alice)
+    (conn,) = _hf_connections((await client.get(PROVIDERS, headers=alice)).json())
+    for change in ({"api_key": "sk-elsewhere"}, {"base_url": "https://example.com/v1"}):
+        refused = await client.patch(f"{PROVIDERS}/{conn['id']}", json=change, headers=alice)
+        assert refused.status_code == 409
+        assert refused.json()["error"]["code"] == "connection_managed_by_huggingface"
+    renamed = await client.patch(f"{PROVIDERS}/{conn['id']}", json={"name": "HF"}, headers=alice)
+    assert renamed.status_code == 200 and renamed.json()["name"] == "HF"
+    deleted = await client.delete(f"{PROVIDERS}/{conn['id']}", headers=alice)
+    assert deleted.status_code == 204
+    assert _hf_connections((await client.get(PROVIDERS, headers=alice)).json()) == []
+
+
+def test_production_requires_an_https_router() -> None:
+    from app.settings import Settings
+
+    problems = Settings(
+        hf_oauth_client_id=CLIENT_ID,
+        hf_oauth_inference=True,
+        hf_inference_base_url="http://router.example/v1",
+    ).production_problems()
+    assert "AG_HF_INFERENCE_BASE_URL must be an https:// address." in problems
+
+
+def test_a_space_offers_models_only_when_its_metadata_declares_inference(monkeypatch) -> None:
+    """hf/serve.py maps the Space's injected OAUTH_SCOPES (from ``hf_oauth_scopes``)."""
+    import importlib.util
+    import os
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "hf" / "serve.py"
+    spec = importlib.util.spec_from_file_location("hf_serve_under_test", path)
+    assert spec and spec.loader
+    serve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(serve)
+    for key in ("AG_HF_OAUTH_CLIENT_ID", "AG_HF_OAUTH_PROVIDER_URL", "AG_HF_OAUTH_INFERENCE"):
+        monkeypatch.setenv(key, "placeholder")  # restored (removed) after the test
+        monkeypatch.delenv(key)
+    monkeypatch.setenv("OAUTH_CLIENT_ID", "space-client")
+    monkeypatch.setenv("OPENID_PROVIDER_URL", "https://huggingface.co")
+
+    monkeypatch.setenv("OAUTH_SCOPES", "openid profile")
+    assert serve.configure_huggingface_signin()
+    assert "AG_HF_OAUTH_INFERENCE" not in os.environ
+
+    monkeypatch.setenv("OAUTH_SCOPES", "openid profile inference-api")
+    assert serve.configure_huggingface_signin()
+    assert os.environ["AG_HF_OAUTH_INFERENCE"] == "true"

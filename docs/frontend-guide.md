@@ -27,15 +27,24 @@ cd backend && AG_SPA_DIR=../frontend/dist python -m uvicorn app.main:app   # →
 The screenshots below come from a real server, with a local model (Ollama, `qwen2.5:7b`)
 answering. To retake them, see [Regenerating the screenshots](#regenerating-the-screenshots).
 
-The side bar groups the screens by what you are doing: **Build** (Create, Projects,
-Pipeline), **Operate** (Run, Test Lab, History) and **Ship** (Marketplace, Export, Runtime).
-The project picker at the top keeps the selected agent as you move between them, and
-<kbd>Ctrl</kbd> <kbd>K</kbd> opens a command palette to jump anywhere.
+The side bar lists the everyday places first: **New agent**, **My agents**, **Templates**
+and **History**. **Advanced tools** (Run, Pipeline, Test Lab, Export, Runtime) is a group
+you can open or close; the app remembers your choice, and until you choose, the group is
+open in Advanced mode and closed in Simple mode. The page you are on stays visible when
+the group is closed. **Settings** is at the foot. The agent picker at the top keeps the
+selected agent as you move between them, and <kbd>Ctrl</kbd> <kbd>K</kbd> opens a command
+palette to jump anywhere. Addresses and <kbd>G</kbd> shortcuts are the same in both modes.
+What changed, and where every feature now lives, is in
+[product-refinement.md](product-refinement.md).
 
-### Create — describe the job
+### New agent — describe the job
 
-One or two sentences are enough. Pick the model that should design the agent, or skip
+"What would you like to build?" One or two sentences are enough, or start from an
+example (Research assistant, Customer support assistant, Document assistant, Code
+reviewer, Data analyst) and edit it. Pick the model that should design the agent, or skip
 it to get a simple draft from keyword rules (the review screen says which one you got).
+**Advanced options** holds the planner choice. A Describe / Review / Use indicator shows
+where you are.
 
 ![Create](assets/screenshots/create.png)
 
@@ -44,22 +53,31 @@ it to get a simple draft from keyword rules (the review screen says which one yo
 The draft shows the agent's name, model, framework, structure, agents, steps, tools and what
 it is allowed to do, with the generated files and the checks. **Customize step by step**
 walks through framework, agents and tasks, tools and memory, and safety and limits. Nothing
-is stored until **Create agent**; the stored version is exactly what you reviewed.
+is stored until **Approve and create**; the stored version is exactly what you reviewed.
+An agent that can run now opens in Chat; otherwise its overview says what to set up.
 
 ![Review](assets/screenshots/review.png)
 
-### Projects
+### My agents
 
-Every agent you own, with its state: ready, needs a model, export only (frameworks that do
-not run in the app) or published. Search, filter and sort, as cards or a list.
+Every agent you own (your projects), with its state: ready, needs a model, export only
+(frameworks that do not run in the app) or published. Search, filter and sort, as cards or
+a list. Opening an agent goes to its chat when it can run now, to its code when it only
+exports, and otherwise to its overview. Until you have connected a model, created an agent
+and run it, an optional **Getting started** checklist (ticked from your real account) sits
+at the top; **Hide** removes it, and Settings → General shows it again.
 
-![Projects](assets/screenshots/projects.png)
+![My agents](assets/screenshots/projects.png)
 
 ### An agent
 
-An agent's page says whether it is ready to run, what it does, its recent runs, its
-permissions and limits, and where to go next. The tabs hold its chat, documents, tools,
-workflow, files, versions, activity and settings.
+An agent's page has four everyday tabs: **Chat**, **Knowledge** (its documents),
+**Configure** (name, model, secrets, publishing; the settings address) and **Code** (what
+the download contains, how to run it, and the generated files). In Simple mode, **More**
+holds the **Overview** (readiness, what it does, recent runs, permissions and limits,
+version evidence), **Tools**, **Workflow**, **Versions** and **History** tabs, and the
+Pipeline, Test Lab and Runtime tools; the header has **Run** and **Download code**. In
+Advanced mode every tab and tool is shown. `/projects/<id>` is always the overview.
 
 ![Agent overview](assets/screenshots/overview.png)
 
@@ -133,7 +151,7 @@ you to build and push yourself.
 
 ![Export](assets/screenshots/export.png)
 
-### Marketplace
+### Templates
 
 Four tested starting points: Document Assistant, Research Assistant, Customer Support
 (asks before sending anything outside) and Data Analyst. Each card says what it needs.
@@ -141,31 +159,69 @@ The **Tools** tab lists the reviewed tool catalogue. When the server is connecte
 MatrixHub, its catalogue appears too. Connecting outside MCP servers to an agent is not
 available in this release.
 
-![Marketplace](assets/screenshots/marketplace.png)
+![Templates](assets/screenshots/marketplace.png)
 
-### Settings — models and account
+### Settings — AI models and account
 
 OllaBridge is the preferred provider: connect the gateway on this computer, or pair with
 OllaBridge Cloud. Add any OpenAI-compatible endpoint (a provider key, or a local server such
 as Ollama), test it, and see which checks pass: connection, key, model list, compatibility,
 streaming, tool calling. Keys are encrypted and never shown again.
 
+**Hugging Face Inference Providers.** The **Hugging Face** preset in Add connection fills in
+`https://router.huggingface.co/v1`; paste a Hugging Face token with the "Make calls to
+Inference Providers" permission. Where Hugging Face sign-in may also grant inference
+access (the Hugging Face Space), a **Hugging Face models** panel offers **Connect Hugging
+Face models** instead: a separate consent on Hugging Face, with Reconnect and Disconnect.
+Either way, requests are billed to that Hugging Face account and recommended models are
+listed first.
+
 ![Model settings](assets/screenshots/settings-models.png)
 
 ### On a phone
 
-The same app on a small screen: the side bar becomes a bottom navigation bar, the
-pipeline opens as a list (the canvas pans with one finger and zooms with two), and panels
-that sit side by side on a desktop stack. On touch screens buttons are 44 px tall (small
-ones 40 px), and form fields use 16 px text so iOS Safari does not zoom in when you type.
+The same app on a small screen. A 56 px top bar holds the menu button, the page or agent
+name, and one action (New agent; New conversation in a chat). The menu button opens a
+drawer from the left with every destination: New agent, Search, My agents, Templates and
+History, your recent agents, **Advanced tools** (Run, Pipeline, Test Lab, Export, Runtime;
+open or close it, remembered) with the Advanced mode switch, and Settings, appearance and
+your account at the bottom. It
+closes with Escape, a tap beside it, a swipe to the left or a choice, and gives focus back
+to the menu button. Nothing is reserved at the bottom of the screen.
 
-<img src="assets/screenshots/mobile-chat.png" alt="Chat on a phone" width="300">
+Inside an agent, its name in the top bar opens a menu with all its tabs, its actions (Run,
+Pipeline, Test Lab, Download code, Runtime) and its conversations. The chat is one scrolling thread with a
+message box that grows as you type and stays above the keyboard; a button takes you back
+to the latest message when you scroll up. Unsent text is kept per conversation, through
+navigation and reloads. The open conversation is part of the address (`?c=`), so Back,
+Forward and links work.
 
-## Simple and Developer mode
+The pipeline opens as a list (the canvas pans with one finger and zooms with two), and
+panels that sit side by side on a desktop stack. On touch screens buttons are 44 px tall
+(small ones 40 px), and form fields use 16 px text so iOS Safari does not zoom in when you
+type. Light and dark themes follow your choice or the system.
 
-Simple mode (the default) shows plain language: steps, documents, what the agent may do.
-**Developer mode** (switch at the bottom of the side bar) adds the specification as JSON,
-generated files, run ids, model calls, raw tool arguments and output, and token counts.
+<img src="assets/screenshots/mobile-chat.png" alt="Chat on a phone" width="300"> <img src="assets/screenshots/mobile-drawer.png" alt="The navigation drawer on a phone" width="300">
+
+## Simple and Advanced mode
+
+Simple mode (the default) shows plain language: steps, documents, what the agent may do,
+with the advanced tools one click away. **Advanced mode** (switch at the bottom of the side
+bar, in the drawer on a phone, in Settings → General, or <kbd>Ctrl</kbd> <kbd>.</kbd>) shows
+every tool and tab up front, and adds the specification as JSON, ids and hashes, run ids,
+model calls, raw tool arguments and output, and token counts. Both modes reach every page;
+switching never changes a setting, an agent or what you may do, and keeps unsaved text. The
+choice is stored per device (the stored preference is still called `developer`).
+
+## Errors
+
+When the server returns an error with a known code (no model chosen, the provider refused
+the key, the model was not found, a rate limit, a model or OllaBridge that cannot be
+reached, a model without tool calling...), the message says what happened in plain words
+and links to the fix; on an agent's page **Configure model** opens that agent's model
+choice. **Technical details** keeps the original message, the code, the HTTP status and the
+request id. Other errors show the server's message as before. Nothing retries or switches
+models on its own. The explanations are in `src/lib/errors.ts`.
 
 ## For developers
 
@@ -175,7 +231,10 @@ generated files, run ids, model calls, raw tool arguments and output, and token 
 - `src/lib/` — session, preferences, data hooks (`useAsync`, `useAction`), the run stream
   (`useRunStream`, server-sent events with resume), formatting, specification editing.
 - `src/components/ui/` — loading, empty, error and notice states, dialogs, forms, layout.
-- `src/pages/` — one folder per area: `create`, `review`, `agents` (Projects), `agent` (the
+- `src/lib/navigation.ts` — destinations, sidebar and drawer sections (`NAV_PRIMARY`,
+  `NAV_ADVANCED`, `NAV_FOOTER`), agent tabs (`PROJECT_TABS`, `workspaceTabs`) and where
+  opening an agent lands (`agentHome`). Labels can change; ids, paths and keys must not.
+- `src/pages/` — one folder per area: `create`, `review`, `agents` (My agents), `agent` (the
   tabs), `pipeline`, `run`, `test` (Test Lab), `activity` (History), `marketplace`, `export`,
   `runtime`, `settings`.
 - Checks: `bash scripts/dev/test.sh frontend` (type-check + build) and `npm run lint`.

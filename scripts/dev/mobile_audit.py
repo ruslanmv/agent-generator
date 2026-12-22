@@ -59,9 +59,11 @@ ROUTES = [
 PHONE = dict(is_mobile=True, has_touch=True, device_scale_factor=2)
 VIEWPORTS = {
     "320": dict(viewport={"width": 320, "height": 568}, **PHONE),  # smallest phones (iPhone SE 1st gen)
+    "360": dict(viewport={"width": 360, "height": 780}, **PHONE),  # common Android
     "375": dict(viewport={"width": 375, "height": 667}, **PHONE),  # iPhone SE 2nd/3rd gen
     "390": dict(viewport={"width": 390, "height": 844}, **PHONE),  # iPhone 13/14/15
     "412": dict(viewport={"width": 412, "height": 915}, **PHONE),  # Pixel 7
+    "430": dict(viewport={"width": 430, "height": 932}, **PHONE),  # iPhone Pro Max
     "844x390": dict(viewport={"width": 844, "height": 390}, **PHONE),  # phone held sideways
     "768": dict(viewport={"width": 768, "height": 1024}, is_mobile=True, has_touch=True, device_scale_factor=2),  # tablet
 }
@@ -195,8 +197,8 @@ MEASURE = r"""
     const x = Math.min(Math.max(r.left + r.width / 2, 1), vw - 1), y = Math.min(Math.max(r.top + r.height / 2, 1), vh - 1);
     const hit = document.elementFromPoint(x, y);
     if (!hit || el.contains(hit) || hit.contains(el)) return;
-    const bar = hit.closest('.ag-bottom-nav, .ag-topbar, .ag-chat-composer, .pl-toolbar, .ag-toasts, [role=dialog]');
-    const isTop = bar && bar.matches('.ag-topbar, .pl-toolbar');
+    const bar = hit.closest('.ag-mobile-topbar, .ag-topbar, .ag-chat-composer, .pl-toolbar, .ag-toasts, [role=dialog]');
+    const isTop = bar && bar.matches('.ag-mobile-topbar, .ag-topbar, .pl-toolbar');
     if (bar && !bar.contains(el) && (phase === 'top' ? isTop : !isTop)) covered.push(`${describe(el)} under ${describe(bar).slice(0, 40)}`);
   });
   out.covered = covered.slice(0, 8);
