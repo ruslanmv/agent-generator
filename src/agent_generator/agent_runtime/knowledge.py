@@ -112,9 +112,7 @@ def _extract_pdf(filename: str, data: bytes) -> list[Segment]:
     except Exception as exc:  # noqa: BLE001 - pypdf raises many types on corrupt files
         raise IngestError(f"'{filename}' could not be read as a PDF: {exc}") from exc
     if not segments:
-        raise IngestError(
-            f"'{filename}' contains no extractable text (it may be a scanned image)."
-        )
+        raise IngestError(f"'{filename}' contains no extractable text (it may be a scanned image).")
     return segments
 
 
@@ -127,7 +125,9 @@ def read_csv_rows(data: bytes, filename: str = "table.csv") -> tuple[list[str], 
     except csv.Error:
         dialect = csv.excel
     try:
-        rows = [row for row in csv.reader(io.StringIO(text), dialect) if any(c.strip() for c in row)]
+        rows = [
+            row for row in csv.reader(io.StringIO(text), dialect) if any(c.strip() for c in row)
+        ]
     except csv.Error as exc:
         raise IngestError(f"'{filename}' is not a valid CSV file: {exc}") from exc
     if not rows:
@@ -213,7 +213,9 @@ def _split_text(text: str, max_chars: int, overlap: int) -> list[str]:
 
 
 def tokenize(text: str) -> list[str]:
-    return [t for t in (m.group(0).lower() for m in _TOKEN_RE.finditer(text)) if t not in _STOPWORDS]
+    return [
+        t for t in (m.group(0).lower() for m in _TOKEN_RE.finditer(text)) if t not in _STOPWORDS
+    ]
 
 
 class KnowledgeIndex:
@@ -255,7 +257,13 @@ class KnowledgeIndex:
         seen: dict[str, dict[str, Any]] = {}
         for chunk in self.chunks:
             entry = seen.setdefault(
-                chunk.doc_id, {"doc_id": chunk.doc_id, "document": chunk.document, "passages": 0, "characters": 0}
+                chunk.doc_id,
+                {
+                    "doc_id": chunk.doc_id,
+                    "document": chunk.document,
+                    "passages": 0,
+                    "characters": 0,
+                },
             )
             entry["passages"] += 1
             entry["characters"] += len(chunk.text)

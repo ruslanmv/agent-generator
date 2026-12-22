@@ -91,9 +91,16 @@ jobs:
     name: mobile (Maestro)
     runs-on: ubuntu-22.04
     timeout-minutes: 45
-    # The Android emulator action needs KVM, which only the
-    # ubuntu-22.04 runners have on GitHub-hosted infra.
+    # The Android emulator needs hardware acceleration (KVM). GitHub-hosted Linux runners
+    # have /dev/kvm but do not open it to the runner user, so the emulator refused to boot
+    # ("Software CPU emulation (-accel off) is not supported"). The first step opens it.
     steps:
+      - name: Enable KVM for the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
