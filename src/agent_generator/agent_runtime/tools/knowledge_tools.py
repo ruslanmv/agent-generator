@@ -66,7 +66,13 @@ def _read(arguments: dict[str, Any], context: ToolContext) -> ToolResult:
     except KeyError as exc:
         available = ", ".join(d["document"] for d in index.documents())
         raise ToolError(f"No document named '{name}'. Available: {available}.") from exc
-    source = {"kind": "document", "title": resolved, "locator": "", "snippet": text[:240], "ref": resolved}
+    source = {
+        "kind": "document",
+        "title": resolved,
+        "locator": "",
+        "snippet": text[:240],
+        "ref": resolved,
+    }
     number = _cite(context, source)
     source["n"] = number
     end = offset + len(text)

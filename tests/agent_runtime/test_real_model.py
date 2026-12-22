@@ -48,7 +48,9 @@ def test_real_model_answers_from_documents_with_a_real_tool_call(real_client):
         b"150 euros in all other cities.\n\nMeals: the daily meal allowance is 55 euros."
     )
     index = KnowledgeIndex(
-        chunk_segments(extract_segments("travel-policy.txt", policy), doc_id="d1", document="travel-policy.txt")
+        chunk_segments(
+            extract_segments("travel-policy.txt", policy), doc_id="d1", document="travel-policy.txt"
+        )
     )
     spec = with_tools(make_spec(), "knowledge_search")
     spec["knowledge"]["enabled"] = True
@@ -58,7 +60,11 @@ def test_real_model_answers_from_documents_with_a_real_tool_call(real_client):
     sink = ListSink()
 
     result = run_agent(
-        spec, "What is the nightly hotel cap in Copenhagen?", client=real_client, sink=sink, knowledge=index
+        spec,
+        "What is the nightly hotel cap in Copenhagen?",
+        client=real_client,
+        sink=sink,
+        knowledge=index,
     )
 
     assert "180" in result["output"]

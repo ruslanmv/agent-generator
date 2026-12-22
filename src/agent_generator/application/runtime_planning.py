@@ -52,15 +52,46 @@ LEGACY_TOOL_MAP: dict[str, tuple[str, ...]] = {
 
 _RULES: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     (
-        ("document", "pdf", "policy", "handbook", "manual", "knowledge base", "my files", "upload", "contract", "faq"),
+        (
+            "document",
+            "pdf",
+            "policy",
+            "handbook",
+            "manual",
+            "knowledge base",
+            "my files",
+            "upload",
+            "contract",
+            "faq",
+        ),
         ("knowledge_search", "read_document", "list_documents"),
     ),
     (
-        ("csv", "spreadsheet", "dataset", "data analy", "analyse data", "analyze data", "table", "sales data", "metrics"),
+        (
+            "csv",
+            "spreadsheet",
+            "dataset",
+            "data analy",
+            "analyse data",
+            "analyze data",
+            "table",
+            "sales data",
+            "metrics",
+        ),
         ("describe_table", "query_table", "calculator"),
     ),
     (
-        ("research", "web", "internet", "online", "news", "latest", "look up", "wikipedia", "browse"),
+        (
+            "research",
+            "web",
+            "internet",
+            "online",
+            "news",
+            "latest",
+            "look up",
+            "wikipedia",
+            "browse",
+        ),
         ("web_search", "web_fetch"),
     ),
     (
@@ -68,12 +99,31 @@ _RULES: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
         ("calculator",),
     ),
     (
-        ("notify", "escalate", "send a message", "send message", "webhook", "slack", "alert", "hand off", "ticket"),
+        (
+            "notify",
+            "escalate",
+            "send a message",
+            "send message",
+            "webhook",
+            "slack",
+            "alert",
+            "hand off",
+            "ticket",
+        ),
         ("send_webhook",),
     ),
 )
 
-_REPORT_WORDS = ("report", "summary", "summarise", "summarize", "brief", "article", "write up", "write-up")
+_REPORT_WORDS = (
+    "report",
+    "summary",
+    "summarise",
+    "summarize",
+    "brief",
+    "article",
+    "write up",
+    "write-up",
+)
 
 _keyword_planner = KeywordPlanner()
 
@@ -160,7 +210,13 @@ def _assemble(
     )
 
 
-def _finish(spec: ProjectSpec, planner: str, detail: str, warnings: list[str], usage: dict[str, Any] | None = None) -> PlanOutcome:
+def _finish(
+    spec: ProjectSpec,
+    planner: str,
+    detail: str,
+    warnings: list[str],
+    usage: dict[str, Any] | None = None,
+) -> PlanOutcome:
     errors, check_warnings = check_runnable(spec)
     return PlanOutcome(
         spec=spec,
@@ -198,7 +254,9 @@ def plan_with_rules(prompt: str, *, model: str = "") -> PlanOutcome:
         if mapped is None:
             continue
         if not mapped:
-            warnings.append("Writing files is not available to agents; results are returned as text.")
+            warnings.append(
+                "Writing files is not available to agents; results are returned as text."
+            )
         add(mapped)
 
     title = text.split("\n", 1)[0][:60]
@@ -315,7 +373,9 @@ Return exactly this shape:
 }}"""
 
 
-def _coerce(data: dict[str, Any], prompt: str, warnings: list[str]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def _coerce(
+    data: dict[str, Any], prompt: str, warnings: list[str]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     raw_agents = data.get("agents")
     raw_tasks = data.get("tasks")
     if not isinstance(raw_agents, list) or not raw_agents:
@@ -362,7 +422,9 @@ def _coerce(data: dict[str, Any], prompt: str, warnings: list[str]) -> tuple[lis
         task_ids[str(item.get("id"))] = task_id
         agent_id = renamed.get(str(item.get("agent_id")))
         if agent_id is None:
-            warnings.append(f"Task '{task_id}' named an unknown agent; assigned to '{agents[0]['id']}'.")
+            warnings.append(
+                f"Task '{task_id}' named an unknown agent; assigned to '{agents[0]['id']}'."
+            )
             agent_id = agents[0]["id"]
         depends = item.get("depends_on") if isinstance(item.get("depends_on"), list) else []
         tasks.append(
@@ -370,9 +432,15 @@ def _coerce(data: dict[str, Any], prompt: str, warnings: list[str]) -> tuple[lis
                 "id": task_id,
                 "description": str(item.get("description") or "Handle the user's request.")[:1200],
                 "agent_id": agent_id,
-                "expected_output": str(item.get("expected_output") or "A clear, accurate answer")[:400],
+                "expected_output": str(item.get("expected_output") or "A clear, accurate answer")[
+                    :400
+                ],
                 # Only earlier tasks may be prerequisites: this also rules out cycles.
-                "depends_on": [task_ids[str(d)] for d in depends if str(d) in task_ids and task_ids[str(d)] != task_id],
+                "depends_on": [
+                    task_ids[str(d)]
+                    for d in depends
+                    if str(d) in task_ids and task_ids[str(d)] != task_id
+                ],
             }
         )
     return agents, tasks

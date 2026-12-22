@@ -81,4 +81,11 @@ def run_workflow(
     return dict(final.get("outputs") or {})
 
 
-__all__ = ["NODE_PREFIX", "WorkflowState", "build_workflow", "leaf_task_ids", "ordered_tasks", "run_workflow"]
+__all__ = [
+    "NODE_PREFIX",
+    "WorkflowState",
+    "build_workflow",
+    "leaf_task_ids",
+    "ordered_tasks",
+    "run_workflow",
+]

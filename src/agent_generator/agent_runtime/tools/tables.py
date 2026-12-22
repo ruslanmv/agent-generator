@@ -111,7 +111,13 @@ def _describe(arguments: dict[str, Any], context: ToolContext) -> ToolResult:
     if sample:
         lines.append("First rows:")
         lines.extend("  " + " | ".join(row) for row in sample)
-    source = {"kind": "table", "title": name, "locator": f"{len(rows)} rows", "snippet": "", "ref": name}
+    source = {
+        "kind": "table",
+        "title": name,
+        "locator": f"{len(rows)} rows",
+        "snippet": "",
+        "ref": name,
+    }
     if context.cite:
         source["n"] = context.cite(source)
     return ToolResult(content="\n".join(lines), sources=[source])
@@ -222,7 +228,13 @@ def _query(arguments: dict[str, Any], context: ToolContext) -> ToolResult:
     lines.extend(" | ".join(_fmt(v) for v in row) for row in shown)
     if len(out_rows) > len(shown):
         lines.append(f"… {len(out_rows) - len(shown)} more rows not shown (raise 'limit').")
-    source = {"kind": "table", "title": name, "locator": f"{matched} rows matched", "snippet": "", "ref": name}
+    source = {
+        "kind": "table",
+        "title": name,
+        "locator": f"{matched} rows matched",
+        "snippet": "",
+        "ref": name,
+    }
     if context.cite:
         source["n"] = context.cite(source)
     return ToolResult(content="\n".join(lines), sources=[source])
