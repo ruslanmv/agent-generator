@@ -6,6 +6,10 @@ Agent Generator becomes a product you can use end to end: describe a job, review
 chat with it, give it documents, publish it as an API or export it. Nothing in the app is
 simulated. Status and evidence: [docs/product-readiness/STATUS.md](docs/product-readiness/STATUS.md).
 
+### Review imports
+
+- Add an offline support-bundle importer with owner, version, model, reader and exact specification checks.
+
 ### Agents actually run
 
 - `agent_generator.agent_runtime`: a LangGraph executor, an OpenAI-compatible model client
