@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: agent-matrix/matrix-definitions
-          ref: 884bb3cf3bb82b691c457a929008521f3d0a9ee9
+          ref: a51682d92068f40d8aafdd8500f9e6ba0bd09235
           path: .fixture/definitions
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
