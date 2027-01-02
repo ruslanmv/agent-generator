@@ -34,18 +34,35 @@ def paired(monkeypatch, tmp_path):
     from matrix_designer.support import OUTCOMES, SupportBrief, draft, reviewed_export
     from solution_manifest import load_solution
 
-    brief = SupportBrief("support-assistant", OUTCOMES, "tenant-example", "none", "support-v1", "fixture-reader", 0)
+    brief = SupportBrief(
+        "support-assistant", OUTCOMES, "tenant-example", "none", "support-v1", "fixture-reader", 0
+    )
     example = load_solution(root / "examples/schemas/valid/solution-manifest-v1.json")
     row = draft(brief, example)
-    review = {"design_digest": row["bundle"]["provenance"]["design_digest"], "solution": {
-        "solution_id": "support-assistant", "decision": "approved", "ref": "fixture:support-001",
-        "revision": "sha256:18bfec6295e870d71f3e73a8a8d6f27156be28c8610d075c358682f7a2d48cb1",
-    }}
+    review = {
+        "design_digest": row["bundle"]["provenance"]["design_digest"],
+        "solution": {
+            "solution_id": "support-assistant",
+            "decision": "approved",
+            "ref": "fixture:support-001",
+            "revision": "sha256:18bfec6295e870d71f3e73a8a8d6f27156be28c8610d075c358682f7a2d48cb1",
+        },
+    }
     export = reviewed_export(row, review=review)
     from app.services.support_bundle import build
-    artifact = build(export, review=review, at="2030-01-01T00:00:00Z", signature_ref="fixture:detached-01")
-    binding = Review("one", "tenant-example", 1, MODEL_ID, **artifact.reference,
-                     base_commit="c" * 40, readers=READERS)
+
+    artifact = build(
+        export, review=review, at="2030-01-01T00:00:00Z", signature_ref="fixture:detached-01"
+    )
+    binding = Review(
+        "one",
+        "tenant-example",
+        1,
+        MODEL_ID,
+        **artifact.reference,
+        base_commit="c" * 40,
+        readers=READERS,
+    )
     return artifact, {"owner": "one", "review": binding, "version": 1, "model": MODEL_ID}
 
 
@@ -78,10 +95,15 @@ def test_deterministic_export_and_hash_drift(paired):
         preview(replace(artifact, archive=artifact.archive + b"x"), **binding)
 
 
-@pytest.mark.parametrize("bad", [
-    {"tenant": "another"}, {"readers": (("pdf_reader", "send_webhook"),)},
-    {"readers": (("invented", "unknown"),)}, {"base_commit": "branch"},
-])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"tenant": "another"},
+        {"readers": (("pdf_reader", "send_webhook"),)},
+        {"readers": (("invented", "unknown"),)},
+        {"base_commit": "branch"},
+    ],
+)
 def test_no_tool_or_scope_substitution(paired, bad):
     artifact, binding = paired
     binding["review"] = replace(binding["review"], **bad)
@@ -101,13 +123,21 @@ def test_builder_receipt_and_missing_validation(paired):
     def fake_validation(item):
         data = json.loads(item.manifest)
         assert all(t["request"]["mode"] == "ask" for t in data["tasks"])
-        return {"check": "validation", "passed": True, "reference": item.reference,
-                **{k: data[k] for k in ("design_id", "solution_revision", "tasks", "allowed_files")}}
+        return {
+            "check": "validation",
+            "passed": True,
+            "reference": item.reference,
+            **{k: data[k] for k in ("design_id", "solution_revision", "tasks", "allowed_files")},
+        }
 
-    result = check_handoff(artifact, expected=artifact.reference, importer=consumer, validate=fake_validation)
+    result = check_handoff(
+        artifact, expected=artifact.reference, importer=consumer, validate=fake_validation
+    )
     assert result == {"reviewable": True, "reference": artifact.reference}
     with pytest.raises(ValueError):
-        check_handoff(artifact, expected=artifact.reference, importer=consumer, validate=lambda _: None)
+        check_handoff(
+            artifact, expected=artifact.reference, importer=consumer, validate=lambda _: None
+        )
 
 
 def test_current_and_exported_runtimes_agree(paired, monkeypatch, tmp_path):
@@ -139,15 +169,26 @@ def test_current_and_exported_runtimes_agree(paired, monkeypatch, tmp_path):
             model.script(
                 tool_reply("pdf_reader", {"query": "return window"}),
                 text_reply("Seven days [1]."),
-                tool_reply("sql_query", {"table": "tickets.csv", "aggregations": [
-                    {"column": "id", "op": "count"},
-                ]}),
+                tool_reply(
+                    "sql_query",
+                    {
+                        "table": "tickets.csv",
+                        "aggregations": [
+                            {"column": "id", "op": "count"},
+                        ],
+                    },
+                ),
                 text_reply("Two tickets. Policy window is seven days [1]."),
             )
             result = runner.run_agent(
-                doc, "Summarize tickets and cite policy.", sink=events,
+                doc,
+                "Summarize tickets and cite policy.",
+                sink=events,
                 client=llm.ChatClient(model.base_url, MODEL_ID, max_retries=1),
-                knowledge=index, files_dir=data, dry_run=True, env={},
+                knowledge=index,
+                files_dir=data,
+                dry_run=True,
+                env={},
             )
         observed = events.of_type("tool_result")
         assert len(observed) == 2 and all(evt["ok"] for evt in observed)
@@ -157,6 +198,8 @@ def test_current_and_exported_runtimes_agree(paired, monkeypatch, tmp_path):
         return result["task_outputs"]
 
     live = exercise("agent_generator.agent_runtime", spec.model_dump(mode="json"))
-    generated = exercise("support_assistant.runtime", json.loads(files["src/support_assistant/agent.spec.json"]))
+    generated = exercise(
+        "support_assistant.runtime", json.loads(files["src/support_assistant/agent.spec.json"])
+    )
     assert live == generated and set(live) == {"policy_citation", "ticket_summary"}
     assert tickets.read_text() == "id,state\n1,open\n2,closed\n"
