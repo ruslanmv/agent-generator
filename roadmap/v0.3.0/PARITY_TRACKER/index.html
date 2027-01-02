@@ -1,0 +1,1957 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Describe an AI team in plain English. Get a runnable project.">
+      
+      
+        <meta name="author" content="Ruslan M. V.">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>v0.3.0 feature-parity tracker (UX-01 … UX-30) - agent-generator</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#v030-feature-parity-tracker-ux-01-ux-30" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="agent-generator" class="md-header__button md-logo" aria-label="agent-generator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            agent-generator
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              v0.3.0 feature-parity tracker (UX-01 … UX-30)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ruslanmv/agent-generator" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../installation/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../matrix-engine/quickstart/" class="md-tabs__link">
+          
+  
+  
+  Matrix engine
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../gitpilot-integration/" class="md-tabs__link">
+          
+  
+  
+  Integrations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../architecture/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Architecture
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../platform/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Platform overview
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../production-readiness/" class="md-tabs__link">
+          
+  
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="agent-generator" class="md-nav__button md-logo" aria-label="agent-generator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    agent-generator
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ruslanmv/agent-generator" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install in 30s
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pick a framework
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matrix engine
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Matrix engine
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/mb-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mb — local-first CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/public-engine-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public engine API (SDK)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/contracts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contracts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/blueprint-candidates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blueprint candidates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/controlled-blueprint-compiler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controlled blueprint compiler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/standards-loader/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standards loader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/validation-and-repair/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation & repair
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/ai-coder-adapters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI coder adapters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/matrix-bundle-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matrix Bundle export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/matrixhub-publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MatrixHub publishing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/repo-boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repo boundary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/ruslan-magana-definitions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ruslan Magana Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/compatibility-matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compatibility matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../matrix-engine/ci-self-compliance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI self-compliance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Integrations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../gitpilot-integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitPilot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../mcp-01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../production-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../release-process/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release process
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#u0-baseline-2026-12-18-branch-featv030-studio-from-master-57fb3f3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        U0 — baseline (2026-12-18, branch feat/v0.3.0-studio from master 57fb3f3)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tracker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tracker
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mcp-gateway-m0m5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MCP gateway (M0–M5)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verification-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification log
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/ruslanmv/agent-generator/edit/master/docs/roadmap/v0.3.0/PARITY_TRACKER.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="v030-feature-parity-tracker-ux-01-ux-30">v0.3.0 feature-parity tracker (UX-01 … UX-30)<a class="headerlink" href="#v030-feature-parity-tracker-ux-01-ux-30" title="Permanent link">&para;</a></h1>
+<p>Living record of the Studio recovery. Each row says what exists, where, how it was
+checked, and what blocks it. "Verified" means a check listed here ran and passed on the
+stated date in this repository. A screenshot, a build or a disabled button is not
+completion. Scope and acceptance criteria: <a href="../FEATURE_PARITY/">FEATURE_PARITY.md</a>,
+<a href="../STUDIO_UX/">STUDIO_UX.md</a>.</p>
+<p>Status: <code>DONE</code> (implemented and checked as noted) · <code>PARTIAL</code> · <code>NOT STARTED</code> ·
+<code>BLOCKED</code> (needs something outside this repository; reason given) · <code>DEFERRED</code>
+(needs a maintainer decision — none taken yet).</p>
+<h2 id="u0-baseline-2026-12-18-branch-featv030-studio-from-master-57fb3f3">U0 — baseline (2026-12-18, branch <code>feat/v0.3.0-studio</code> from master <code>57fb3f3</code>)<a class="headerlink" href="#u0-baseline-2026-12-18-branch-featv030-studio-from-master-57fb3f3" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Suite</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine</td>
+<td><code>bash scripts/dev/test.sh engine</code></td>
+<td>379 passed, 2 skipped (both need the separate matrix-builder checkout)</td>
+</tr>
+<tr>
+<td>Backend</td>
+<td><code>bash scripts/dev/test.sh backend</code></td>
+<td>175 passed</td>
+</tr>
+<tr>
+<td>Frontend</td>
+<td><code>tsc -b --noEmit</code>, <code>vite build</code>, <code>npm run lint</code> (WSL)</td>
+<td>all passed; 306.7 kB JS (93.7 kB gzip)</td>
+</tr>
+</tbody>
+</table>
+<p>Legacy reference: routes and components at <code>80a0d4e</code> were inventoried from source
+(<code>git ls-tree 80a0d4e frontend/src</code>). The pre-rebuild app was not launched: its pages
+read fixtures when the API fails (documented in its own <code>docs/frontend-guide.md</code>), so
+legacy screenshots would show sample data rather than behaviour. Recovery follows the
+intent of each legacy screen, not its fixtures.</p>
+<p>Findings that shape the work:</p>
+<ul>
+<li><code>GET /api/v1/compatibility/catalogue</code> still serves the legacy static model list (with
+  invented prices) and its diagnostics report export targets as "available" without any
+  adapter. The Studio must not present these as facts.</li>
+<li>Only LangGraph runs on the platform; crewai, crewai_flow, react and watsonx_orchestrate
+  generate export-only projects. AutoGen, Strands, LlamaIndex and Custom have no generator.</li>
+<li>The legacy Docker page defaulted to stub builds; no build service exists in the current
+  backend. HF publishing of generated agents has no current backend.</li>
+</ul>
+<h2 id="tracker">Tracker<a class="headerlink" href="#tracker" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Area</th>
+<th>Status</th>
+<th>Where</th>
+<th>Evidence / remaining</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UX-01</td>
+<td>Shell, navigation, project context</td>
+<td>PARTIAL</td>
+<td><code>layouts/AppShell.tsx</code>, <code>lib/navigation.ts</code>, <code>lib/project-context.tsx</code>, <code>lib/lazy-page.tsx</code>, <code>components/shell/*</code>, <code>App.tsx</code></td>
+<td>All 10 destinations in a collapsible sidebar (grouped Build/Operate/Ship), phone bottom bar + "More" sheet listing every destination, breadcrumbs with section names, searchable project switcher (selection kept per account), command palette (Ctrl/⌘ K), legacy addresses redirect keeping ids, sub-path and query. Each destination is a lazy route (entry bundle 259 kB) with a real error and Reload when its code cannot be fetched. Top bar checked at 1024 px. e2e: shell reachability (desktop + phone), palette navigation, <code>/agents</code> → <code>/projects</code>, <code>/activity</code> → <code>/history</code>. Native deep-link replay unchanged (not re-verified on a desktop build).</td>
+</tr>
+<tr>
+<td>UX-02</td>
+<td>Guided creation wizard</td>
+<td>DONE (pending merge review)</td>
+<td><code>pages/create/{CreatePage,draft,FrameworkStep,TeamStep,ToolsStep,SafetyStep,ReviewStep}.tsx</code>, <code>lib/spec-structure.ts</code></td>
+<td>Describe → Framework → Agents &amp; tasks → Tools &amp; memory → Safety &amp; limits → Review → Create. Fast path (describe → review → create) kept. Draft survives reload (session storage). e2e <code>guided creation…</code> (desktop + phone); Vitest <code>spec-structure.test.ts</code> (12). Preferences-based defaults wait for the settings track.</td>
+</tr>
+<tr>
+<td>UX-03</td>
+<td>Framework / cloud selection</td>
+<td>DONE (pending merge review)</td>
+<td><code>backend/app/api/studio.py</code> <code>GET /api/v1/frameworks</code>, <code>pages/create/FrameworkStep.tsx</code></td>
+<td>9 frameworks from the engine's own tables: LangGraph runs here; CrewAI, CrewAI Flow, ReAct, watsonx Orchestrate export only; AutoGen, AWS Strands, LlamaIndex, Custom shown as not available (disabled, with reason). Deployment target is metadata only and says so. MCP wrapper offered only where an export generator emits one (the runnable project has none). <code>tests/test_studio.py</code>.</td>
+</tr>
+<tr>
+<td>UX-04</td>
+<td>Provider and model selection</td>
+<td>PARTIAL</td>
+<td><code>components/ModelPicker.tsx</code>, <code>pages/settings/ModelSettings.tsx</code></td>
+<td>Existing OllaBridge-first picker retained.</td>
+</tr>
+<tr>
+<td>UX-05</td>
+<td>Orchestration patterns</td>
+<td>DONE (pending merge review)</td>
+<td><code>lib/spec-structure.ts</code>, <code>FrameworkStep.tsx</code></td>
+<td>Single, sequential and parallel-then-merge rewrite <code>depends_on</code> (what the LangGraph runtime executes). Supervisor and group chat are listed as not implemented, with reasons. Dependencies only on earlier steps, so no cycles.</td>
+</tr>
+<tr>
+<td>UX-06</td>
+<td>Tool browser</td>
+<td>PARTIAL</td>
+<td><code>components/spec/SpecEditor.tsx</code>, <code>pages/create/{ToolsStep,TeamStep,SafetyStep}.tsx</code></td>
+<td>Catalogue checklist, per-agent tool assignment, approvals (incl. "ask before every tool use"), memory and document settings. Marketplace tool browser belongs to the settings/marketplace track.</td>
+</tr>
+<tr>
+<td>UX-07</td>
+<td>Review tabs, files, hash</td>
+<td>DONE (pending merge review)</td>
+<td><code>POST /api/v1/agents/preview</code>, <code>pages/create/ReviewStep.tsx</code></td>
+<td>Overview / Files / Checks / Specification. Preview is generated by the same code as create and saves nothing; test proves its hash and files equal version 1's. Validation errors returned, not hidden. Syntax highlighting to come from the shared file explorer (ship track).</td>
+</tr>
+<tr>
+<td>UX-08</td>
+<td>Pipeline canvas</td>
+<td>DONE (pending merge review)</td>
+<td><code>pages/pipeline/*</code>, <code>lib/graph/*</code>, <code>lib/spec-edit.ts</code></td>
+<td>Interactive editor derived from the canonical ProjectSpec: graph and list views, add/remove/connect steps (earlier steps only, no cycles), per-step role, task and tools, review diff and save as a new immutable version. Opens at a readable zoom (≥ 70 %); phones open in the list view. e2e: add a step in the list view and save version 2 (desktop + Pixel 5).</td>
+</tr>
+<tr>
+<td>UX-09</td>
+<td>Projects hub and workspace</td>
+<td>PARTIAL</td>
+<td><code>pages/agents/AgentsPage.tsx</code>, <code>pages/agent/*</code></td>
+<td>New Overview tab (readiness, permissions, version evidence with full spec hash, validation report, recent runs, next steps); Files and Versions tabs. Hub: search, status filter (runs here / export only / needs a model / published), framework filter, sort, grid or list view; filters in the URL. Last-run status per project not shown yet (needs a list-level field).</td>
+</tr>
+<tr>
+<td>UX-10</td>
+<td>File explorer</td>
+<td>DONE (pending merge review)</td>
+<td><code>components/files/{FileExplorer,CodeView,DiffView,VersionCompare}.tsx</code>, <code>lib/{diff,highlight,files}.ts</code>, <code>pages/agent/{FilesTab,VersionsTab}.tsx</code></td>
+<td>Tree, path filter, content search, highlighted code with line numbers, copy and single-file download, SHA-256 in Developer mode, large-file guard, <code>?version=</code>. Compare any two versions: files added/removed/changed by hash, unified diff (bounded Myers, marked approximate at the bound), spec JSON diff, .diff download. Vitest (diff 9, highlight 10). Screenshots desktop/phone × light/dark reviewed.</td>
+</tr>
+<tr>
+<td>UX-11</td>
+<td>Run console</td>
+<td>DONE (pending merge review)</td>
+<td><code>pages/run/RunPage.tsx</code>, <code>components/run/*</code>, <code>api/operate.ts</code>, <code>lib/trace.ts</code></td>
+<td>Tasks with live status, recent runs, composer (single run or conversation, Ctrl/⌘+Enter), event console with approvals (Allow/Deny via <code>runs.decide</code>, never automatic), trace tree, run summary, cancel/retry/continue, trace download as served. Runs send <code>expected_version</code>; a stale page gets 409 <code>version_mismatch</code> and nothing starts. Unreported usage shows "not measured". Dry run (<code>writes=true</code> tools refused in the runtime before approval) only when the spec has such a tool.</td>
+</tr>
+<tr>
+<td>UX-12</td>
+<td>Test Lab</td>
+<td>DONE (pending merge review)</td>
+<td><code>backend/app/api/test_cases.py</code>, <code>services/test_lab.py</code>, <code>services/regex_probe.py</code>, <code>pages/test/*</code>, <code>lib/test-lab.ts</code></td>
+<td>Server-side test cases (CRUD, 404 for other owners, limits), 11 assertion types, regex matched in a sandboxed child process with a 2 s deadline, each case a real <code>test</code> run then evaluated with evidence; run all with progress and stop; older versions; deterministic suggestions labelled as not model-generated; compare two runs. <code>tests/test_test_lab.py</code> 27 passed.</td>
+</tr>
+<tr>
+<td>UX-13</td>
+<td>History</td>
+<td>DONE (pending merge review)</td>
+<td><code>pages/activity/{ActivityPage,RunDetailPage}.tsx</code>, <code>api/runs.py</code></td>
+<td>Server-side filters <code>q</code>/<code>kind</code>/<code>since</code>/<code>until</code>/<code>version</code> (+ agent/status), kept in the address; table with measured tokens and tool calls; run details with trace tree, approvals, sources, dry-run notice, run again, open in Run console. <code>/activity</code> still redirects. <code>tests/test_runs_history.py</code> 7 passed.</td>
+</tr>
+<tr>
+<td>UX-14</td>
+<td>Marketplace</td>
+<td>PARTIAL</td>
+<td><code>pages/marketplace/*</code>, <code>api/marketplace.ts</code></td>
+<td>Tabs Templates (search, category), Tools (catalogue with permission filters), MatrixHub ("not connected" when no hub is configured), MCP servers (empty state: no catalogue without a hub; connecting outside MCP servers to agents is not available). BLOCKED: MatrixHub import and an MCP server catalogue need a connected hub.</td>
+</tr>
+<tr>
+<td>UX-15</td>
+<td>Export center</td>
+<td>DONE (pending merge review)</td>
+<td><code>pages/export/*</code>, <code>backend/app/services/exports.py</code>, <code>GET /agents/{id}/export/formats</code></td>
+<td>Version picker, artifact summary, file preview, validation report; ZIP / VS Code / Colab / HF Space downloads built deterministically (byte-identical, size-bounded) with the spec hash header checked after download; HTTP wrapper toggle saves a new version (export-only frameworks). <code>artifact_mode</code> and <code>serve_api</code> are shown read-only because no generator here reads them. Target matrix with reasons. <code>tests/test_ship.py</code> 16 passed.</td>
+</tr>
+<tr>
+<td>UX-16</td>
+<td>Publication wizard</td>
+<td>DONE (pending merge review)</td>
+<td><code>pages/export/ApiPublishWizard.tsx</code>, <code>api/agents.py</code>, <code>api/published.py</code>, migration <code>0003_publish_pin</code></td>
+<td>Checklist, explicit consent, key shown once, curl, republish and revoke with confirmation. Publishing pins a version: later edits do not change what the endpoint runs; rows published earlier report <code>pinned=false</code>.</td>
+</tr>
+<tr>
+<td>UX-17</td>
+<td>Docker / OCI runtime</td>
+<td>PARTIAL</td>
+<td><code>pages/runtime/RuntimePage.tsx</code></td>
+<td>Five-step workspace (Configure, Environment &amp; secrets, Build, Publish, Published) from the real Dockerfile; secret names only; verified build-context download and the docker commands. BLOCKED by design: building or pushing from this server (no isolated build service, no registry connection, never a Docker socket).</td>
+</tr>
+<tr>
+<td>UX-18</td>
+<td>Hugging Face publishing</td>
+<td>PARTIAL</td>
+<td><code>pages/export/HuggingFaceWizard.tsx</code></td>
+<td><code>?target=huggingface</code> wizard: naming checks, private by default, Docker SDK, licence, secret names, git commands; says it publishes the generated agent, not Agent Generator. BLOCKED: the Space bundle for current projects (runnable projects are command-line programs with no HTTP port; export-only projects have no Dockerfile), and publishing from here (no Hugging Face connection or token storage).</td>
+</tr>
+<tr>
+<td>UX-19</td>
+<td>General settings</td>
+<td>PARTIAL</td>
+<td><code>pages/settings/GeneralSettings.tsx</code>, <code>lib/prefs.tsx</code>, <code>lib/appearance.ts</code>, <code>styles/*</code></td>
+<td>Light/dark/system theme, accent (dark-tuned tints), comfortable/compact density, sidebar, mode — applied before first paint, all surfaces themed through one token layer. Language: English only, stated (no fake selector).</td>
+</tr>
+<tr>
+<td>UX-20</td>
+<td>Provider settings</td>
+<td>PARTIAL</td>
+<td><code>pages/settings/ModelSettings.tsx</code>, <code>backend/app/api/ollabridge.py</code></td>
+<td>Real connections and diagnostics. OllaBridge on this computer connects and runs agents against a real gateway (local trust); pairing and key modes, and OllaBridge Cloud, are covered by test doubles only.</td>
+</tr>
+<tr>
+<td>UX-21</td>
+<td>Templates and defaults</td>
+<td>DONE (pending merge review)</td>
+<td><code>pages/settings/{DefaultsSettings,TemplatesSettings}.tsx</code>, <code>lib/new-agent-defaults.ts</code>, <code>api/account.py</code>, <code>pages/create/CreatePage.tsx</code></td>
+<td>Personal templates; new-agent defaults (connection, model, planner, framework, limits, memory, passages) stored per account and applied by Create to new drafts only, never to existing agents; the review names what they changed. e2e: defaults reach a new agent (desktop + Pixel 5).</td>
+</tr>
+<tr>
+<td>UX-22</td>
+<td>Shortcuts</td>
+<td>PARTIAL</td>
+<td><code>lib/shortcuts.ts</code>, <code>pages/settings/ShortcutsSettings.tsx</code></td>
+<td>Registry drives handlers, help dialog (?) and Settings; Ctrl/⌘ K/B/., "G then key" navigation (can be switched off), never fires while typing. Native menu integration pending.</td>
+</tr>
+<tr>
+<td>UX-23</td>
+<td>Data controls, audit</td>
+<td>DONE (pending merge review)</td>
+<td><code>pages/settings/{DataSettings,AuditSettings}.tsx</code>, <code>api/account.py</code>, <code>api/admin.py</code></td>
+<td>Usage and limits, workspace export (JSON, no secret values), privacy controls, account deletion that also removes preferences, templates and test cases; audit log with account/path/method/result filters and JSON/CSV download. <code>tests/test_account.py</code> passed.</td>
+</tr>
+<tr>
+<td>UX-24</td>
+<td>Native shells</td>
+<td>NOT STARTED</td>
+<td><code>shells/</code></td>
+<td>Not built or run in this work.</td>
+</tr>
+<tr>
+<td>UX-25</td>
+<td>Unified login / guest</td>
+<td>DONE (pending merge review)</td>
+<td><code>pages/SignIn.tsx</code>, <code>pages/Access.tsx</code>, <code>backend/app/api/auth.py</code>, <code>backend/app/security/hf_oauth.py</code></td>
+<td>One sign-in page for every way in. The guest builder is replaced by "Continue with Hugging Face": every visitor gets a private Studio workspace (OpenID Connect + PKCE); the owner signs in with email; inside the Space frame, links open the Studio in its own tab. Backend tests with a test-double provider, <code>scripts/dev/hf_signin_check.py</code> 20/20. A real Hugging Face sign-in is not yet completed.</td>
+</tr>
+<tr>
+<td>UX-26</td>
+<td>Compatibility diagnostics</td>
+<td>PARTIAL</td>
+<td><code>studio.py</code> <code>static_checks</code>, <code>api/compatibility.py</code></td>
+<td>Review → Checks shows engine-derived checks (framework, artifact format, MCP wrapper, tools, per-agent model overrides the runtime ignores). Legacy <code>/api/v1/compatibility/*</code> now marked deprecated (OpenAPI flag, <code>Deprecation</code> and <code>Link</code> headers); <strong>removing it, or its static model list, needs maintainer approval.</strong></td>
+</tr>
+<tr>
+<td>UX-27</td>
+<td>HomePilot / watsonx adapters</td>
+<td>PARTIAL</td>
+<td><code>pages/export/WatsonxSection.tsx</code>, <code>api/platform.py</code> targets</td>
+<td>watsonx Orchestrate: agent YAML with copy/download and <code>orchestrate agents import</code> guidance labelled "Not verified against a live tenant". BLOCKED: import (never verified against a tenant), HomePilot and Azure AI (no adapter); all listed as unavailable with reasons.</td>
+</tr>
+<tr>
+<td>UX-28</td>
+<td>Backend non-regression</td>
+<td>DONE (pending merge review)</td>
+<td>—</td>
+<td>Backend suite 325 passed after all four track merges (175 at baseline, none removed); knowledge, citations, approvals, versions, queue/SSE and auth tests unchanged and passing; e2e golden paths pass on the merged branch.</td>
+</tr>
+<tr>
+<td>UX-29</td>
+<td>Matrix contract panel</td>
+<td>PARTIAL</td>
+<td><code>control/submission.py</code> <code>scan_changed</code>, <code>control/snapshot.py</code> <code>change_set_hash</code>, <code>mb.py</code>, <code>mcp_server.py</code></td>
+<td>Strict verification done: <code>mb check &lt;files&gt;</code> and <code>matrix_check</code> read real content (path-only checks no longer pass for content rules; a private-key marker is caught), hash content not names (<code>hash_scope</code> recorded), refuse paths outside the workspace; <code>matrix_commit</code> refuses unchecked batches and files edited after the check. Tests: <code>test_mb_cli_l1.py</code>, <code>test_mcp_server_mcp01.py</code>. <strong>Studio panel not built:</strong> the Matrix workspace is a local filesystem; showing it in the web app needs a local-only (loopback/desktop) surface, which must not be exposed remotely.</td>
+</tr>
+<tr>
+<td>UX-30</td>
+<td>Guest / mobile UX</td>
+<td>PARTIAL</td>
+<td></td>
+<td>Phone layouts (390 px) checked by screenshots for every destination, Run console, Test Lab, History, Export, Runtime, Settings, Marketplace and the draft review page; fixed overlapping columns (Run console, run details) and squeezed headers found that way. e2e runs every test on Pixel 5. The sign-in page is checked at phone size by <code>scripts/dev/hf_signin_check.py</code>; the guest builder was removed (2026-12-18).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="mcp-gateway-m0m5">MCP gateway (M0–M5)<a class="headerlink" href="#mcp-gateway-m0m5" title="Permanent link">&para;</a></h2>
+<p>Branch work from <code>track/mcp</code>, merged into <code>feat/v0.3.0-studio</code>. Design and limits:
+<a href="../adr/ADR-001-mcp-sdk-transport/">adr/ADR-001-mcp-sdk-transport.md</a>,
+<a href="../adr/ADR-002-mcp-auth/">adr/ADR-002-mcp-auth.md</a>, <a href="../adr/THREAT_MODEL/">adr/THREAT_MODEL.md</a>,
+<a href="../MCP_LOCAL/">MCP_LOCAL.md</a>.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Item</th>
+<th>Status</th>
+<th>Evidence / remaining</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AGF-001</td>
+<td>Service boundaries</td>
+<td>PARTIAL</td>
+<td>Planning, export, catalogue and listing moved into <code>backend/app/services/*</code>; REST and MCP call the same code (after the merge also every export format and the full capabilities). HF owner-preview config not audited.</td>
+</tr>
+<tr>
+<td>AGF-002</td>
+<td>SDK and transport ADR</td>
+<td>DONE</td>
+<td><code>mcp==2.3.0</code> as the optional <code>mcp</code> extra, flag <code>AG_MCP_ENABLED</code>, stateless Streamable HTTP at <code>/mcp</code>. Client compatibility (ChatGPT, Claude, Claude Code, Codex) NOT VERIFIED.</td>
+</tr>
+<tr>
+<td>AGF-003</td>
+<td>Auth and consent design</td>
+<td>DONE (design)</td>
+<td>Scopes, approval flow, local-mode caveat. OAuth (M2) NOT IMPLEMENTED; needs maintainer decisions and outside registrations.</td>
+</tr>
+<tr>
+<td>AGF-010</td>
+<td>REST/MCP parity</td>
+<td>DONE</td>
+<td><code>tests/test_mcp_parity.py</code>: same results for the same principal (capabilities incl. framework honesty fields, templates, agents, export hash).</td>
+</tr>
+<tr>
+<td>AGF-011</td>
+<td>v1 tool subset</td>
+<td>DONE</td>
+<td>Ten tools with strict inputs, output schemas, safe errors, per-tool scopes. Run, status, cancel, update and publish NOT IMPLEMENTED (listed as such by the gateway).</td>
+</tr>
+<tr>
+<td>AGF-012</td>
+<td>Drafts, approvals, idempotency</td>
+<td>DONE</td>
+<td>Single-use, hash-bound, expiring approvals (only the reference's hash stored); idempotent replay; hourly cleanup; removed with the account.</td>
+</tr>
+<tr>
+<td>AGF-013</td>
+<td>Hash equality and determinism</td>
+<td>DONE</td>
+<td>Draft = created version = MCP export = REST <code>X-Agent-Spec-Hash</code>; checked by tests and by <code>scripts/dev/mcp_smoke.py</code> (8/8 on the merged branch, 2026-12-18).</td>
+</tr>
+<tr>
+<td>AGF-014</td>
+<td>Local docs and inspector</td>
+<td>PARTIAL</td>
+<td><code>MCP_LOCAL.md</code> and the loopback smoke script. MCP Inspector not run (needs Node.js 22; WSL has 20).</td>
+</tr>
+<tr>
+<td>AGF-020</td>
+<td>Remote ingress</td>
+<td>BLOCKED</td>
+<td><code>/mcp</code> refuses non-loopback peers, forwarded requests, foreign Host/Origin and any auth mode but <code>local</code>. HTTPS ingress, resource metadata and auth challenges need M2 (OAuth).</td>
+</tr>
+<tr>
+<td>M3–M5</td>
+<td>Execution, client integrations, release hardening</td>
+<td>NOT STARTED</td>
+<td>Depend on M2.</td>
+</tr>
+</tbody>
+</table>
+<p>Residual risk to decide before MCP is used on a shared machine: local mode has no sign-in,
+so any local process can call the Studio approve endpoint. In M1 approval only stops a
+model from inventing or replaying consent through MCP (ADR-002 lists the options).</p>
+<h2 id="verification-log">Verification log<a class="headerlink" href="#verification-log" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-12-18</td>
+<td>Frontend typecheck, lint (0 warnings), production build after U1 shell</td>
+<td>passed; 351.0 kB JS (106.0 kB gzip)</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td><code>e2e/web</code> (real backend, scripted model test double), chromium 1440×900 + Pixel 5</td>
+<td>7 passed, 1 skipped (palette keyboard test is desktop-only)</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td><code>scripts/dev/studio_screens.py</code> desktop/phone × light/dark</td>
+<td>reviewed; fixed settings rows overflowing at 390 px</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td><code>tests/test_studio.py</code> + <code>tests/test_compatibility.py</code></td>
+<td>19 passed</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td>Frontend tsc, eslint (0 warnings), Vitest (2 files, 15 tests), vite build after the wizard</td>
+<td>passed; 379.0 kB JS (114.1 kB gzip)</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td><code>e2e/web</code> after the wizard, chromium 1440×900 + Pixel 5</td>
+<td>9 passed, 1 skipped (palette keyboard test is desktop-only)</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td>Engine suite after strict Matrix verification</td>
+<td>385 passed, 2 skipped (both need the separate matrix-builder checkout)</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td>Wizard screenshots, every step at desktop/tablet/phone, light + dark (Playwright on the real server)</td>
+<td>reviewed; fixed dark-mode contrast of the selected file and kept the current step in view on phone</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td>Merges of track/pipeline, settings-market, ship, operate, mcp (migrations re-chained 0002 → 0003_account_data → 0003_publish_pin → 0003_test_lab → 0003_mcp_drafts)</td>
+<td><code>check_migrations.py</code>: 20 tables, OK</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td>Backend suite after all merges</td>
+<td>325 passed, 0 skipped</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td>Engine suite after all merges</td>
+<td>390 passed, 2 skipped (both need the separate matrix-builder checkout)</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td>Frontend tsc, eslint (0 warnings), Vitest (16 files, 148 tests), vite build</td>
+<td>passed; entry 259 kB JS (82.9 kB gzip) after route splitting</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td><code>e2e/web</code>, chromium 1440×900 + Pixel 5, twice in a row on one server</td>
+<td>15 passed, 1 skipped (palette keyboard test is desktop-only)</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td><code>scripts/dev/mcp_smoke.py</code> (real uvicorn on loopback, MCP SDK client)</td>
+<td>8/8 checks</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td>Screenshots of Ship, Operate, Settings, Marketplace and draft review screens, desktop/laptop/tablet/phone, light + dark</td>
+<td>reviewed; fixed overlapping Run console and run-details columns, squeezed headers, top-bar overlap at 1024 px, lowercase breadcrumbs</td>
+</tr>
+<tr>
+<td>2026-12-18</td>
+<td><code>hf/tests</code></td>
+<td>7 passed</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tracking", "navigation.top", "navigation.tabs", "toc.follow", "content.code.copy", "content.action.edit", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

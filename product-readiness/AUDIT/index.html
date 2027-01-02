@@ -1,0 +1,2186 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Describe an AI team in plain English. Get a runnable project.">
+      
+      
+        <meta name="author" content="Ruslan M. V.">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Repository audit — Agent Generator - agent-generator</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#repository-audit-agent-generator" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="agent-generator" class="md-header__button md-logo" aria-label="agent-generator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            agent-generator
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Repository audit — Agent Generator
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ruslanmv/agent-generator" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../installation/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../matrix-engine/quickstart/" class="md-tabs__link">
+          
+  
+  
+  Matrix engine
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../gitpilot-integration/" class="md-tabs__link">
+          
+  
+  
+  Integrations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../architecture/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Architecture
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../platform/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Platform overview
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../production-readiness/" class="md-tabs__link">
+          
+  
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="agent-generator" class="md-nav__button md-logo" aria-label="agent-generator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    agent-generator
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ruslanmv/agent-generator" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install in 30s
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pick a framework
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matrix engine
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Matrix engine
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/mb-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mb — local-first CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/public-engine-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public engine API (SDK)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/contracts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contracts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/blueprint-candidates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blueprint candidates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/controlled-blueprint-compiler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controlled blueprint compiler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/standards-loader/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standards loader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/validation-and-repair/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation & repair
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/ai-coder-adapters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI coder adapters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/matrix-bundle-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matrix Bundle export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/matrixhub-publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MatrixHub publishing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/repo-boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repo boundary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/ruslan-magana-definitions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ruslan Magana Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/compatibility-matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compatibility matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../matrix-engine/ci-self-compliance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI self-compliance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Integrations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gitpilot-integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitPilot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mcp-01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../production-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-process/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release process
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-baseline-measured-before-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Baseline (measured, before changes)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-entry-points" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Entry points
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Findings
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Findings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-execution-api-contract-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Execution, API contract, installation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-frontend-fixtures-and-inert-controls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Frontend: fixtures and inert controls
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#c-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-tests-ci-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D. Tests, CI, operations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-what-can-be-reused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. What can be reused
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-compatibility-differences-between-surfaces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Compatibility differences between surfaces
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#appendix-frontend-inventory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Appendix — frontend inventory
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/ruslanmv/agent-generator/edit/master/docs/product-readiness/AUDIT.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="repository-audit-agent-generator">Repository audit — Agent Generator<a class="headerlink" href="#repository-audit-agent-generator" title="Permanent link">&para;</a></h1>
+<p>Audit of branch <code>master</code> at commit <code>80a0d4e</code> (2026-12-17), performed before any change.
+Every finding was verified against the code, not against the existing documentation. Paths
+are relative to the repository root; <code>path:line</code> refers to the audited commit.</p>
+<p>Severity:</p>
+<ul>
+<li><strong>P0</strong> — blocks real functionality, security or a production launch.</li>
+<li><strong>P1</strong> — required for a usable product.</li>
+<li><strong>P2</strong> — important improvement.</li>
+<li><strong>P3</strong> — optional / future.</li>
+</ul>
+<p>What was done with each finding is tracked in <a href="../STATUS/">STATUS.md</a>.</p>
+<h2 id="1-baseline-measured-before-changes">1. Baseline (measured, before changes)<a class="headerlink" href="#1-baseline-measured-before-changes" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Environment</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine tests <code>pytest -q</code></td>
+<td>Linux (WSL Ubuntu 22.04, Python 3.11, clean clone)</td>
+<td><strong>257 passed, 1 failed, 6 skipped</strong></td>
+</tr>
+<tr>
+<td>Engine tests <code>pytest -q</code></td>
+<td>Windows 11, Python 3.11, <code>core.autocrlf=true</code></td>
+<td><strong>246 passed, 12 failed, 6 skipped</strong></td>
+</tr>
+<tr>
+<td>Backend tests <code>pytest</code></td>
+<td>Linux, clean install of <code>backend[dev]</code></td>
+<td><strong>Collection error</strong> — <code>ImportError: … requires … 'greenlet'</code></td>
+</tr>
+<tr>
+<td>Backend tests</td>
+<td>Windows, after adding <code>greenlet</code> by hand</td>
+<td>56 errors — <code>PermissionError [WinError 32]</code> on the SQLite temp file</td>
+</tr>
+<tr>
+<td>HF Space tests</td>
+<td>Linux and Windows</td>
+<td>7 passed</td>
+</tr>
+<tr>
+<td><code>ruff check</code> (engine, backend)</td>
+<td>Windows</td>
+<td>clean</td>
+</tr>
+<tr>
+<td>Frontend <code>tsc -b --noEmit</code></td>
+<td>WSL, Node 20.20</td>
+<td>clean</td>
+</tr>
+<tr>
+<td>Frontend <code>vite build</code></td>
+<td>WSL</td>
+<td>builds (487 kB JS)</td>
+</tr>
+<tr>
+<td><code>pip install -e ".[web]" -e "./backend[dev]"</code></td>
+<td>both</td>
+<td><strong>unsatisfiable</strong> (see A-03)</td>
+</tr>
+<tr>
+<td>Public OllaBridge "free tier" <code>POST /v1/chat/completions</code> without a token</td>
+<td>live call</td>
+<td><strong>HTTP 401 <code>authentication_required</code></strong></td>
+</tr>
+</tbody>
+</table>
+<p>The single Linux engine failure is <code>tests/golden/test_golden_bundle.py</code>: commit <code>67dc061</code>
+changed <code>src/agent_generator/coder_adapters/base.py:173</code> without refreshing the snapshot.</p>
+<h2 id="2-entry-points">2. Entry points<a class="headerlink" href="#2-entry-points" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Entry</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CLI</td>
+<td><code>agent-generator</code> → <code>agent_generator.cli:_main</code></td>
+<td>writes a single file</td>
+</tr>
+<tr>
+<td>Matrix Builder CLI</td>
+<td><code>mb</code> → <code>agent_generator.mb:app</code>; <code>agent-generator matrix …</code></td>
+<td>offline, deterministic</td>
+</tr>
+<tr>
+<td>MCP server</td>
+<td><code>mb mcp serve</code> (<code>mcp_server.py</code>)</td>
+<td>stdio JSON-RPC</td>
+</tr>
+<tr>
+<td>SDK</td>
+<td><code>agent_generator.AgentGenerator</code> (<code>engine.py</code>)</td>
+<td>Matrix engine facade</td>
+</tr>
+<tr>
+<td>Engine HTTP API</td>
+<td><code>agent_generator.http.app:create_app</code></td>
+<td><code>/api/v1/…</code> Matrix endpoints, no auth</td>
+</tr>
+<tr>
+<td>Legacy web wizard</td>
+<td><code>agent_generator.wsgi:app</code> (<code>web/</code>)</td>
+<td>FastAPI + HTML, no auth, global mutable settings</td>
+</tr>
+<tr>
+<td><strong>Platform backend</strong></td>
+<td><code>backend/app/main.py</code> → <code>app.main:app</code></td>
+<td>FastAPI, SQLAlchemy, JWT + GitHub OAuth</td>
+</tr>
+<tr>
+<td>HF Space backend</td>
+<td><code>hf/space_app/main.py</code></td>
+<td>in-memory demo API, serves the SPA</td>
+</tr>
+<tr>
+<td>SPA</td>
+<td><code>frontend/src/main.tsx</code></td>
+<td>React 18 + Vite</td>
+</tr>
+<tr>
+<td>Desktop / mobile</td>
+<td><code>shells/desktop</code> (Tauri), <code>shells/mobile</code> (Capacitor)</td>
+<td>wrap the SPA</td>
+</tr>
+</tbody>
+</table>
+<p>Four different HTTP backends exist. Only <code>hf/space_app</code> implements the endpoints the SPA
+actually calls.</p>
+<h2 id="3-findings">3. Findings<a class="headerlink" href="#3-findings" title="Permanent link">&para;</a></h2>
+<h3 id="a-execution-api-contract-installation">A. Execution, API contract, installation<a class="headerlink" href="#a-execution-api-contract-installation" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Sev</th>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A-01</td>
+<td><strong>P0</strong></td>
+<td><strong>Agent execution is simulated.</strong> <code>_run_stub()</code> emits three canned log lines, a canned trace and <code>{"output": "stub agent complete"}</code>, then marks the run <code>succeeded</code>. No model, tool or agent code is involved.</td>
+<td><code>backend/app/runs/engine.py:49-102</code></td>
+</tr>
+<tr>
+<td>A-02</td>
+<td><strong>P0</strong></td>
+<td><strong>The SPA cannot work against the platform backend.</strong> It calls <code>POST /api/plan</code>, <code>POST /api/generate</code>, <code>POST /api/test/chat</code>, <code>GET /api/ollabridge/models</code>, <code>GET /api/projects/{id}/zip</code>, <code>/api/hf/*</code> — none are registered in <code>backend/app/main.py</code>. <code>GET /api/projects</code> exists in both backends with incompatible schemas (<code>{id,prompt,framework,file_count}</code> vs <code>ProjectOut</code>).</td>
+<td><code>frontend/src/pages/wizard/api.ts:51,62</code>; <code>frontend/src/pages/test/api.ts:79</code>; <code>frontend/src/pages/projects/api.ts:12-17</code>; <code>backend/app/main.py:92-102</code>; <code>hf/space_app/routes/generate.py:46-50</code></td>
+</tr>
+<tr>
+<td>A-03</td>
+<td><strong>P0</strong></td>
+<td><strong>The backend cannot be installed as declared.</strong> (1) <code>sqlalchemy[asyncio]</code> needs <code>greenlet</code>, which is not a dependency → import error on a clean install. (2) <code>agent-generator[web]</code> needs <code>uvicorn&gt;=0.42</code>/<code>fastapi&gt;=0.135</code>; <code>backend</code> pins <code>uvicorn&lt;0.34</code>/<code>fastapi&lt;0.117</code> → the engine and the backend cannot share an environment. (3) The backend does not depend on the engine at all.</td>
+<td><code>backend/pyproject.toml:10-27</code>; <code>pyproject.toml:73-78</code></td>
+</tr>
+<tr>
+<td>A-04</td>
+<td><strong>P0</strong></td>
+<td><strong>No database migrations.</strong> <code>alembic</code> is a dependency but there is no <code>alembic.ini</code> or migrations directory. Tables are only created when <code>AG_ENV=dev</code> (<code>init_models</code>), so a production deployment starts with an empty database and fails on first query. The Helm chart has no migration job.</td>
+<td><code>backend/app/main.py:49-52</code>; <code>backend/app/db/session.py:54-67</code></td>
+</tr>
+<tr>
+<td>A-05</td>
+<td><strong>P0</strong></td>
+<td><strong>No way to sign in without a GitHub OAuth app.</strong> Every route requires a user; the only login path is GitHub OAuth. A fresh local install cannot be used.</td>
+<td><code>backend/app/api/auth.py:86-103</code>; <code>backend/app/security/deps.py:34-63</code></td>
+</tr>
+<tr>
+<td>A-06</td>
+<td><strong>P0</strong></td>
+<td><strong>The default "free, no credentials" model no longer exists.</strong> Code and docs assume <code>https://ruslanmv-ollabridge.hf.space</code> serves <code>qwen2.5:1.5b</code> anonymously; it returns 401. Planning silently falls back to keywords; generated agents silently return <code>""</code>.</td>
+<td>live probe; <code>src/agent_generator/providers/ollabridge_provider.py:34</code>; <code>src/agent_generator/frameworks/llm_runtime.py:40-64</code></td>
+</tr>
+<tr>
+<td>A-07</td>
+<td><strong>P0</strong></td>
+<td><strong>Generated code is broken while the build reports success.</strong> CrewAI output references undefined tool names; CrewAI Flow references undefined <code>begin_step_N</code>; LangGraph reads <code>state["task_1"]</code> but writes <code>task_1_output</code> and always runs on <code>{"input": ""}</code>; a prompt containing <code>"</code> yields a <code>SyntaxError</code>; ReAct's search tool is a placeholder. No test executes generated code.</td>
+<td><code>src/agent_generator/frameworks/crewai/generator.py:61-63</code>; <code>…/crewai_flow/generator.py:70-71</code>; <code>…/langgraph/generator.py:46,54,86</code>; <code>…/react/generator.py:67-70</code></td>
+</tr>
+<tr>
+<td>A-08</td>
+<td>P1</td>
+<td><strong>Silent planner fallback.</strong> LLM planning failures are swallowed (<code>except Exception: pass</code>) and keyword planning is returned with no indication.</td>
+<td><code>src/agent_generator/application/planning_service.py:119-120</code></td>
+</tr>
+<tr>
+<td>A-09</td>
+<td>P1</td>
+<td><strong>The approved configuration is discarded.</strong> The wizard sends only <code>prompt, framework, provider, use_llm</code> to <code>/api/generate</code>; the server re-plans from the prompt. Hyperscaler, pattern, tools, model, agents, memory, error handling, persona and permission mode never leave the browser. The legacy web wizard does the same.</td>
+<td><code>frontend/src/pages/wizard/StepReview.tsx:43-48</code>; <code>frontend/src/pages/wizard/api.ts:43-59</code>; <code>hf/space_app/routes/generate.py:66-80</code>; <code>src/agent_generator/web/routes/api.py:164</code></td>
+</tr>
+<tr>
+<td>A-10</td>
+<td>P1</td>
+<td><strong>No versioning.</strong> A project is one mutable row; runs do not reference the configuration or files they ran.</td>
+<td><code>backend/app/db/models/project.py</code>; <code>backend/app/db/models/run.py</code></td>
+</tr>
+<tr>
+<td>A-11</td>
+<td>P1</td>
+<td><strong>Runs are not durable.</strong> In-process <code>asyncio.create_task</code>; events fan out through an in-memory hub. No queue, cancellation, timeout, retry, concurrency limit or restart recovery. Multi-replica deployments (Helm default: 2 replicas) lose events.</td>
+<td><code>backend/app/runs/engine.py:114-116</code>; <code>backend/app/runs/bus.py</code></td>
+</tr>
+<tr>
+<td>A-12</td>
+<td>P1</td>
+<td><strong>Readiness probe is a constant.</strong> <code>/readyz</code> returns <code>ready</code> without touching the database.</td>
+<td><code>backend/app/api/health.py:38-49</code></td>
+</tr>
+<tr>
+<td>A-13</td>
+<td>P1</td>
+<td><strong>Docker build endpoint fakes success.</strong> Default mode emits <code>[stub] building …</code> lines and <code>status: succeeded</code>; <code>remote</code> mode is the same stub.</td>
+<td><code>backend/app/api/builds.py:93-105,214-221</code></td>
+</tr>
+<tr>
+<td>A-14</td>
+<td>P1</td>
+<td><strong>Marketplace returns fixtures</strong> when no hub is configured, in the same shape as live data (<code>downloads=1284</code> …).</td>
+<td><code>backend/app/api/marketplace.py:13-16,69-</code></td>
+</tr>
+<tr>
+<td>A-15</td>
+<td>P2</td>
+<td>Version strings disagree: <code>0.1.3</code> (<code>build_service.py:125</code>, <code>web/__init__.py:14</code>), <code>0.2.0</code> (package), <code>1.0.0</code> (HF app), <code>0.1.0</code> (backend, Helm), UI shows <code>v0.4.2</code>.</td>
+<td>as listed</td>
+</tr>
+<tr>
+<td>A-16</td>
+<td>P2</td>
+<td><code>renderers/</code>, <code>tools/catalog/*.j2</code>, <code>materialization_service</code>, <code>validators/pipeline</code> are unused; the README describes their output as the product.</td>
+<td>grep; <code>README.md:161-167</code></td>
+</tr>
+<tr>
+<td>A-17</td>
+<td>P2</td>
+<td><code>make web</code> runs Flask, which is neither a dependency nor used. Root <code>Dockerfile</code> installs without the <code>web</code> extra but starts uvicorn.</td>
+<td><code>Makefile:125-126</code>; <code>Dockerfile:34-54</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="b-frontend-fixtures-and-inert-controls">B. Frontend: fixtures and inert controls<a class="headerlink" href="#b-frontend-fixtures-and-inert-controls" title="Permanent link">&para;</a></h3>
+<p>Full inventory in the appendix. Summary:</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Sev</th>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B-01</td>
+<td><strong>P0</strong></td>
+<td><strong>Fictional data is shown as real in production builds.</strong> Sample projects on empty <em>or failed</em> <code>/api/projects</code>; a sample project detail for any unknown id; a canned run console (tokens, traces, "sent · message_id=…"); a seed pipeline; static export/validation/"8/8 tests passing"/"gitleaks · 0 findings"; an activity feed synthesised from array indexes. None of it is gated on demo mode.</td>
+<td><code>frontend/src/pages/projects/api.ts:94-201</code>; <code>…/projects/ProjectDetail.tsx:31-112</code>; <code>frontend/src/lib/run-data.ts</code>; <code>…/pages/run/useRunConsole.ts:128-137</code>; <code>frontend/src/lib/export-data.ts</code>; <code>frontend/src/pages/History.tsx:275-335</code></td>
+</tr>
+<tr>
+<td>B-02</td>
+<td><strong>P0</strong></td>
+<td><strong>Fake success screens.</strong> MatrixHub "Published." is shown even when the request fails or no project is selected; "Delete project" only navigates away; runtime-adapter "Install" just closes the dialog; Docker shows "is live" as soon as the request is accepted; marketplace "Install" spins forever.</td>
+<td><code>frontend/src/pages/Export.tsx:35-40,89</code>; <code>…/projects/ProjectDetail.tsx:828</code>; <code>…/docker/Publish.tsx:29-30</code>; <code>…/marketplace/Detail.tsx:319-327</code></td>
+</tr>
+<tr>
+<td>B-03</td>
+<td><strong>P0</strong></td>
+<td><strong>"Generate &amp; run" never runs anything.</strong> Both buttons call the same handler: <code>POST /api/generate</code>, then navigate.</td>
+<td><code>frontend/src/pages/wizard/review/ReviewGenerate.tsx:288-294</code>; <code>…/wizard/StepReview.tsx:36-57</code></td>
+</tr>
+<tr>
+<td>B-04</td>
+<td>P1</td>
+<td><strong>The shell shows hardcoded identity and state on every page</strong>: project "arxiv-digest", a green <code>run · 13.4s</code> pill, version <code>v0.4.2</code>, avatar "RM — admin@selfrepair.dev".</td>
+<td><code>frontend/src/App.tsx:34</code>; <code>frontend/src/layouts/DesktopShell.tsx:153,192-219</code></td>
+</tr>
+<tr>
+<td>B-05</td>
+<td>P1</td>
+<td><strong>~60 visible controls do nothing</strong> (no handler): Download .zip (4 places), Regenerate, Edit/Duplicate/Delete agent, Stop run, Import, Save provider, Connect provider, Re-validate, Erase data, search box, notifications …</td>
+<td>appendix</td>
+</tr>
+<tr>
+<td>B-06</td>
+<td>P1</td>
+<td><strong>Test chat ignores the agent.</strong> <code>POST /api/test/chat</code> is generic model inference: <code>agent_id</code> is accepted and unused; no instructions, workflow or tools. "Stop" aborts nothing.</td>
+<td><code>hf/space_app/routes/test_chat.py:81-139</code>; <code>frontend/src/pages/Test.tsx:127-171</code></td>
+</tr>
+<tr>
+<td>B-07</td>
+<td>P1</td>
+<td><strong>Mobile is 100% mock.</strong> <code>MobileGenerate</code> and <code>MobileExport</code> make no API calls and show a fake run and "Published."</td>
+<td><code>frontend/src/pages/mobile/MobileGenerate.tsx</code>; <code>…/MobileExport.tsx</code></td>
+</tr>
+<tr>
+<td>B-08</td>
+<td>P1</td>
+<td><strong>Settings are not saved.</strong> All tabs except the accent colour are <code>useState</code> only; four model providers are always shown as "connected".</td>
+<td><code>frontend/src/pages/settings/*.tsx</code>; <code>…/settings/Providers.tsx:63-81</code></td>
+</tr>
+<tr>
+<td>B-09</td>
+<td>P1</td>
+<td>15 <code>catch</code> sites swallow API errors and substitute fixtures or empty lists; there is no error or offline state.</td>
+<td>appendix</td>
+</tr>
+<tr>
+<td>B-10</td>
+<td>P2</td>
+<td>Nine navigation entries expose infrastructure concepts (Pipeline, Runtime, Export, Marketplace …) to first-time users; the wizard forces hyperscaler/pattern/framework choices.</td>
+<td><code>frontend/src/layouts/DesktopShell.tsx:25-35</code></td>
+</tr>
+<tr>
+<td>B-11</td>
+<td>P2</td>
+<td>E2E tests run against <code>vite preview</code> with <strong>no backend</strong>; API calls are stubbed and several assertions rely on the sample data.</td>
+<td><code>e2e/web/playwright.config.ts:6-10</code>; <code>e2e/web/tests/golden-path.spec.ts</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="c-security">C. Security<a class="headerlink" href="#c-security" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Sev</th>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-01</td>
+<td><strong>P0</strong></td>
+<td><strong>Insecure signing secret accepted in production.</strong> The default <code>AG_JWT_SECRET</code> only logs a warning; the service starts and issues forgeable tokens. The same secret signs OAuth state.</td>
+<td><code>backend/app/main.py:36,46-47</code>; <code>backend/app/settings.py:76</code></td>
+</tr>
+<tr>
+<td>C-02</td>
+<td><strong>P0</strong></td>
+<td><strong>Path traversal in the Docker build.</strong> Project file paths are user-controlled (<code>FileIn.path</code>, only length-checked) and are written with <code>ctx / f.path</code>; <code>../../…</code> or an absolute path escapes the build directory.</td>
+<td><code>backend/app/api/projects.py:35-37</code>; <code>backend/app/api/builds.py:132-136</code></td>
+</tr>
+<tr>
+<td>C-03</td>
+<td><strong>P0</strong></td>
+<td><strong>Secrets do not survive a restart and are not shared between replicas.</strong> The only non-Vault backend keeps secrets in process memory under a key that is regenerated at start. The Vault backend sends the raw token and has never been exercised by a test against Vault.</td>
+<td><code>backend/app/secrets/memory.py:28-37</code></td>
+</tr>
+<tr>
+<td>C-04</td>
+<td><strong>P0</strong></td>
+<td><strong>Build WebSocket is not authorised per resource.</strong> Any authenticated user can subscribe to any <code>build_id</code> and read another tenant's build log.</td>
+<td><code>backend/app/api/builds.py:231-262</code></td>
+</tr>
+<tr>
+<td>C-05</td>
+<td><strong>P0</strong></td>
+<td><strong>Unauthenticated SSRF and shared credentials in the HF and legacy web backends.</strong> Anyone can repoint the process-wide OllaBridge URL/token (<code>/api/ollabridge/pair</code> with a caller-supplied <code>server_url</code>), publish Spaces with whoever's HF token was stored last (<code>/api/hf/publish</code>), and use the server as an open LLM proxy.</td>
+<td><code>hf/space_app/routes/ollabridge.py:71,104-128</code>; <code>hf/space_app/routes/huggingface.py:49-79,457-532</code>; <code>src/agent_generator/web/routes/api.py:241-252,293-406</code></td>
+</tr>
+<tr>
+<td>C-06</td>
+<td>P1</td>
+<td><strong>First account becomes administrator</strong> with no further check; with OAuth configured on a public URL, whoever logs in first owns the instance.</td>
+<td><code>backend/app/security/deps.py:98-108</code></td>
+</tr>
+<tr>
+<td>C-07</td>
+<td>P1</td>
+<td><strong>No rate limiting or quotas</strong> anywhere.</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-08</td>
+<td>P1</td>
+<td><strong>Refresh tokens cannot be revoked</strong>; logout only clears the cookie.</td>
+<td><code>backend/app/api/auth.py:154-181</code></td>
+</tr>
+<tr>
+<td>C-09</td>
+<td>P1</td>
+<td><strong><code>GET /api/projects/{id}/secrets/{key}</code> returns secret values to the browser</strong>; the module docstring claims values never round-trip.</td>
+<td><code>backend/app/api/secrets.py:113-128</code></td>
+</tr>
+<tr>
+<td>C-10</td>
+<td>P1</td>
+<td><strong>Client IP is taken from <code>X-Forwarded-For</code> unconditionally</strong> (audit log spoofing).</td>
+<td><code>backend/app/middleware/audit.py:113-122</code></td>
+</tr>
+<tr>
+<td>C-11</td>
+<td>P1</td>
+<td><strong>The AST "security validator" is presented as protection.</strong> It matches literal <code>os.system</code>/<code>subprocess.run</code> names only (<code>from subprocess import run</code>, <code>importlib</code>, <code>check_output</code> pass) and is not a sandbox. User text is interpolated unescaped into generated Python.</td>
+<td><code>src/agent_generator/validators/security_validator.py:9-34</code>; A-07</td>
+</tr>
+<tr>
+<td>C-12</td>
+<td>P1</td>
+<td>Generated MCP wrapper: <code>allow_origins=["*"]</code> <strong>with</strong> credentials, unauthenticated <code>POST /invoke</code>, bound to <code>0.0.0.0</code>.</td>
+<td><code>src/agent_generator/frameworks/base.py:136-172</code></td>
+</tr>
+<tr>
+<td>C-13</td>
+<td>P2</td>
+<td>CORS <code>allow_methods=["*"]</code>, <code>allow_headers=["*"]</code> with credentials; no CSP on the web image.</td>
+<td><code>backend/app/main.py:81-87</code>; <code>frontend/nginx.conf:26-29</code></td>
+</tr>
+<tr>
+<td>C-14</td>
+<td>P2</td>
+<td><code>os.environ</code> is mutated per request in the HF backend.</td>
+<td><code>hf/space_app/routes/plan.py:22-48</code></td>
+</tr>
+<tr>
+<td>C-15</td>
+<td>P2</td>
+<td>Signing, SBOM and MatrixHub publication in the engine are placeholders (<code>"status": "placeholder"</code>, dry-run returns <code>accepted</code>/<code>published</code>). README says "signed".</td>
+<td><code>src/agent_generator/artifacts/signatures.py:33-37</code>; <code>…/publishing/matrixhub.py:87-93</code></td>
+</tr>
+<tr>
+<td>C-16</td>
+<td>P2</td>
+<td>0 of 91 GitHub Action references are SHA-pinned (README claims they are); no dependency or image scanning in CI.</td>
+<td><code>.github/workflows/*</code>; <code>README.md:216</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="d-tests-ci-operations">D. Tests, CI, operations<a class="headerlink" href="#d-tests-ci-operations" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Sev</th>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-01</td>
+<td>P1</td>
+<td><strong>The engine test suite is not run in CI</strong> (<code>make test</code> and <code>make type</code> are commented out); PyPI releases publish without tests.</td>
+<td><code>.github/workflows/ci.yml:51-58</code>; <code>release.yml</code></td>
+</tr>
+<tr>
+<td>D-02</td>
+<td>P1</td>
+<td>Backend tests cannot run on Windows: fixtures delete the SQLite file while the engine holds it open.</td>
+<td><code>backend/tests/conftest.py:44-52</code></td>
+</tr>
+<tr>
+<td>D-03</td>
+<td>P1</td>
+<td>A Windows checkout breaks the bundled standards pack: without <code>.gitattributes</code>, CRLF conversion changes file checksums (11 failures).</td>
+<td>no <code>.gitattributes</code>; <code>src/agent_generator/standards/loader.py:218-224</code></td>
+</tr>
+<tr>
+<td>D-04</td>
+<td>P1</td>
+<td>Golden snapshot stale at HEAD (see §1).</td>
+<td><code>tests/golden/test_golden_bundle.py:50</code></td>
+</tr>
+<tr>
+<td>D-05</td>
+<td>P1</td>
+<td>Makefile masks failures: <code>ruff … || true</code>, <code>tsc … || true</code>.</td>
+<td><code>Makefile:192,197</code></td>
+</tr>
+<tr>
+<td>D-06</td>
+<td>P1</td>
+<td>No supported single-command production deployment; no app <code>docker-compose</code>; Helm chart references an image tag CI never pushes and a Secret it never creates.</td>
+<td><code>deploy/helm/agent-generator/values.yaml:16-38</code></td>
+</tr>
+<tr>
+<td>D-07</td>
+<td>P2</td>
+<td>No metrics endpoint (<code>/metrics</code> is scraped but not implemented); dashboards reference metrics nothing emits.</td>
+<td><code>observability/prometheus.yaml:10-13</code></td>
+</tr>
+<tr>
+<td>D-08</td>
+<td>P2</td>
+<td>No account or data deletion, no retention controls, no backup documentation.</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-what-can-be-reused">4. What can be reused<a class="headerlink" href="#4-what-can-be-reused" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>ProjectSpec</code> (<code>src/agent_generator/domain/project_spec.py</code>) — sound canonical model; needs
+  runtime fields (instructions, knowledge, memory, permissions, limits).</li>
+<li><code>planning_service.plan</code>, <code>KeywordPlanner</code>, <code>LLMPlanner</code>, <code>SpecNormalizer</code>, <code>SpecValidator</code> —
+  reusable once the silent fallback is made explicit.</li>
+<li><code>artifacts/</code> (canonical JSON, checksums) and the Matrix engine (standards, blueprints,
+  control, <code>mb</code>) — deterministic, well tested, untouched by this work.</li>
+<li>Backend foundations: settings, async SQLAlchemy models, JWT, OAuth state signing, audit
+  middleware, project/secret ownership checks, WebSocket replay protocol, structured logging,
+  OpenTelemetry bootstrap.</li>
+<li>Frontend design system: tokens, primitives, icons, desktop/mobile shells, <code>useAsync</code>.</li>
+<li>Helm chart, observability stack, CI workflows (need the fixes above).</li>
+</ul>
+<h2 id="5-compatibility-differences-between-surfaces">5. Compatibility differences between surfaces<a class="headerlink" href="#5-compatibility-differences-between-surfaces" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>CLI / SDK</th>
+<th>Platform backend</th>
+<th>HF Space</th>
+<th>SPA expects</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan from prompt</td>
+<td>yes (keyword; LLM optional)</td>
+<td><strong>no</strong></td>
+<td>yes</td>
+<td><code>/api/plan</code></td>
+</tr>
+<tr>
+<td>Generate</td>
+<td>one file</td>
+<td><strong>no</strong></td>
+<td>yes (in-memory)</td>
+<td><code>/api/generate</code></td>
+</tr>
+<tr>
+<td>Persist projects</td>
+<td>no</td>
+<td>yes (different schema)</td>
+<td>volatile ring buffer</td>
+<td>HF schema</td>
+</tr>
+<tr>
+<td>Run agent</td>
+<td>no</td>
+<td><strong>stub</strong></td>
+<td>no</td>
+<td>WebSocket run stream</td>
+</tr>
+<tr>
+<td>Chat with agent</td>
+<td>no</td>
+<td><strong>no</strong></td>
+<td>generic LLM proxy</td>
+<td><code>/api/test/chat</code></td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>n/a</td>
+<td>GitHub OAuth</td>
+<td>none</td>
+<td>cookie</td>
+</tr>
+<tr>
+<td>Secrets</td>
+<td>env</td>
+<td>memory / Vault</td>
+<td>process-global</td>
+<td>project secrets</td>
+</tr>
+</tbody>
+</table>
+<h2 id="appendix-frontend-inventory">Appendix — frontend inventory<a class="headerlink" href="#appendix-frontend-inventory" title="Permanent link">&para;</a></h2>
+<p><strong>Inert controls (no handler or cosmetic only).</strong> Wizard: Examples, Recent, Browse Matrix
+Hub, Custom tool, Download .zip ×4, per-agent Edit/Tools/Duplicate/Delete, Add agent,
+Concurrency. Projects: Import, Templates, Regenerate ×2, Preview files, Open in HomePilot,
+Edit configuration, View setup, Save as template, star, kebab. Run: Stop, inject-message Send,
+Pause (cosmetic). Test: Stop (aborts nothing), History, Inspect, Attach, Tools, four
+"coming soon" quick actions. Pipeline: Test step, Sync to code, Add tool. Marketplace:
+Publish, Install to project, sort. Export: Preview files, Run dry-run, Review permissions,
+Dry-run first, Re-validate, five "Next" rows. Settings: Save provider, Reset, Manage/Connect
+for four providers, template management, Download .csv, Request export, Erase, Auto sign-out,
+Multi-device. Shell: search box, notifications, About links.</p>
+<p><strong>Error-swallowing <code>catch</code> sites.</strong> <code>pages/projects/api.ts:195-209</code>;
+<code>pages/projects/ProjectDetail.tsx:87-88</code>; <code>pages/pipeline/usePipeline.ts:17-21</code>;
+<code>lib/marketplace-api.ts:58-72</code>; <code>pages/run/useRunConsole.ts:128-137</code>;
+<code>pages/wizard/useDiagnostics.ts:43-45</code>; <code>pages/wizard/StepFramework.tsx:51-53</code>;
+<code>pages/test/api.ts:49-88</code>; <code>pages/settings/Providers.tsx:124-180</code>; <code>lib/auth.tsx:47-67</code>;
+<code>lib/capabilities.tsx:50-53</code>; <code>pages/publish-hf/HFConfigure.tsx:72-74</code>;
+<code>pages/publish-hf/PublishHF.tsx:42-46</code>; <code>pages/Export.tsx:35-40</code>.</p>
+<p><strong>Static data modules rendered as live.</strong> <code>lib/run-data.ts</code>, <code>lib/pipeline-data.ts</code>,
+<code>lib/marketplace-data.ts</code>, <code>lib/export-data.ts</code>, <code>lib/settings-data.ts</code> (<code>ADMIN</code>, <code>ABOUT</code>),
+<code>lib/wizard-data.ts</code> (<code>SAMPLE_AGENTS</code>, <code>NEUTRAL_TREE</code>, <code>SAMPLE_FILE_BODY</code>), <code>lib/models.ts</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.top", "navigation.tabs", "toc.follow", "content.code.copy", "content.action.edit", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
